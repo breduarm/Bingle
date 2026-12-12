@@ -40,8 +40,10 @@ The decision is recorded in [ADR-0001](adr/0001-native-swiftui-shared-logic.md) 
 | `core/testing` | Fakes, the fixture loader, and test dispatchers. |
 | `feature/games` | Create and list games. |
 | `feature/play` | Call entry, auto-marking, and win detection. |
-| `feature/cards` | Card import: OCR, parse, review, save ([ADR-0006](adr/0006-on-device-ocr-mlkit-vision.md)). |
+| `feature/cards` | Manual card create, edit, and delete through the shared card editor (spec 002). Card import (OCR, parse, review in the card editor, save; [ADR-0006](adr/0006-on-device-ocr-mlkit-vision.md)) follows in spec 006; whether it stays here or gets its own `feature/import` is decided in that spec's plan. |
 | `feature/auth` | Sign up, log in, log out. |
+| `feature/history` | Finished games list and read-only finished-game view (spec 004). |
+| `feature/patterns` | Pattern library and pattern editor for custom patterns (spec 005). `WinPattern` in `core/model` is data (named sets of cells), so `feature/play` uses custom patterns without depending on this module. |
 | `sharedLogic` | **iOS umbrella.** Depends on every `core/*` and `feature/*` module, `export`s them into `Shared.framework`, starts Koin, and configures SKIE ([ADR-0005](adr/0005-skie-for-swift-interop.md)). |
 | `sharedUI` | Compose screens and the design system for Android. |
 | `konsist-tests` | Architecture tests that enforce [architecture rules](standards/architecture-rules.md). |

@@ -29,15 +29,27 @@ Use these when parsing and when the user edits a card.
 - The user can undo the last call, in case of a mistyped number.
 
 ## Win patterns (MVP)
-The minimum set is listed here. Others are added by spec.
+These are the built-in patterns. Users can add their own (see [custom patterns](#custom-patterns)).
 
 | Pattern | Rule |
 |---|---|
 | Single line | Any full row, column, or one of the two diagonals (FREE counts as marked) |
 | Four corners | The four corner cells |
+| X | Both diagonals together: 9 cells, FREE included |
 | Blackout / Coverall | All 25 cells |
 
-Halls announce the pattern for each round. The user picks the active pattern for the game or round.
+## Rounds and active patterns (MVP)
+- A game has exactly **one round** in the MVP.
+- Before or during play, the user selects **one or more** active patterns for the round, e.g. only Blackout, or Single line + X + Blackout.
+- When a card completes any active pattern, that is a bingo for that pattern. Play continues so the remaining active patterns can still be won.
+- A card that completes several active patterns with one call counts as a bingo for each of them.
+
+## Custom patterns
+- Patterns are **data**, not hard-coded. A pattern is a name plus one or more 5×5 shapes (sets of cells). A card wins the pattern when every cell of **any one** of its shapes is marked. For example, Single line is 12 shapes (5 rows, 5 columns, 2 diagonals), and X is 1 shape.
+- Built-in patterns are defined the same way. They cannot be edited or deleted.
+- In the pattern editor, the user taps cells on a 5×5 grid to make one shape, and names it. The FREE center always counts as marked, whether or not it is part of the shape.
+- A custom pattern needs a unique name and at least one cell besides FREE.
+- Custom patterns are stored on the device and can be used in any game.
 
 ## Physical-card realities the parser must handle
 - Sheets with several cards (often 3, 4, or 6 per page), sometimes with serial numbers or hall branding.
