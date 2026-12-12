@@ -1,6 +1,6 @@
 # ADR-0005: Use SKIE for Swift interop
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-12)
 - **Date:** 2026-11-07
 
 ## Context

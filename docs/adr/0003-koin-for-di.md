@@ -1,6 +1,6 @@
 # ADR-0003: Use Koin for dependency injection
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-12)
 - **Date:** 2026-11-07
 
 ## Context

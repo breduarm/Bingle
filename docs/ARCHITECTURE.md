@@ -20,13 +20,20 @@ The decision is recorded in [ADR-0001](adr/0001-native-swiftui-shared-logic.md) 
 
 ## Modules
 
-### Current (JetBrains 2026 default template)
+### Current
+The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. No feature module exists yet; `feature/games` arrives with spec 001.
+
 | Module | Role |
 |---|---|
-| `sharedLogic` | KMP library with no Compose. Targets Android, iosArm64, and iosSimulatorArm64. Builds the static `SharedLogic` framework for Xcode. |
-| `sharedUI` | Compose Multiplatform library, currently Android-only. Re-exports `sharedLogic` via `api`. |
-| `androidApp` | Thin Android application shell (`MainActivity`). |
-| `iosApp` | Xcode project with the SwiftUI app. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
+| `build-logic/convention` | Convention plugins `bingle.kmp.library` (Android + iosArm64 + iosSimulatorArm64, host tests on), `bingle.kmp.feature` (adds core modules, coroutines, ViewModel, Koin, test libs) and `bingle.compose.library`. Android namespaces come from the Gradle path. |
+| `core/common` | `AppResult`/`AppError`, `DispatcherProvider`, `IdGenerator`. Explicit API. |
+| `core/model` | Empty until spec 001 adds `Game`. Depends only on kotlinx-datetime. |
+| `core/database` | Room KMP + KSP + bundled SQLite wired up, schemas exported to `core/database/schemas/`. `BingleDatabase` arrives with the first entity (spec 001). |
+| `core/testing` | `TestDispatcherProvider`, `FakeClock`, `FakeIdGenerator`. |
+| `sharedLogic` | **iOS umbrella.** Depends on the core modules, exports `core/common` and `core/model` into the static `Shared` framework, applies SKIE, and starts Koin (`initKoin()`; Swift calls `BingleKoin.shared.start()`). |
+| `sharedUI` | Compose (Android only): `BingleApp`, `ui/designsystem/BingleTheme`, `ui/navigation/BingleNavHost` ([ADR-0008](adr/0008-android-navigation-compose.md)) with a placeholder start screen. |
+| `androidApp` | Thin shell: `BingleApplication` starts Koin, `MainActivity` shows `BingleApp`. |
+| `iosApp` | SwiftUI app: `iOSApp` starts Koin, `Navigation/AppNavigation` (placeholder). The Xcode group is file-system-synchronized, so new Swift files need no `project.pbxproj` edit. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
 
 ### Target
 | Module | Role |

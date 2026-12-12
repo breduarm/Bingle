@@ -15,7 +15,7 @@ Spec 001 is the first feature with real code, so it lands in two steps:
 | `build-logic/convention` | new: `bingle.kmp.library`, `bingle.kmp.feature`, `bingle.compose.library` | 0 |
 | `core/common` | new: `AppResult`/`AppError`, `DispatcherProvider`, `IdGenerator`, `graphemeLength()` | 0 (grapheme in 1) |
 | `core/model` | new; `Game`, `GameId` added in step 1 | 0 / 1 |
-| `core/database` | new: `BingleDatabase` (Room KMP, bundled SQLite), platform builders; `GameEntity` + `GameDao` in step 1 | 0 / 1 |
+| `core/database` | new: Room KMP + bundled SQLite wired in step 0; `BingleDatabase`, platform builders, `GameEntity` + `GameDao` in step 1 (Room rejects a database with no entities; see exec plan) | 0 / 1 |
 | `core/testing` | new: `TestDispatcherProvider`, `FakeClock`, `FakeIdGenerator` | 0 |
 | `feature/games` | new | 1 |
 | `sharedLogic` | becomes the umbrella: depends on and `export`s core + features, `initKoin()`, iOS ViewModel factory, SKIE; framework renamed `SharedLogic` → `Shared` | 0 / 1 |

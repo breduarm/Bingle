@@ -26,18 +26,19 @@ This file is a **map**, not the manual. Read the linked doc only when your task 
 | Branches, commits, PRs | [docs/workflow/git-and-pr.md](docs/workflow/git-and-pr.md) |
 
 ## Repo today (Current)
-These are the JetBrains 2026 default-template modules. The `core/*` + `feature/*` split ([ADR-0002](docs/adr/0002-modularization-core-feature.md)) is **not built yet**. Check `settings.gradle.kts` before assuming a module exists.
+The skeleton from [ADR-0002](docs/adr/0002-modularization-core-feature.md) is built: `build-logic`, `core/common`, `core/model`, `core/database`, `core/testing`. **No `feature/*` module exists yet.** Check `settings.gradle.kts` before assuming a module exists. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#current).
 
-- `sharedLogic/` is the KMP library (Android, iosArm64, iosSimulatorArm64). It has no Compose and builds the `SharedLogic` iOS framework. **All shared logic goes here.**
-- `sharedUI/` holds the Compose UI for Android. It is Android-only and depends on `sharedLogic`.
-- `androidApp/` is a thin Android shell.
+- `core/*` holds shared building blocks (explicit API). New modules apply the `bingle.kmp.library` or `bingle.kmp.feature` convention plugin.
+- `sharedLogic` is the iOS umbrella. It builds the static `Shared` framework, applies SKIE, and starts Koin. It holds no feature logic itself.
+- `sharedUI` holds the Compose UI for Android (theme, nav host). It is Android-only and depends on `sharedLogic`.
+- `androidApp/` is a thin Android shell that starts Koin.
 - `iosApp/` is the Xcode project with the SwiftUI app. See [iosApp/CLAUDE.md](iosApp/CLAUDE.md).
 
 ## Commands
 ```bash
 ./gradlew :androidApp:assembleDebug                                       # build Android app
-./gradlew :sharedLogic:testAndroidHostTest :sharedUI:testAndroidHostTest  # JVM/Android host tests
-./gradlew :sharedLogic:iosSimulatorArm64Test                              # iOS simulator tests
+./gradlew allTests                                                        # every KMP module: Android host + iOS simulator
+./gradlew :core:common:allTests                                           # one module
 ./gradlew build                                                           # everything
 ```
 - iOS app: `xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -destination 'platform=iOS Simulator,name=<device>' build`, or open it in Xcode.

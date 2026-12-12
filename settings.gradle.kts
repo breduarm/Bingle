@@ -1,6 +1,7 @@
 rootProject.name = "Bingle"
 
 pluginManagement {
+    includeBuild("build-logic")
     repositories {
         google {
             mavenContent {
@@ -30,3 +31,7 @@ dependencyResolutionManagement {
 include(":androidApp")
 include(":sharedLogic")
 include(":sharedUI")
+include(":core:common")
+include(":core:model")
+include(":core:database")
+include(":core:testing")

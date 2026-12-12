@@ -1,6 +1,6 @@
 # ADR-0002: Modularize into core/* and feature/* with an iOS umbrella
 
-- **Status:** Accepted (implementation pending)
+- **Status:** Accepted (skeleton built 2026-12-12)
 - **Date:** 2026-11-07
 - **Deciders:** Bryan Armijos
 

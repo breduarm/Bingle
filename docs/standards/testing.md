@@ -26,6 +26,6 @@ Tests in `commonTest` run on **both** Android host and iOS simulator. A test tha
 
 ## Commands (current)
 ```bash
-./gradlew :sharedLogic:testAndroidHostTest :sharedUI:testAndroidHostTest   # Android host (JVM)
-./gradlew :sharedLogic:iosSimulatorArm64Test                               # iOS simulator
+./gradlew allTests                  # every KMP module: Android host (JVM) + iOS simulator
+./gradlew :core:common:allTests     # one module
 ```
