@@ -1,7 +1,5 @@
 package com.beam.bingle.feature.games.presentation
 
-import com.beam.bingle.core.model.Game
-
 sealed interface HomeUiState {
     data object Loading : HomeUiState
 
@@ -12,5 +10,5 @@ sealed interface HomeUiState {
     data object Error : HomeUiState
 
     /** Active Games in display order (AC-2, AC-3). */
-    data class Content(val games: List<Game>) : HomeUiState
+    data class Content(val games: List<GameRow>) : HomeUiState
 }

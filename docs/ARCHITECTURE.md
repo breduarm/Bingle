@@ -21,7 +21,7 @@ The decision is recorded in [ADR-0001](adr/0001-native-swiftui-shared-logic.md) 
 ## Modules
 
 ### Current
-The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. The first feature module is `feature/games` (spec 001; shared code done, screens in progress).
+The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. The first feature module is `feature/games` (spec 001), with screens on both platforms.
 
 | Module | Role |
 |---|---|
@@ -32,9 +32,9 @@ The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. 
 | `core/testing` | `TestDispatcherProvider`, `FakeClock`, `FakeIdGenerator`. |
 | `feature/games` | Spec 001: nickname rules, `CreateGameUseCase`, `DefaultGameRepository`, and `HomeViewModel`, `CreateGameViewModel`, `GameDetailViewModel`. Koin: `gamesModule`. |
 | `sharedLogic` | **iOS umbrella.** Depends on the core modules and `feature/games`, exports `core/common`, `core/model` and `feature/games` into the static `Shared` framework, applies SKIE, and starts Koin (`initKoin()`; Swift calls `BingleKoin.shared.start()`). Binds the platform database builder. On iOS, `GamesViewModelStore` hands shared ViewModels to SwiftUI and clears them. |
-| `sharedUI` | Compose (Android only): `BingleApp`, `ui/designsystem/BingleTheme`, `ui/navigation/BingleNavHost` ([ADR-0008](adr/0008-android-navigation-compose.md)) with a placeholder start screen. |
+| `sharedUI` | Compose (Android only): `BingleApp`, `ui/designsystem` (`BingleTheme`, `BingleSpacing`, `CenteredMessage`), `ui/games` (Home, Create game, Game detail: Route + stateless Screen each), `ui/navigation/BingleNavHost` with routes `Home`, `CreateGame` and `GameDetail(gameId)` ([ADR-0008](adr/0008-android-navigation-compose.md)). |
 | `androidApp` | Thin shell: `BingleApplication` starts Koin, `MainActivity` shows `BingleApp`. |
-| `iosApp` | SwiftUI app: `iOSApp` starts Koin, `Navigation/AppNavigation` (placeholder). The Xcode group is file-system-synchronized, so new Swift files need no `project.pbxproj` edit. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
+| `iosApp` | SwiftUI app: `iOSApp` starts Koin. `Navigation/AppNavigation` holds a `NavigationStack` for Game detail and shows Create game as a sheet. `Features/Games` has a View, a stateless Content view and an `@Observable` Model per screen. `DesignSystem/` holds colors and the `LocalDate` ↔ `Date` bridge. The Xcode group is file-system-synchronized, so new Swift files need no `project.pbxproj` edit. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
 
 ### Target
 | Module | Role |

@@ -1,7 +1,6 @@
 package com.beam.bingle.feature.games.presentation
 
 import app.cash.turbine.test
-import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.feature.games.domain.CreateGameUseCase
@@ -44,7 +43,7 @@ class CreateGameViewModelTest : MainDispatcherTest() {
             viewModel.onEvent(CreateGameEvent.DateChanged(LocalDate(2026, 12, 19)))
             viewModel.onEvent(CreateGameEvent.Confirm)
 
-            assertEquals(CreateGameEffect.NavigateToDetail(GameId("id-1")), awaitItem())
+            assertEquals(CreateGameEffect.NavigateToDetail("id-1"), awaitItem())
         }
         assertEquals("Friday at St. Mary's", repository.saved.single().nickname)
         assertEquals(LocalDate(2026, 12, 19), repository.saved.single().date)
@@ -74,6 +73,15 @@ class CreateGameViewModelTest : MainDispatcherTest() {
         viewModel.onEvent(CreateGameEvent.NicknameChanged(" 🇪🇨 é "))
 
         assertEquals(3, viewModel.uiState.value.nicknameLength)
+    }
+
+    @Test
+    fun `flags the nickname as over the limit only past 40 characters`() {
+        viewModel.onEvent(CreateGameEvent.NicknameChanged("a".repeat(40)))
+        assertFalse(viewModel.uiState.value.isNicknameOverLimit)
+
+        viewModel.onEvent(CreateGameEvent.NicknameChanged("a".repeat(41)))
+        assertTrue(viewModel.uiState.value.isNicknameOverLimit)
     }
 
     @Test
@@ -131,7 +139,7 @@ class CreateGameViewModelTest : MainDispatcherTest() {
             viewModel.onEvent(CreateGameEvent.Cancel)
             gate.complete(Unit)
 
-            assertEquals(CreateGameEffect.NavigateToDetail(GameId("id-1")), awaitItem())
+            assertEquals(CreateGameEffect.NavigateToDetail("id-1"), awaitItem())
             expectNoEvents()
         }
     }

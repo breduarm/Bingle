@@ -1,3 +1,29 @@
 <resources>
     <string name="app_name">Bingle</string>
+
+    <string name="action_create_game">Create game</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm_create">Create</string>
+    <string name="action_ok">OK</string>
+
+    <string name="home_title">Games</string>
+    <string name="home_empty_title">No games yet</string>
+    <string name="home_empty_body">Create a game for tonight, then add your cards to it.</string>
+    <string name="home_error">Couldn't load your games.</string>
+
+    <string name="create_title">New game</string>
+    <string name="create_nickname_label">Nickname</string>
+    <string name="create_nickname_placeholder">e.g. Friday at St. Mary's</string>
+    <string name="create_nickname_counter">%1$d / %2$d</string>
+    <string name="create_nickname_counter_description">%1$d of %2$d characters</string>
+    <string name="create_error_nickname_required">Enter a nickname</string>
+    <string name="create_error_nickname_too_long">Use %1$d characters or fewer</string>
+    <string name="create_error_save_failed">Couldn't save the game. Try again.</string>
+    <string name="create_date_label">Date</string>
+    <string name="create_date_change">Change date, currently %1$s</string>
+
+    <string name="detail_cards_title">Cards</string>
+    <string name="detail_cards_empty">No cards yet</string>
+    <string name="detail_not_found">This game no longer exists.</string>
+    <string name="detail_error">Couldn't load this game.</string>
 </resources>
