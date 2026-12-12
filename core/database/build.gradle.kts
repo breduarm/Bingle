@@ -6,11 +6,20 @@ plugins {
 
 kotlin {
     explicitApi()
+    // Room's generated BingleDatabaseConstructor is an `actual object`.
+    compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
     sourceSets {
         commonMain.dependencies {
             api(libs.room.runtime)
             implementation(libs.sqlite.bundled)
             implementation(project(":core:common"))
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlinx.coroutines.test)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.junit)
         }
     }
 }

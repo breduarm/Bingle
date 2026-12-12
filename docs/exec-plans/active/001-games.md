@@ -4,7 +4,7 @@ Spec: ../../specs/001-games/spec.md · Plan: ../../specs/001-games/plan.md · Br
 ## Progress
 - [x] 2026-12-12: spec approved (PR #3); plan and tasks approved
 - [x] 2026-12-12: step 0 code skeleton built on `chore/code-skeleton`; allTests green on Android host + iOS simulator; both apps launch to a placeholder
-- [ ] step 1a: shared code (`feat/001-games`)
+- [x] 2026-12-12: step 1a shared code on `feat/001-games`, test-first: 53 tests, each green on the Android host and the iOS simulator (grapheme, nickname, today, create use case, DAO, repository, 3 ViewModels, Koin graph); iOS app builds with `feature/games` exported
 - [ ] step 1b: Android and iOS screens
 
 ## Decision log
@@ -20,11 +20,21 @@ Spec: ../../specs/001-games/spec.md · Plan: ../../specs/001-games/plan.md · Br
 - 2026-12-12: ADR-0008 (Compose Navigation) drafted, then accepted by the owner.
 - 2026-12-12: after review, `AppError.Storage` carries no `Throwable` (platform messages may hold PII); the catching boundary decides what to log.
 
+- 2026-12-12 (1a): API changes from the plan's signatures, behavior unchanged. They are recorded in plan.md under "As built in step 1a": `create(game)`, `CreateGameResult`, `NicknameValidation`, no Home/GameDetail events, and a live nickname counter in the UI state.
+- 2026-12-12 (1a): the Koin graph test resolves every ViewModel in commonTest (both platforms) instead of `verify()`, which is JVM-only.
+- 2026-12-12 (1a): the human chose **minSdk 26** (Android 8.0) over core library desugaring. kotlinx-datetime needs `java.time`, which only exists from API 26. This adds no dependency, and API 26's ICU (Unicode 9) also counts emoji ZWJ sequences as one character, as AC-19 requires.
+- 2026-12-12 (1a): Android host DAO tests use Robolectric's framework SQLite. The bundled driver ships Android native libraries only, and they can't load on the JVM host. iOS tests and both production apps use the bundled driver.
+
 ## Surprises / blockers
 - Room rejects a `@Database` with no entities, so `BingleDatabase` and its builders moved from step 0 to step 1a (small deviation from the plan, flagged to the human).
 - `project.pbxproj` was re-serialized during a build (sections reordered, no setting changed). It was restored from git, and later `xcodebuild` runs left it untouched. Check `git status iosApp/iosApp.xcodeproj` before committing.
 - KDoc treats `core/*` as the start of a nested comment; avoid `/*` inside comments.
-- The JDK is 21, so `java.text.BreakIterator` supports extended grapheme clusters; the AC-19 risk on old JDKs does not apply to host tests.
+- The JDK is 21, so `java.text.BreakIterator` supports extended grapheme clusters; the AC-19 risk on old JDKs does not apply to host tests. On devices, `BreakIterator` uses the platform ICU. With minSdk 26 (ICU 58, Unicode 9) emoji ZWJ sequences should count as one; still to confirm on an API 26 emulator in 1b.
+- Review of 1a found that kotlinx-datetime needs `java.time` (API 26+) on Android, but minSdk was 24 with no desugaring, so the date code would crash on Android 7.x. Resolved: minSdk raised to 26 (see the decision log).
 
 ## Next session should start by
-- Once the skeleton PR merges: branch `feat/001-games` from `main` and start step 1a with the failing `GraphemeLengthTest`. Robolectric and Turbine are in the catalog but not yet applied to any module.
+- Once PR 1a merges: branch for step 1b (screens) from `main`.
+- Android: add `koin-compose-viewmodel` to `sharedUI` and build `HomeScreen`, `CreateGameScreen` and `GameDetailScreen` with routes in `BingleNavHost`.
+- iOS: build the `@Observable` models over `GamesViewModelStore` (call `clear()` in `deinit`), and check how SKIE exposes `LocalDate` to Swift.
+- On the real Android app, check that the bundled SQLite driver loads on device (not covered by host tests).
+- On an API 26 emulator (the oldest supported), check AC-19 counts match iOS. Android date formatting can use `java.time` now that minSdk is 26.

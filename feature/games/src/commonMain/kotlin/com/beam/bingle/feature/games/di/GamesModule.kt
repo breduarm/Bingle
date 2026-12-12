@@ -1,0 +1,26 @@
+package com.beam.bingle.feature.games.di
+
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.games.data.DefaultGameRepository
+import com.beam.bingle.feature.games.domain.CreateGameUseCase
+import com.beam.bingle.feature.games.domain.GameRepository
+import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
+import com.beam.bingle.feature.games.domain.ObserveGameUseCase
+import com.beam.bingle.feature.games.domain.TodayProvider
+import com.beam.bingle.feature.games.presentation.CreateGameViewModel
+import com.beam.bingle.feature.games.presentation.GameDetailViewModel
+import com.beam.bingle.feature.games.presentation.HomeViewModel
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+/** Needs `GameDao`, `IdGenerator` and `Clock` from the app graph. `GameDetailViewModel` takes a [GameId] parameter. */
+val gamesModule: Module = module {
+    single<GameRepository> { DefaultGameRepository(get()) }
+    factory { CreateGameUseCase(get(), get(), get()) }
+    factory { ObserveActiveGamesUseCase(get()) }
+    factory { ObserveGameUseCase(get()) }
+    factory { TodayProvider(get()) }
+    factory { HomeViewModel(get()) }
+    factory { CreateGameViewModel(get(), get()) }
+    factory { params -> GameDetailViewModel(params.get<GameId>(), get()) }
+}

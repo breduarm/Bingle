@@ -63,6 +63,17 @@ CreateGameViewModel  → StateFlow<CreateGameUiState>  // date, nickname, error:
 GameDetailViewModel(id) → StateFlow<GameDetailUiState> // Loading | Content(nickname, date) | NotFound
 Events: HomeEvent, CreateGameEvent (NicknameChanged, DateChanged, Confirm, Cancel), GameDetailEvent
 ```
+**As built in step 1a** (signature-level changes, behavior unchanged; see the exec plan):
+- `GameRepository.create(game: Game): AppResult<Unit>`. `CreateGameUseCase(repo, idGenerator, clock)` builds the `Game` (ID and `createdAt`), so the domain stays testable with fakes.
+- `CreateGameUseCase` returns `CreateGameResult` (`Created(id)`, `InvalidNickname(error)`, `Failed(error)`), not `AppResult<GameId>`, because a nickname error is not an `AppError`.
+- `Nickname.validate` returns `NicknameValidation` (`Valid(trimmed)`, `Invalid(error)`) instead of `Result`.
+- No `HomeEvent` or `GameDetailEvent`: those screens have only navigation, which the app layer wires.
+- `CreateGameUiState` also carries `nicknameLength` and `maxNicknameLength` for a live counter, so the UI never counts characters itself.
+- `HomeUiState.Error` and `GameDetailUiState.Error` cover a failed database read, so it can't crash the app.
+- Cancel is ignored while a save is in progress: the save can't be taken back, and it ends by navigating to Game detail (AC-14).
+- Domain and data types are `internal`, and the ViewModels have `internal` constructors, so Swift sees only the ViewModels and their UI types.
+- The iOS database lives in Application Support, not Documents.
+
 The rules sit in the domain: trimming, the 40-grapheme limit, the blank check and ordering. In the ViewModel, `Confirm` is ignored while `isSaving` is true (AC-15). A failed save keeps the input and sets `SaveFailed`.
 
 ## Data
@@ -77,7 +88,7 @@ The rules sit in the domain: trimming, the 40-grapheme limit, the blank check an
   - Screens: `ui/games/HomeScreen.kt`, `CreateGameScreen.kt` and `GameDetailScreen.kt`, each split into a Route and a stateless Screen, with previews for the empty, content, loading and error states.
   - Navigation: routes `Home`, `CreateGame` and `GameDetail(id)` are wired in `ui/navigation/BingleNavHost.kt`. Features expose their screens, and the app layer navigates.
   - Create game uses the Material 3 `DatePicker` with no min or max.
-  - Dates are formatted with `java.text.DateFormat.getDateInstance(MEDIUM)`, because minSdk 24 has no `java.time`.
+  - Dates are formatted with `java.time`'s `DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)`, which needs minSdk 26 (raised in step 1a; see the exec plan).
   - Strings live in `composeResources`.
 - **iOS (`iosApp/iosApp`):**
   - Files: `Navigation/AppNavigation.swift` (a `NavigationStack`), plus `Features/Games/HomeView.swift` + `HomeModel.swift`, `CreateGameView.swift` + `CreateGameModel.swift` and `GameDetailView.swift` + `GameDetailModel.swift`.
@@ -96,23 +107,23 @@ The rules sit in the domain: trimming, the 40-grapheme limit, the blank check an
 | AC-5 | Manual: no History/Settings entry point on Home |
 | AC-6 | `GameDaoTest.\`games survive closing and reopening the database file\`` |
 | AC-7 | Structural: `feature/games` and `core/*` have no network dependency (code review now, Konsist later); manual airplane-mode run |
-| AC-8 | `CreateGameViewModelTest.\`starts with today in the device time zone and empty nickname\``; `TodayProviderTest.\`uses local date not UTC near midnight\`` |
+| AC-8 | `CreateGameViewModelTest.\`starts with today in the device time zone and empty nickname\``; `TodayProviderTest.\`uses the device time zone not UTC near midnight\`` |
 | AC-9 | `CreateGameUseCaseTest.\`accepts past and future dates\``; manual: locale-formatted date on both platforms |
 | AC-10 | `CreateGameUseCaseTest.\`saves trimmed nickname and date\``; `CreateGameViewModelTest.\`navigates to detail of the new game on success\`` |
 | AC-11 | `NicknameTest.\`rejects empty\``, `` `rejects whitespace only` ``; `CreateGameViewModelTest.\`shows required error and saves nothing\`` |
 | AC-12 | `NicknameTest.\`trims leading and trailing whitespace\`` |
 | AC-13 | `CreateGameUseCaseTest.\`saves duplicate nickname and date as separate games\`` |
-| AC-14 | `CreateGameViewModelTest.\`cancel saves nothing and closes\``; manual back gesture/button |
-| AC-15 | `CreateGameViewModelTest.\`double confirm saves exactly one game\`` |
+| AC-14 | `CreateGameViewModelTest.\`cancel saves nothing and closes\``, `` `cancel while saving is ignored and the save still navigates` ``; manual back gesture/button |
+| AC-15 | `CreateGameViewModelTest.\`double confirm saves exactly one game\``, `` `confirm after a successful save creates nothing more` `` |
 | AC-16 | `GameDetailViewModelTest.\`shows nickname and date of the game\`` |
 | AC-17 | Manual: back returns to Home with same order |
-| AC-18 | `GameDetailViewModelTest.\`content has no cards\``; manual: no Add card / Play |
+| AC-18 | `GameDetailViewModelTest.\`a newly created game opens with only its header\``; manual: no Add card / Play |
 | AC-19 | `NicknameTest.\`accepts exactly 40 characters\``, `` `rejects 41 characters` ``, `` `counts emoji and accented letters as one character` ``; `GraphemeLengthTest` (common, runs on Android host **and** iOS simulator: same counts for ZWJ emoji, flags, combining accents) |
 | Edge: save failure | `CreateGameViewModelTest.\`keeps input and shows error when save fails\`` |
 
 - All domain, ViewModel and DAO tests are in `commonTest`, so they run on both platforms. Domain tests are written first.
 - ViewModels use `runTest`, Turbine, a `TestDispatcherProvider` and fakes (`FakeGameRepository`, `FakeClock`, `FakeIdGenerator`).
-- Koin: `GamesModuleTest` calls `verify()`.
+- Koin: `GamesModuleTest` resolves every ViewModel from `gamesModule`, and `AppModulesTest` resolves them from the production `appModules` with only the DAO replaced. Both run on both platforms; Koin's `verify()` is JVM-only.
 - UI-only criteria are checked by hand on the emulator and simulator, and the checklist goes in the PR. Compose and XCUITest automation is deferred.
 
 ## Risks & open questions
