@@ -1,0 +1,78 @@
+# Screen Flow (Target)
+
+This page lists the screens the app is planned to have and how the user moves between them. It is the shared product picture that the specs build on. No screen is built yet. Each spec's own `spec.md` is authoritative for the details of its screens. If a spec changes a screen or its navigation, update this page in the same PR.
+
+Agreed 2026-12-12.
+
+## Screens
+| Spec | Feature | Screen | Purpose |
+|---|---|---|---|
+| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History and Settings. |
+| 001 | Games | Create game | Pick a date and a nickname. |
+| 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. |
+| 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). |
+| 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
+| 003 | Play | Play | Enter a called number. Every card in the game is marked automatically. Shows the latest calls and has undo. |
+| 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. |
+| 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. |
+| 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
+| 004 | History | History | Finished games, newest first. Stored on the device and needs no account. |
+| 004 | History | Finished game | Read-only view: the cards, the calls in order, and the wins (card, pattern, winning call). |
+| 005 | Patterns | Settings | Opened from Home. Links to Patterns. Spec 007 adds optional sign-in and logout here. |
+| 005 | Patterns | Patterns | The pattern library: built-in patterns (read-only) and custom ones. |
+| 005 | Patterns | Pattern editor | Create or edit a custom pattern by tapping cells on a 5×5 grid, then give it a name. |
+| 006 | Import | Import source | Camera, photo library, or PDF. |
+| 006 | Import | Capture / pickers | Platform-native camera and file pickers. |
+| 006 | Import | Processing | OCR and parsing. One sheet can give several cards, and each one opens in the card editor for review ([Principle 3](../../PRINCIPLES.md)). |
+| 007 | Auth | Welcome / Login | Optional. Email, Google, or Facebook. Opened from Settings. |
+| 007 | Auth | Sign up | Email sign-up. |
+
+## Navigation
+```mermaid
+flowchart TD
+    Launch([App launch]) --> Home
+
+    Home[Home<br/>games list / empty state] --> Create[Create game<br/>date + nickname]
+    Create --> Detail
+    Home --> Detail[Game detail<br/>cards in this game]
+    Home --> History[History<br/>finished games]
+    History --> Finished[Finished game<br/>cards · calls · wins]
+    Home --> Settings[Settings]
+    Settings -- sign in, optional --> Login[Welcome / Login<br/>email · Google · Facebook]
+    Login --> SignUp[Sign up]
+    Login --> Settings
+    SignUp --> Settings
+    Settings -- logout --> Settings
+    Settings --> Patterns[Patterns<br/>built-in + custom]
+    Patterns --> PatternEditor[Pattern editor<br/>tap cells on 5×5 · name]
+    PatternEditor -- save --> Patterns
+
+    Detail --> AddCard{Add card}
+    AddCard -- enter manually --> Editor[Card editor<br/>5×5 grid · live validation]
+    Detail -- tap card --> Editor
+    Editor -- save / delete --> Detail
+
+    AddCard -- import, spec 006 --> Source[Import source<br/>camera · photos · PDF]
+    Source --> Capture[Camera / photo picker / PDF picker]
+    Capture --> Processing[Processing<br/>OCR + parse]
+    Processing -- pre-filled, one per card on sheet --> Editor
+    Processing -- retake --> Source
+
+    Detail --> Play[Play<br/>enter number · auto-mark · undo]
+    Play --> Pattern[Pattern picker<br/>select one or more:<br/>built-in + custom]
+    Pattern --> Play
+    Pattern -- new pattern --> PatternEditor
+    Play -- win detected --> Win[Bingo! dialog]
+    Win -- keep playing for remaining patterns --> Play
+    Play -- back --> Detail
+    Play -- finish game --> History
+```
+
+The app always launches into Home. Sign-in is optional and is reached from Settings.
+
+## MVP decisions (2026-12-12)
+- **Sign-in is optional.** Every feature works without an account ([Principle 2](../../PRINCIPLES.md)).
+- **A card belongs to exactly one game.** There is no card library shared across games.
+- **One round per game,** with one or more active patterns at once. See [rounds and active patterns](../bingo-rules-us-75.md#rounds-and-active-patterns-mvp).
+- **History of finished games** is kept on the device and works without an account.
+- **Patterns are data, not code.** The app ships with built-in patterns, and the user can add their own with the pattern editor. See [custom patterns](../bingo-rules-us-75.md#custom-patterns).

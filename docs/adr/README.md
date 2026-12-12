@@ -13,4 +13,4 @@ An ADR records **one** significant decision: its context, the options, the choic
 | [0004](0004-room-kmp-local-db.md) | Room KMP for local persistence | Proposed |
 | [0005](0005-skie-for-swift-interop.md) | SKIE for Swift interop | Proposed |
 | [0006](0006-on-device-ocr-mlkit-vision.md) | On-device OCR: ML Kit (Android) + Apple Vision (iOS) | Proposed |
-| 0007 | Auth backend (Supabase vs Firebase) | To be written when spec 004 starts |
+| 0007 | Auth backend (Supabase vs Firebase) | To be written when spec 007 starts |

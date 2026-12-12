@@ -15,8 +15,13 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | # | Feature | Status | Depends on |
 |---|---|---|---|
 | 001 | games: create a game (date + nickname), list games on home | Not started | code skeleton |
-| 002 | play: enter a called number, auto-mark all cards, detect bingo | Not started | 001 |
-| 003 | card-import: photo or PDF → OCR → reviewed 5×5 card(s) | Not started | 001, card samples |
-| 004 | auth: email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
+| 002 | cards-manual: type a card into a blank 5×5 card editor with live validation; edit and delete cards | Not started | 001 |
+| 003 | play: enter a called number, auto-mark all cards, detect bingo | Not started | 002 |
+| 004 | game-history: finish a game; list finished games; read-only finished-game view | Not started | 003 |
+| 005 | pattern-editor: settings entry, pattern library; create, edit, and delete custom patterns | Not started | 003 |
+| 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
+| 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
+
+Specs are numbered in build order: 001 → 007. Manual cards come before play and import, so the app can be played end to end without OCR, and the importer's review step reuses the same card editor. History and the pattern editor are small and fully offline, so they come before import, which carries the most risk (OCR on real cards). Auth is optional and comes last. The agreed screens and navigation are in [screen flow](../references/ui/screen-flow.md).
 
 Status values: `Not started` → `Draft` → `Approved` → `In progress` → `Done`.
