@@ -4,7 +4,7 @@ Use these terms, in English, in code, docs, and UI strings keys. Each row shows 
 
 | Term | Code name | Meaning |
 |---|---|---|
-| **Game** (es: *partida*) | `Game` | One bingo session the user plays, on a date, at a place. It has a nickname (e.g. "Friday at St. Mary's") and owns a set of cards; each card belongs to exactly one game. In the MVP a game has one round. A game is either active or finished. Finished games appear in History. Don't use `Match`, `Session`, or `Partida`. |
+| **Game** (es: *partida*) | `Game` | One session of bingo the user plays on a date. It is identified by a nickname, which may name the place (e.g. "Friday at St. Mary's"); there is no separate place field in the MVP. It owns a set of cards; each card belongs to exactly one game. In the MVP a game has one round. A game is either active or finished. Finished games appear in History. Don't use `Match`, `Session`, or `Partida`. |
 | **Card** | `BingoCard` | One 5×5 grid of numbers under the columns B‑I‑N‑G‑O. |
 | **Sheet** | `CardSheet` | One physical paper or PDF page. It may hold several cards (halls often print 3–6 per sheet). Importing one sheet can produce many cards. |
 | **Cell** | `Cell` | One position on a card. It has a column, a row, a number (or FREE), and a marked state. |
