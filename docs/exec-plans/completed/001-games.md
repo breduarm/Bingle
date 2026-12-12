@@ -7,6 +7,8 @@ Spec: ../../specs/001-games/spec.md · Plan: ../../specs/001-games/plan.md · Br
 - [x] 2026-12-12: step 1a shared code on `feat/001-games`, test-first: 53 tests, each green on the Android host and the iOS simulator (grapheme, nickname, today, create use case, DAO, repository, 3 ViewModels, Koin graph); iOS app builds with `feature/games` exported
 - [x] 2026-12-12: step 1b screens on `feat/001-games-ui`. Android was checked by hand end to end on an API 35 emulator. On iOS, the app builds and Home renders; the owner then checked the remaining manual items (the iOS flow and the API 26 check) and reported all passing
 
+- [x] 2026-12-12: PR #6 merged; spec 001 Done
+
 ## Decision log
 - 2026-12-12: the human approved the plan, including:
   - the dependency list: coroutines, kotlinx-datetime, Room KMP + bundled SQLite + KSP, Koin, lifecycle-viewmodel, SKIE, Compose Navigation + kotlinx-serialization, Turbine, Robolectric;
@@ -38,4 +40,4 @@ Spec: ../../specs/001-games/spec.md · Plan: ../../specs/001-games/plan.md · Br
 - Review of 1a found that kotlinx-datetime needs `java.time` (API 26+) on Android, but minSdk was 24 with no desugaring, so the date code would crash on Android 7.x. Resolved: minSdk raised to 26 (see the decision log).
 
 ## Next session should start by
-- After PR 1b merges: set spec 001 to Done, mark the spec index row Done, and move this exec plan to `completed/`.
+- Nothing: spec 001 is complete. Spec 002 (cards-manual) gets its own exec plan.
