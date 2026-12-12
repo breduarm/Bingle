@@ -25,7 +25,7 @@ class HomeViewModelTest : MainDispatcherTest() {
         repository.add(game)
 
         viewModel().uiState.test {
-            assertEquals(HomeUiState.Content(listOf(game)), expectMostRecentItem())
+            assertEquals(HomeUiState.Content(listOf(game.toRow())), expectMostRecentItem())
         }
     }
 
@@ -38,7 +38,7 @@ class HomeViewModelTest : MainDispatcherTest() {
         repository.add(older, newer)
 
         viewModel().uiState.test {
-            assertEquals(HomeUiState.Content(listOf(older, newer)), expectMostRecentItem())
+            assertEquals(HomeUiState.Content(listOf(older.toRow(), newer.toRow())), expectMostRecentItem())
         }
     }
 
@@ -59,7 +59,7 @@ class HomeViewModelTest : MainDispatcherTest() {
             val game = testGame("new")
             repository.add(game)
 
-            assertEquals(HomeUiState.Content(listOf(game)), awaitItem())
+            assertEquals(HomeUiState.Content(listOf(game.toRow())), awaitItem())
         }
     }
 }

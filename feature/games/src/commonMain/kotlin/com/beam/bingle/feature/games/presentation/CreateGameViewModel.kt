@@ -46,7 +46,7 @@ class CreateGameViewModel internal constructor(
         viewModelScope.launch {
             when (val result = createGame(current.nickname, current.date)) {
                 // Stay in "saving" so nothing more can be created before navigation happens.
-                is CreateGameResult.Created -> effectChannel.send(CreateGameEffect.NavigateToDetail(result.id))
+                is CreateGameResult.Created -> effectChannel.send(CreateGameEffect.NavigateToDetail(result.id.value))
                 is CreateGameResult.InvalidNickname -> state.update {
                     it.copy(isSaving = false, error = result.error.toUiError())
                 }

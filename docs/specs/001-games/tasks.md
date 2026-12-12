@@ -37,23 +37,24 @@ Keep tasks small and ordered, so each can be checked off on its own. Each task i
 - [x] `CreateGameViewModel` + state/event/effect, tests (AC-8, AC-10, AC-11, AC-14, AC-15, AC-19, save failure)
 - [x] `GameDetailViewModel` + state (no events), tests (AC-16, AC-18, read error)
 - [x] `gamesModule` (Koin) + graph test (common, both platforms; Koin's `verify()` is JVM-only); export `feature/games` from the umbrella; iOS `GamesViewModelStore`
-- [ ] `/verify` passes; open PR 1a
+- [x] `/verify` passes; open PR 1a
 
 ## Step 1b: Screens
 ### Android UI
-- [ ] [P] `HomeScreen` (empty, content, loading previews) (AC-1, AC-2, AC-4, AC-5)
-- [ ] [P] `CreateGameScreen` with Material 3 DatePicker, nickname focus, and error states (AC-8, AC-9, AC-11, AC-14, AC-19)
-- [ ] [P] `GameDetailScreen` (AC-16, AC-18)
-- [ ] Wire routes in `BingleNavHost` (AC-10, AC-14, AC-17). On `NavigateToDetail`, **replace** Create game with Game detail: Create game stays in its saving state after success
+- [x] [P] `HomeScreen` (empty, content, loading previews) (AC-1, AC-2, AC-4, AC-5)
+- [x] [P] `CreateGameScreen` with Material 3 DatePicker, nickname focus, and error states (AC-8, AC-9, AC-11, AC-14, AC-19)
+- [x] [P] `GameDetailScreen` (AC-16, AC-18)
+- [x] Wire routes in `BingleNavHost` (AC-10, AC-14, AC-17). On `NavigateToDetail`, **replace** Create game with Game detail: Create game stays in its saving state after success
 
 ### iOS UI
-- [ ] [P] `HomeView` + `HomeModel`
-- [ ] [P] `CreateGameView` + `CreateGameModel`
-- [ ] [P] `GameDetailView` + `GameDetailModel`
-- [ ] `AppNavigation` `NavigationStack` (AC-10, AC-14, AC-17), replacing Create game with Game detail on success
+- [x] [P] `HomeView` + `HomeModel`
+- [x] [P] `CreateGameView` + `CreateGameModel`
+- [x] [P] `GameDetailView` + `GameDetailModel`
+- [x] `AppNavigation`: `NavigationStack` for Game detail, Create game as a sheet (AC-10, AC-14, AC-17); Game detail opens after the sheet closes
 
 ## Wrap-up
 - [ ] `/verify` passes
-- [ ] On an API 26 emulator (oldest supported): AC-19 counts (family emoji, flag) match iOS; the bundled SQLite driver loads
-- [ ] Ran on the emulator and the simulator: manual checklist for AC-4, 5, 7 (airplane mode), 9, 14, 17, 18; screenshots captured
+- [x] On an API 26 emulator (oldest supported): AC-19 counts (family emoji, flag) match iOS; the bundled SQLite driver loads (owner reported all remaining checks passed, 2026-12-12)
+- [x] Android (API 35 emulator): AC-1 to AC-19 checked by hand, including airplane mode, force-stop, and double taps on Cancel and on a row; bundled SQLite driver loads
+- [x] iOS (simulator): Create game sheet, date picker, nickname focus, Game detail, back (checked by the owner, 2026-12-12)
 - [ ] Docs updated: spec status Done, ARCHITECTURE.md (feature/games is Current), exec plan moved to `completed/`

@@ -18,6 +18,12 @@ iosApp/iosApp/
   - It collects `uiState` (an `AsyncSequence` via SKIE) in a `.task {}`.
   - It forwards user actions via `viewModel.onEvent(...)`.
   - It calls `clear()` on the ViewModel when it goes away.
+  - **As built (spec 001):**
+    - Each `@MainActor @Observable` model owns one umbrella store (e.g. `GamesViewModelStore`), gets its ViewModel from it, and calls `store.clear()` in `deinit`.
+    - State and effects are collected in **separate** `.task {}` modifiers: one for `uiState`, one for `effects`.
+    - Each screen splits into a `…View`, which owns the model, and a stateless `…Content(state:…)` view, which the `#Preview`s use.
+    - IDs cross into Swift as `String`. Kotlin value classes arrive as opaque `id`.
+    - `LocalDate` ↔ `Date` conversions use a Gregorian calendar in the device time zone, never `Calendar.current`.
 - Use `switch` over SKIE-generated enums (`onEnum(of:)`) for sealed states. Make the switch exhaustive, with no `default`.
 - Views are small and preview-able: give each `View` a `#Preview` with fake state.
 - Strings go in a String Catalog (`Localizable.xcstrings`), with no hard-coded user-facing text. Support Dynamic Type and Dark Mode.

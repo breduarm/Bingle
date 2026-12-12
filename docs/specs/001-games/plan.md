@@ -59,7 +59,7 @@ class TodayProvider(clock, timeZone)    { fun today(): LocalDate }   // AC-8: de
 // feature/games/presentation
 HomeViewModel        → StateFlow<HomeUiState>        // Loading | Empty | Content(rows)
 CreateGameViewModel  → StateFlow<CreateGameUiState>  // date, nickname, error: NicknameError?|SaveFailed, isSaving
-                       effects: Flow<CreateGameEffect> // NavigateToDetail(GameId), Close
+                       effects: Flow<CreateGameEffect> // NavigateToDetail(gameId: String), Close
 GameDetailViewModel(id) → StateFlow<GameDetailUiState> // Loading | Content(nickname, date) | NotFound
 Events: HomeEvent, CreateGameEvent (NicknameChanged, DateChanged, Confirm, Cancel), GameDetailEvent
 ```
@@ -93,9 +93,23 @@ The rules sit in the domain: trimming, the 40-grapheme limit, the blank check an
 - **iOS (`iosApp/iosApp`):**
   - Files: `Navigation/AppNavigation.swift` (a `NavigationStack`), plus `Features/Games/HomeView.swift` + `HomeModel.swift`, `CreateGameView.swift` + `CreateGameModel.swift` and `GameDetailView.swift` + `GameDetailModel.swift`.
   - Each `@Observable` model collects `uiState` through SKIE, forwards `onEvent`, and calls `clear()` when it goes away.
-  - Create game uses a SwiftUI `DatePicker`, and dates use `DateFormatter` with `.medium`.
+  - Create game uses a SwiftUI `DatePicker`, and dates use `Date.formatted(date: .abbreviated, time: .omitted)`.
   - Strings live in `Localizable.xcstrings`.
 - Neither platform shows History, Settings, Add card or Play (AC-5, AC-18).
+
+**As built in step 1b:**
+- **String IDs at the UI boundary.** A Kotlin value class (`GameId`) reaches Swift as an opaque `id`, so the UI-facing types carry plain Strings: `HomeUiState.Content(games: List<GameRow>)` with `GameRow(id: String, nickname, date)`, and `CreateGameEffect.NavigateToDetail(gameId: String)`. The domain keeps `GameId`.
+- `CreateGameUiState.isNicknameOverLimit` drives the counter's error color, so neither UI compares against the limit.
+- **No icons:** material-icons isn't a dependency. Buttons are text, and Android's Game detail has no Up button, so the system back gesture or button returns to Home.
+- **Android:**
+  - `BackHandler` (from `activity-compose`, now declared on `sharedUI`) swallows back while a save is in progress (AC-14).
+  - Navigation ignores taps while Home is leaving, and Close pops only Create game, so a double tap can't corrupt the back stack.
+  - The date picker's year range is 1–9999. Material's default stops at 2100. 9999 is the last year that sorts correctly as an ISO string.
+  - Spacing tokens live in `ui/designsystem/BingleSpacing`.
+- **iOS:**
+  - Create game is a **sheet**. Swiping down cancels, except while a save is in progress (`interactiveDismissDisabled`). On success the sheet closes, then Game detail is pushed, so back returns to Home.
+  - `DesignSystem/LocalDate+Foundation.swift` converts `LocalDate` and `Date` with a Gregorian calendar in the device time zone. `Calendar.current` would shift the year on Buddhist or Japanese calendars.
+  - Each screen has a stateless `…Content` view for previews.
 
 ## Test strategy
 | AC | Test |
