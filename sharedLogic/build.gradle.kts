@@ -13,6 +13,7 @@ kotlin {
             binaryOption("bundleId", "com.beam.bingle.shared")
             export(project(":core:common"))
             export(project(":core:model"))
+            export(project(":feature:games"))
         }
     }
     sourceSets {
@@ -20,10 +21,13 @@ kotlin {
             api(project(":core:common"))
             api(project(":core:model"))
             implementation(project(":core:database"))
+            api(project(":feature:games"))
             api(libs.koin.core)
+            implementation(libs.androidx.lifecycle.viewmodel)
         }
         commonTest.dependencies {
             implementation(libs.koin.test)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }

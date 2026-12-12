@@ -1,0 +1,22 @@
+package com.beam.bingle.feature.games.data
+
+import com.beam.bingle.core.database.GameDao
+import com.beam.bingle.core.database.GameEntity
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+
+/** Stores rows as inserted; ordering is the real DAO's job and is tested in `GameDaoTest`. */
+class FakeGameDao : GameDao {
+    val rows = MutableStateFlow<List<GameEntity>>(emptyList())
+    var insertFailure: Exception? = null
+
+    override fun observeActive(): Flow<List<GameEntity>> = rows.map { list -> list.filter { it.finishedAtEpochMs == null } }
+
+    override fun observeById(id: String): Flow<GameEntity?> = rows.map { list -> list.firstOrNull { it.id == id } }
+
+    override suspend fun insert(game: GameEntity) {
+        insertFailure?.let { throw it }
+        rows.value = rows.value + game
+    }
+}
