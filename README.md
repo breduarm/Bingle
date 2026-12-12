@@ -30,14 +30,15 @@ You can also run the `androidApp` configuration from Android Studio.
 
 **Tests**
 ```bash
-./gradlew :sharedLogic:testAndroidHostTest :sharedUI:testAndroidHostTest
-./gradlew :sharedLogic:iosSimulatorArm64Test
+./gradlew allTests   # every KMP module: Android host + iOS simulator
 ```
 
 ## Project layout
 | Path | What |
 |---|---|
-| `sharedLogic/` | Shared Kotlin logic. It also produces the iOS framework |
+| `build-logic/` | Gradle convention plugins (`bingle.kmp.library`, `bingle.kmp.feature`, `bingle.compose.library`) |
+| `core/` | Shared building blocks: `common`, `model`, `database`, `testing` |
+| `sharedLogic/` | iOS umbrella: exports shared modules into the `Shared` framework and starts Koin |
 | `sharedUI/` | Compose UI (Android) |
 | `androidApp/` | Android app entry point |
 | `iosApp/` | Xcode project and SwiftUI app |

@@ -1,6 +1,6 @@
 # ADR-0004: Use Room KMP for local persistence
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-12)
 - **Date:** 2026-11-07
 
 ## Context

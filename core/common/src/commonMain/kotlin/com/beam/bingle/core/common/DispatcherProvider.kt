@@ -1,0 +1,18 @@
+package com.beam.bingle.core.common
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+
+/** Injected everywhere a dispatcher is needed, so tests can swap in a test dispatcher. */
+public interface DispatcherProvider {
+    public val main: CoroutineDispatcher
+    public val io: CoroutineDispatcher
+    public val default: CoroutineDispatcher
+}
+
+public object DefaultDispatcherProvider : DispatcherProvider {
+    override val main: CoroutineDispatcher get() = Dispatchers.Main
+    override val io: CoroutineDispatcher get() = Dispatchers.IO
+    override val default: CoroutineDispatcher get() = Dispatchers.Default
+}

@@ -14,10 +14,9 @@ Run `git status` and `git diff --stat` to list the changed modules, then decide 
 Run each command and capture whether it passed or failed, plus the first relevant error:
 ```bash
 ./gradlew build
-./gradlew :sharedLogic:testAndroidHostTest :sharedUI:testAndroidHostTest
-./gradlew :sharedLogic:iosSimulatorArm64Test
+./gradlew allTests   # every KMP module: Android host + iOS simulator
 ```
-When `core/*` or `feature/*` modules exist, use `./gradlew check` plus `allTests` on the changed modules instead. When detekt, Spotless, or Konsist are configured, add `./gradlew spotlessCheck detekt :konsist-tests:test`.
+When detekt, Spotless, or Konsist are configured, add `./gradlew spotlessCheck detekt :konsist-tests:test`.
 
 ## 3. iOS app build (if Kotlin public API or Swift changed)
 ```bash

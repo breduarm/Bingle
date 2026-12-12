@@ -6,8 +6,7 @@ A change is done only when every applicable box is checked. The `/verify` skill 
 - [ ] It does what the spec's acceptance criteria (or the issue) ask, and nothing more.
 - [ ] `./gradlew build` passes.
 - [ ] Unit tests pass, on both Android and iOS:
-  - `./gradlew :sharedLogic:testAndroidHostTest :sharedUI:testAndroidHostTest`
-  - `./gradlew :sharedLogic:iosSimulatorArm64Test`
+  - `./gradlew allTests` (every KMP module, on the Android host and the iOS simulator)
 - [ ] New or changed logic has tests. Domain logic has its tests written first.
 - [ ] The change follows [standards](../standards/): no new lint, detekt, or Konsist violations once those tools exist.
 - [ ] No secrets, tokens, or personal data appear in code, logs, fixtures, or commits.
