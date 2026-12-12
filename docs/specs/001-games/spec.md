@@ -1,6 +1,6 @@
 # Spec 001: Games
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** <human>
 - **Related:** [screen flow](../../references/ui/screen-flow.md) (Home, Create game, Game detail), [glossary: Game](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 2, [ADR-0004](../../adr/0004-room-kmp-local-db.md)
 
