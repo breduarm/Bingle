@@ -7,7 +7,7 @@ Agreed 2026-12-12.
 ## Screens
 | Spec | Feature | Screen | Purpose |
 |---|---|---|---|
-| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History and Settings. |
+| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History and Settings (hidden until 004 and 005 ship; see spec 001 AC-5). |
 | 001 | Games | Create game | Pick a date and a nickname. |
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. |
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). |
