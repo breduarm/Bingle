@@ -26,7 +26,7 @@ This file is a **map**, not the manual. Read the linked doc only when your task 
 | Branches, commits, PRs | [docs/workflow/git-and-pr.md](docs/workflow/git-and-pr.md) |
 
 ## Repo today (Current)
-The skeleton from [ADR-0002](docs/adr/0002-modularization-core-feature.md) is built: `build-logic`, `core/common`, `core/model`, `core/database`, `core/testing`. The feature modules are `feature/games` (spec 001) and `feature/cards` (spec 002, in progress). Check `settings.gradle.kts` before assuming a module exists. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#current).
+The skeleton from [ADR-0002](docs/adr/0002-modularization-core-feature.md) is built: `build-logic`, `core/common`, `core/model`, `core/database`, `core/testing`. The feature modules are `feature/games` (spec 001) and `feature/cards` (spec 002). Check `settings.gradle.kts` before assuming a module exists. Details are in [ARCHITECTURE.md](docs/ARCHITECTURE.md#current).
 
 - `core/*` holds shared building blocks (explicit API). New modules apply the `bingle.kmp.library` or `bingle.kmp.feature` convention plugin.
 - `sharedLogic` is the iOS umbrella. It builds the static `Shared` framework, applies SKIE, and starts Koin. It holds no feature logic itself.
