@@ -10,7 +10,7 @@ Agreed 2026-12-12.
 | 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History and Settings (hidden until 004 and 005 ship; see spec 001 AC-5). |
 | 001 | Games | Create game | Pick a date and a nickname. |
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. |
-| 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). |
+| 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
 | 003 | Play | Play | Enter a called number. Every card in the game is marked automatically. Shows the latest calls and has undo. |
 | 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. |

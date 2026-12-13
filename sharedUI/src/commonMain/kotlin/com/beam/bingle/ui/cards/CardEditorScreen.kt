@@ -1,0 +1,447 @@
+package com.beam.bingle.ui.cards
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.action_cancel
+import bingle.sharedui.generated.resources.action_delete
+import bingle.sharedui.generated.resources.action_discard
+import bingle.sharedui.generated.resources.action_keep_editing
+import bingle.sharedui.generated.resources.action_save
+import bingle.sharedui.generated.resources.action_save_anyway
+import bingle.sharedui.generated.resources.action_save_as_draft
+import bingle.sharedui.generated.resources.card_tag_lucky
+import bingle.sharedui.generated.resources.editor_delete_body
+import bingle.sharedui.generated.resources.editor_delete_title
+import bingle.sharedui.generated.resources.editor_duplicate_body
+import bingle.sharedui.generated.resources.editor_duplicate_title
+import bingle.sharedui.generated.resources.editor_error_delete
+import bingle.sharedui.generated.resources.editor_error_incomplete
+import bingle.sharedui.generated.resources.editor_error_label_too_long
+import bingle.sharedui.generated.resources.editor_error_load
+import bingle.sharedui.generated.resources.editor_error_needs_number
+import bingle.sharedui.generated.resources.editor_error_save
+import bingle.sharedui.generated.resources.editor_label_counter
+import bingle.sharedui.generated.resources.editor_label_counter_description
+import bingle.sharedui.generated.resources.editor_label_label
+import bingle.sharedui.generated.resources.editor_label_placeholder
+import bingle.sharedui.generated.resources.editor_leave_invalid_body
+import bingle.sharedui.generated.resources.editor_leave_invalid_title
+import bingle.sharedui.generated.resources.editor_leave_valid_body
+import bingle.sharedui.generated.resources.editor_leave_valid_title
+import bingle.sharedui.generated.resources.editor_reason_duplicate
+import bingle.sharedui.generated.resources.editor_reason_out_of_range
+import bingle.sharedui.generated.resources.editor_title_edit
+import bingle.sharedui.generated.resources.editor_title_new
+import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.CellFlag
+import com.beam.bingle.core.model.Column
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.cards.presentation.CardEditorEffect
+import com.beam.bingle.feature.cards.presentation.CardEditorEvent
+import com.beam.bingle.feature.cards.presentation.CardEditorUiState
+import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
+import com.beam.bingle.feature.cards.presentation.CellUi
+import com.beam.bingle.feature.cards.presentation.EditorDialog
+import com.beam.bingle.feature.cards.presentation.EditorError
+import com.beam.bingle.feature.cards.presentation.KeypadMode
+import com.beam.bingle.ui.designsystem.BingleSpacing
+import com.beam.bingle.ui.designsystem.BingleTag
+import com.beam.bingle.ui.designsystem.BingleTheme
+import com.beam.bingle.ui.designsystem.CenteredMessage
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/** @param cardId the Card or Draft to edit, or null for a new Card (spec 002 AC-3, AC-39). */
+@Composable
+fun CardEditorRoute(
+    gameId: String,
+    cardId: String?,
+    onClose: () -> Unit,
+    viewModel: CardEditorViewModel = koinViewModel(key = "cardEditor:$gameId:${cardId.orEmpty()}") {
+        if (cardId == null) parametersOf(GameId(gameId)) else parametersOf(GameId(gameId), CardId(cardId))
+    },
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                CardEditorEffect.Close -> currentOnClose()
+            }
+        }
+    }
+    CardEditorScreen(state = state, onEvent = viewModel::onEvent)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Unit) {
+    // Every way out goes through Leave, which closes at once or asks first (AC-32, AC-34, AC-36).
+    BackHandler { onEvent(CardEditorEvent.Leave) }
+    val focusManager = LocalFocusManager.current
+    // The keypad hides while the label is being typed with the system keyboard (plan decision 3).
+    var isLabelFocused by remember { mutableStateOf(false) }
+    val opened = !state.isLoading && state.error != EditorError.LoadFailed
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(if (state.isNew) Res.string.editor_title_new else Res.string.editor_title_edit)) },
+                navigationIcon = {
+                    TextButton(onClick = { onEvent(CardEditorEvent.Leave) }, enabled = !state.isSaving) {
+                        Text(stringResource(Res.string.action_cancel))
+                    }
+                },
+                actions = {
+                    if (state.canDelete) {
+                        TextButton(onClick = { onEvent(CardEditorEvent.Delete) }, enabled = !state.isSaving) {
+                            Text(stringResource(Res.string.action_delete))
+                        }
+                    }
+                    TextButton(onClick = { onEvent(CardEditorEvent.Save) }, enabled = opened && !state.isSaving) {
+                        Text(stringResource(Res.string.action_save))
+                    }
+                },
+            )
+        },
+        bottomBar = {
+            val keypad = state.keypad
+            val focused = state.focusedIndex
+            if (opened && keypad != null && focused != null && !isLabelFocused) {
+                CardKeypad(keypad, focused, onEvent)
+            }
+        },
+    ) { padding ->
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when {
+            state.isLoading -> Box(modifier)
+            state.error == EditorError.LoadFailed -> CenteredMessage(stringResource(Res.string.editor_error_load), modifier)
+            else -> Column(
+                // Scrolls on a small screen; the keypad stays pinned below (plan risks).
+                modifier.verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
+                verticalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
+            ) {
+                LabelField(
+                    state,
+                    onEvent,
+                    // "Done" leaves the label, so the keypad comes back.
+                    onDone = { focusManager.clearFocus() },
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { isLabelFocused = it.isFocused },
+                )
+                if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
+                CardGrid(
+                    state.cells,
+                    onEvent = { event ->
+                        focusManager.clearFocus() // leave the label, show the keypad
+                        onEvent(event)
+                    },
+                )
+                FlagReasons(state.cells)
+                EditorMessage(state.error)
+            }
+        }
+    }
+
+    EditorDialogs(state.dialog, onEvent)
+}
+
+@Composable
+private fun LabelField(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Unit, onDone: () -> Unit, modifier: Modifier) {
+    val tooLong = state.error == EditorError.LabelTooLong
+    val counterDescription = stringResource(Res.string.editor_label_counter_description, state.labelLength, state.maxLabelLength)
+    OutlinedTextField(
+        value = state.label,
+        onValueChange = { onEvent(CardEditorEvent.LabelChanged(it)) },
+        label = { Text(stringResource(Res.string.editor_label_label)) },
+        placeholder = { Text(stringResource(Res.string.editor_label_placeholder)) },
+        supportingText = {
+            if (tooLong) {
+                Text(stringResource(Res.string.editor_error_label_too_long, state.maxLabelLength))
+            } else {
+                // The field stops at the limit, and the counter shows it (AC-15).
+                Text(
+                    stringResource(Res.string.editor_label_counter, state.labelLength, state.maxLabelLength),
+                    modifier = Modifier.semantics { contentDescription = counterDescription },
+                )
+            }
+        },
+        isError = tooLong,
+        singleLine = true,
+        enabled = !state.isSaving,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = modifier,
+    )
+}
+
+/** The inline reason for each flagged Cell, in text, so the grid's markers never rely on color (AC-21, AC-22). */
+@Composable
+private fun FlagReasons(cells: List<CellUi>) {
+    val flagged = cells.filter { it.flags.isNotEmpty() }
+    if (flagged.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+        flagged.forEach { cell ->
+            if (CellFlag.OUT_OF_RANGE in cell.flags) {
+                ReasonText(
+                    stringResource(
+                        Res.string.editor_reason_out_of_range,
+                        cell.column.name, cell.row, cell.text, cell.rangeStart, cell.rangeEnd,
+                    ),
+                )
+            }
+            if (CellFlag.DUPLICATE in cell.flags) {
+                ReasonText(stringResource(Res.string.editor_reason_duplicate, cell.column.name, cell.row, cell.text))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReasonText(text: String) {
+    Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun EditorMessage(error: EditorError?) {
+    val message = when (error) {
+        EditorError.NeedsANumber -> stringResource(Res.string.editor_error_needs_number)
+        EditorError.IncompleteCells -> stringResource(Res.string.editor_error_incomplete)
+        EditorError.SaveFailed -> stringResource(Res.string.editor_error_save)
+        EditorError.DeleteFailed -> stringResource(Res.string.editor_error_delete)
+        // Shown by the label field, and in place of the editor.
+        EditorError.LabelTooLong, EditorError.LoadFailed, null -> null
+    } ?: return
+    ReasonText(message)
+}
+
+@Composable
+private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> Unit) {
+    val keepEditing = AlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(CardEditorEvent.KeepEditing) }
+    val discard = AlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(CardEditorEvent.Discard) }
+    when (dialog) {
+        null -> Unit
+        EditorDialog.LeaveInvalid -> EditorAlert(
+            title = stringResource(Res.string.editor_leave_invalid_title),
+            body = stringResource(Res.string.editor_leave_invalid_body),
+            actions = listOf(
+                AlertAction(stringResource(Res.string.action_save_as_draft)) { onEvent(CardEditorEvent.SaveAsDraft) },
+                discard,
+                keepEditing,
+            ),
+            onDismiss = keepEditing.onClick,
+        )
+        EditorDialog.LeaveValid -> EditorAlert(
+            title = stringResource(Res.string.editor_leave_valid_title),
+            body = stringResource(Res.string.editor_leave_valid_body),
+            actions = listOf(
+                AlertAction(stringResource(Res.string.action_save)) { onEvent(CardEditorEvent.Save) },
+                discard,
+                keepEditing,
+            ),
+            onDismiss = keepEditing.onClick,
+        )
+        EditorDialog.DuplicateCard -> EditorAlert(
+            title = stringResource(Res.string.editor_duplicate_title),
+            body = stringResource(Res.string.editor_duplicate_body),
+            actions = listOf(
+                AlertAction(stringResource(Res.string.action_save_anyway)) { onEvent(CardEditorEvent.SaveAnyway) },
+                keepEditing,
+            ),
+            onDismiss = keepEditing.onClick,
+        )
+        EditorDialog.ConfirmDelete -> EditorAlert(
+            title = stringResource(Res.string.editor_delete_title),
+            body = stringResource(Res.string.editor_delete_body),
+            actions = listOf(
+                AlertAction(stringResource(Res.string.action_delete), destructive = true) { onEvent(CardEditorEvent.ConfirmDelete) },
+                AlertAction(stringResource(Res.string.action_cancel)) { onEvent(CardEditorEvent.KeepEditing) },
+            ),
+            onDismiss = { onEvent(CardEditorEvent.KeepEditing) },
+        )
+    }
+}
+
+private class AlertAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
+
+/** The buttons are stacked, end-aligned, so three of them still fit with large text. The first one is the main action. */
+@Composable
+private fun EditorAlert(title: String, body: String, actions: List<AlertAction>, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                actions.forEach { action ->
+                    TextButton(
+                        onClick = action.onClick,
+                        colors = if (action.destructive) {
+                            ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        } else {
+                            ButtonDefaults.textButtonColors()
+                        },
+                    ) { Text(action.label) }
+                }
+            }
+        },
+    )
+}
+
+// Previews. The states are built by hand: the rules that produce them live in the ViewModel.
+
+private fun previewCells(vararg rows: List<Any?>, focused: Int? = 0, missing: Boolean = false): List<CellUi> =
+    rows.flatMap { it }.mapIndexed { index, token ->
+        val column = Column.of(index)
+        val flags = when (token) {
+            is Pair<*, *> -> @Suppress("UNCHECKED_CAST") (token.second as Set<CellFlag>)
+            else -> emptySet()
+        }
+        val value = if (token is Pair<*, *>) token.first else token
+        CellUi(
+            column = column,
+            row = index / CardLayout.SIZE_PER_SIDE + 1,
+            rangeStart = column.range.first,
+            rangeEnd = column.range.last,
+            text = (value as? Int)?.toString().orEmpty(),
+            isFree = value == "F",
+            isEmpty = value == null,
+            flags = flags,
+            isFocused = index == focused,
+            isMissing = missing && value == null,
+        )
+    }
+
+private val blankCells = previewCells(
+    List(5) { null }, List(5) { null }, listOf(null, null, "F", null, null), List(5) { null }, List(5) { null },
+)
+
+private val flaggedCells = previewCells(
+    listOf(14, 16, 31, 46, 61),
+    listOf(22 to setOf(CellFlag.OUT_OF_RANGE), 17, 32, 47, 62),
+    listOf(11 to setOf(CellFlag.DUPLICATE), 18, "F", 48, 63),
+    listOf(1, 19, 33, 49, null),
+    listOf(11 to setOf(CellFlag.DUPLICATE), null, 34, 50, null),
+    focused = 21,
+    missing = true,
+)
+
+@Preview
+@Composable
+private fun CardEditorBlankPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = true, cells = blankCells, focusedIndex = 0, keypad = KeypadMode.NUMBER), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorFlaggedPreview() = BingleTheme {
+    CardEditorScreen(
+        CardEditorUiState(
+            isNew = false,
+            cells = flaggedCells,
+            focusedIndex = 21,
+            keypad = KeypadMode.NUMBER,
+            label = "Blue 0042",
+            labelLength = 9,
+            error = EditorError.IncompleteCells,
+        ),
+        onEvent = {},
+    )
+}
+
+@Preview
+@Composable
+private fun CardEditorLuckyPreview() = BingleTheme {
+    CardEditorScreen(
+        CardEditorUiState(
+            isNew = true,
+            cells = previewCells(
+                listOf("F", 16, 31, "F", 61), listOf(3, "F", 32, 47, "F"), listOf(11, 18, 40, 48, 63),
+                listOf("F", 19, 33, "F", 64), listOf(7, "F", 34, 50, "F"),
+                focused = 0,
+            ),
+            focusedIndex = 0,
+            keypad = KeypadMode.FREE,
+            isLuckyNumbers = true,
+        ),
+        onEvent = {},
+    )
+}
+
+@Preview
+@Composable
+private fun CardEditorLeavePromptPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = true, cells = blankCells, dialog = EditorDialog.LeaveInvalid), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorLeaveValidPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = true, cells = blankCells, dialog = EditorDialog.LeaveValid), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorSaveFailedPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = false, cells = flaggedCells, error = EditorError.SaveFailed), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorDuplicatePreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = true, cells = flaggedCells, dialog = EditorDialog.DuplicateCard), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorDeletePreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = false, cells = flaggedCells, dialog = EditorDialog.ConfirmDelete), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorLoadingPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = false, isLoading = true), onEvent = {})
+}
+
+@Preview
+@Composable
+private fun CardEditorLoadFailedPreview() = BingleTheme {
+    CardEditorScreen(CardEditorUiState(isNew = false, error = EditorError.LoadFailed), onEvent = {})
+}

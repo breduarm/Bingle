@@ -6,6 +6,7 @@ import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.CellFlag
+import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
@@ -77,6 +78,20 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertEquals(0, state.focusedIndex)
         assertEquals(KeypadMode.NUMBER, state.keypad)
         assertTrue(state.cells.none { it.flags.isNotEmpty() || it.isMissing })
+    }
+
+    @Test
+    fun `each cell carries its column row and allowed range`() {
+        val cells = viewModel().state.cells
+
+        assertEquals(Column.B, cells[5].column)
+        assertEquals(2, cells[5].row)
+        assertEquals(1, cells[5].rangeStart)
+        assertEquals(15, cells[5].rangeEnd)
+        assertEquals(Column.O, cells[24].column)
+        assertEquals(5, cells[24].row)
+        assertEquals(61, cells[24].rangeStart)
+        assertEquals(75, cells[24].rangeEnd)
     }
 
     // AC-14, AC-39

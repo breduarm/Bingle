@@ -29,16 +29,16 @@ Tasks are small and ordered. Each one names the acceptance criteria it serves. `
 
 ## Step 2c: Screens (PR 3)
 ### Android UI
-- [ ] [P] `CardListSection` in `GameDetailScreen`, with "Add card" (AC-1–8)
-- [ ] [P] `CardGrid` + `CardKeypad`: accessibility labels and actions, 48dp targets, flags not shown by color alone
-- [ ] `CardEditorScreen` (Route + Screen): label, tag, dialogs, `BackHandler` → `Leave`, previews
-- [ ] `CardEditor(gameId, cardId?)` route in `BingleNavHost`; close pops only the editor
+- [x] [P] `CardListSection` in `GameDetailScreen`, with "Add card" (AC-1–8)
+- [x] [P] `CardGrid` + `CardKeypad`: accessibility labels and actions, 48dp targets, flags not shown by color alone
+- [x] `CardEditorScreen` (Route + Screen): label, tag, dialogs, `BackHandler` → `Leave`, previews
+- [x] `CardEditor(gameId, cardId?)` route in `BingleNavHost`; close pops only the editor
 
 ### iOS UI
-- [ ] [P] `CardListModel` + `CardListSection` in `GameDetailView`
-- [ ] [P] `CardGridView` + `CardKeypadView` with accessibility actions
-- [ ] `CardEditorView` + `CardEditorModel`, a `fullScreenCover` from Game detail, dialogs, previews
-- [ ] Strings in `Localizable.xcstrings` and `composeResources`
+- [x] [P] `CardListModel` + `CardListSection` in `GameDetailView`
+- [x] [P] `CardGridView` + `CardKeypadView` with accessibility actions
+- [x] `CardEditorView` + `CardEditorModel`, a `fullScreenCover` from Game detail, dialogs, previews
+- [x] Strings in `Localizable.xcstrings` and `composeResources`
 
 ## Wrap-up
 - [ ] `/verify` passes

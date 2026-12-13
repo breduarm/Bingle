@@ -8,6 +8,7 @@ import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.domain.CardEntry
 import com.beam.bingle.feature.cards.domain.CardLabel
@@ -236,7 +237,12 @@ class CardEditorViewModel internal constructor(
         val flags = CardRules.validate(entry.layout, ignoring = entry.unjudged).flags
         return base.copy(
             cells = cells.mapIndexed { index, cell ->
+                val column = Column.of(index)
                 CellUi(
+                    column = column,
+                    row = index / CardLayout.SIZE_PER_SIDE + 1,
+                    rangeStart = column.range.first,
+                    rangeEnd = column.range.last,
                     text = (cell as? Cell.Number)?.value?.toString().orEmpty(),
                     isFree = cell == Cell.Free,
                     isEmpty = cell == Cell.Empty,

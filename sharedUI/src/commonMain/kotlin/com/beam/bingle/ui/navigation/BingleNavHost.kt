@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
 import com.beam.bingle.ui.games.HomeRoute
@@ -22,6 +23,10 @@ internal data object CreateGame
 
 @Serializable
 internal data class GameDetail(val gameId: String)
+
+/** [cardId] is null for a new Card. */
+@Serializable
+internal data class CardEditor(val gameId: String, val cardId: String? = null)
 
 @Composable
 fun BingleNavHost() {
@@ -47,7 +52,22 @@ fun BingleNavHost() {
             )
         }
         composable<GameDetail> { entry ->
-            GameDetailRoute(gameId = entry.toRoute<GameDetail>().gameId)
+            val gameId = entry.toRoute<GameDetail>().gameId
+            GameDetailRoute(
+                gameId = gameId,
+                // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
+                onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
+                onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
+            )
+        }
+        composable<CardEditor> { entry ->
+            val route = entry.toRoute<CardEditor>()
+            CardEditorRoute(
+                gameId = route.gameId,
+                cardId = route.cardId,
+                // Pops only the editor: a repeated Close can never pop Game detail.
+                onClose = { navController.popBackStack<CardEditor>(inclusive = true) },
+            )
         }
     }
 }

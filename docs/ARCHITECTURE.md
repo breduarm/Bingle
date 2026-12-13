@@ -21,7 +21,7 @@ The decision is recorded in [ADR-0001](adr/0001-native-swiftui-shared-logic.md) 
 ## Modules
 
 ### Current
-The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. The first feature module is `feature/games` (spec 001), with screens on both platforms. `feature/cards` (spec 002) has its shared domain, data and ViewModels; its screens are in progress.
+The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. The first feature module is `feature/games` (spec 001), with screens on both platforms. `feature/cards` (spec 002) has its shared domain, data and ViewModels, and screens on both platforms; the manual checks are in progress.
 
 | Module | Role |
 |---|---|
@@ -33,9 +33,9 @@ The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. 
 | `feature/cards` | Spec 002 (in progress): `CardLabel`, `CardEntry` (the editor's typing reducer: focus, auto-advance, when a Cell is judged), `SaveCardUseCase` (validation, Drafts, duplicate Cards), load/observe/delete use cases, `DefaultCardRepository` and the Cells encoding, and `CardListViewModel` and `CardEditorViewModel`. Koin: `cardsModule`. |
 | `feature/games` | Spec 001: nickname rules, `CreateGameUseCase`, `DefaultGameRepository`, and `HomeViewModel`, `CreateGameViewModel`, `GameDetailViewModel`. Koin: `gamesModule`. |
 | `sharedLogic` | **iOS umbrella.** Depends on the core modules and both features, exports `core/common`, `core/model`, `feature/games` and `feature/cards` into the static `Shared` framework, applies SKIE, and starts Koin (`initKoin()`; Swift calls `BingleKoin.shared.start()`). Binds the platform database builder. On iOS, `GamesViewModelStore` and `CardsViewModelStore` hand shared ViewModels to SwiftUI and clear them. |
-| `sharedUI` | Compose (Android only): `BingleApp`, `ui/designsystem` (`BingleTheme`, `BingleSpacing`, `CenteredMessage`), `ui/games` (Home, Create game, Game detail: Route + stateless Screen each), `ui/navigation/BingleNavHost` with routes `Home`, `CreateGame` and `GameDetail(gameId)` ([ADR-0008](adr/0008-android-navigation-compose.md)). |
+| `sharedUI` | Compose (Android only): `BingleApp`, `ui/designsystem` (`BingleTheme`, `BingleSpacing`, `BingleSizes`, `BingleTag`, `CenteredMessage`), `ui/games` (Home, Create game, Game detail: Route + stateless Screen each; Game detail composes the cards section), `ui/cards` (cards section, Card editor with `CardGrid` and the in-app `CardKeypad`), `ui/navigation/BingleNavHost` with routes `Home`, `CreateGame`, `GameDetail(gameId)` and `CardEditor(gameId, cardId?)` ([ADR-0008](adr/0008-android-navigation-compose.md)). |
 | `androidApp` | Thin shell: `BingleApplication` starts Koin, `MainActivity` shows `BingleApp`. |
-| `iosApp` | SwiftUI app: `iOSApp` starts Koin. `Navigation/AppNavigation` holds a `NavigationStack` for Game detail and shows Create game as a sheet. `Features/Games` has a View, a stateless Content view and an `@Observable` Model per screen. `DesignSystem/` holds colors and the `LocalDate` ↔ `Date` bridge. The Xcode group is file-system-synchronized, so new Swift files need no `project.pbxproj` edit. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
+| `iosApp` | SwiftUI app: `iOSApp` starts Koin. `Navigation/AppNavigation` holds a `NavigationStack` for Game detail and shows Create game as a sheet. `Features/Games` has a View, a stateless Content view and an `@Observable` Model per screen. `Features/Cards` holds the cards section, which Game detail hosts, and the Card editor, presented from Game detail as a full-screen cover so no swipe skips the leave prompt. `DesignSystem/` holds colors, `BingleTag` and the `LocalDate` ↔ `Date` bridge. The Xcode group is file-system-synchronized, so new Swift files need no `project.pbxproj` edit. A build phase runs `:sharedLogic:embedAndSignAppleFrameworkForXcode`. |
 
 ### Target
 | Module | Role |
