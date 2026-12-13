@@ -41,6 +41,6 @@ Tasks are small and ordered. Each one names the acceptance criteria it serves. `
 - [x] Strings in `Localizable.xcstrings` and `composeResources`
 
 ## Wrap-up
-- [ ] `/verify` passes
-- [ ] Manual checklist on the API 35 and API 26 emulators and the simulator: AC-1–3, 8, 16–19, 26, 32–36, 42, 44 (airplane mode), small-screen fit, TalkBack and VoiceOver on the grid
-- [ ] Docs updated: spec status Done, ARCHITECTURE.md (`feature/cards` Current, database version 2), screen-flow.md (Add card goes straight to the editor until 006), and the exec plan moved to `completed/`
+- [x] `/verify` passes
+- [x] Manual checklist on the API 35 and API 26 emulators and the simulator: AC-1–3, 8, 16–19, 26, 32–36, 42, 44 (airplane mode), small-screen fit, TalkBack and VoiceOver on the grid (Android smoke run by the agent on API 35; the owner signed off the rest and marked the spec Done, 2026-12-13)
+- [x] Docs updated: spec status Done, ARCHITECTURE.md (`feature/cards` Current, database version 2), screen-flow.md (Add card goes straight to the editor until 006), and the exec plan moved to `completed/`

@@ -6,7 +6,9 @@ Spec: ../../specs/002-cards-manual/spec.md · Plan: ../../specs/002-cards-manual
 - [x] 2026-12-13: step 2a on `feat/002-cards-manual`. Card types and rules in `core/model`, `CardEntity`/`CardDao` and the v2 auto-migration, and `feature/cards` domain, data and DI. 240 test runs pass on both platforms, there are no build warnings, and the iOS app builds
 - [x] 2026-12-13: step 2b on `feat/002-cards-editor-logic`. `CardEntry` reducer (test-first), `CardListViewModel`, `CardEditorViewModel`, the Koin bindings and the iOS `CardsViewModelStore`. Tests pass on the Android host and the iOS simulator
 - [x] 2026-12-13: step 2c on `feat/002-cards-ui`. Game detail cards section, Card editor, grid and keypad on Android and iOS. Android smoke run on the API 35 emulator: add, auto-advance, flags with reasons, save, draft, reopen, delete. The iOS app launches on the simulator
-- [ ] manual checklist (owner): AC-1–3, 8, 16–19, 26, 32–36, 42, 44 on API 35, API 26 and the simulator; small screens; TalkBack and VoiceOver on the grid
+- [x] manual checklist (owner): AC-1–3, 8, 16–19, 26, 32–36, 42, 44 on API 35, API 26 and the simulator; small screens; TalkBack and VoiceOver on the grid. Signed off by the owner
+
+- [x] 2026-12-13: PRs #9, #10 and #11 merged; spec 002 Done
 
 ## Decision log
 - 2026-12-13: new `feature/cards` module. Game detail is composed in the app layer from `feature/games` (header) and `feature/cards` (cards section), keeping `feature → core` only.
@@ -44,5 +46,5 @@ Spec: ../../specs/002-cards-manual/spec.md · Plan: ../../specs/002-cards-manual
 - `project.pbxproj` has an uncommitted Xcode re-sort (reorder only, checked 2026-12-12). Never commit it.
 
 ## Next session should start by
-- Once PR 2c merges and the owner's manual checklist passes: mark spec 002 Done and move this exec plan to `completed/`.
+- Spec 002 is Done. Next is spec 003 (play): draft its spec first. The forward notes in spec 002 (win detection per kind, Drafts never played, editing after Calls) feed into it.
 - In 2b's tests, "99" can't be typed in B or I: "9" completes at once (AC-18). Out-of-range values that can't be typed reach the editor only pre-filled (AC-14).
