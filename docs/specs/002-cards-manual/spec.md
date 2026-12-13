@@ -1,6 +1,6 @@
 # Spec 002: Cards (manual entry)
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Game detail, AC-18, AC-19), [screen flow](../../references/ui/screen-flow.md) (Add card, Card editor), [bingo rules](../../references/bingo-rules-us-75.md) (card layout, card kinds, validation rules), [glossary: Card, Cell, FREE space, Standard card, Lucky-numbers card, Draft, Card editor](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 3, [bingo-cards](../../references/bingo-cards/README.md)
 

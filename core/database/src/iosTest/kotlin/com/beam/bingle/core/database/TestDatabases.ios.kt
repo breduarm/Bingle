@@ -3,6 +3,7 @@ package com.beam.bingle.core.database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
@@ -20,4 +21,16 @@ actual fun fileDatabaseBuilder(name: String, deleteFirst: Boolean): RoomDatabase
         listOf(path, "$path-wal", "$path-shm").forEach { NSFileManager.defaultManager.removeItemAtPath(it, error = null) }
     }
     return Room.databaseBuilder<BingleDatabase>(name = path).setDriver(BundledSQLiteDriver())
+}
+
+@OptIn(ExperimentalForeignApi::class)
+actual fun writeVersion1Database(name: String) {
+    val path = NSTemporaryDirectory() + name
+    listOf(path, "$path-wal", "$path-shm").forEach { NSFileManager.defaultManager.removeItemAtPath(it, error = null) }
+    val connection = BundledSQLiteDriver().open(path)
+    try {
+        VERSION_1_SQL.forEach { connection.execSQL(it) }
+    } finally {
+        connection.close()
+    }
 }

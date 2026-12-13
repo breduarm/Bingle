@@ -6,8 +6,10 @@ import com.beam.bingle.core.common.DispatcherProvider
 import com.beam.bingle.core.common.IdGenerator
 import com.beam.bingle.core.common.UuidIdGenerator
 import com.beam.bingle.core.database.BingleDatabase
+import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.build
+import com.beam.bingle.feature.cards.di.cardsModule
 import com.beam.bingle.feature.games.di.gamesModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -23,10 +25,11 @@ val coreModule: Module = module {
     single<Clock> { Clock.System }
     single<BingleDatabase> { get<RoomDatabase.Builder<BingleDatabase>>().build(get<DispatcherProvider>().io) }
     single<GameDao> { get<BingleDatabase>().gameDao() }
+    single<CardDao> { get<BingleDatabase>().cardDao() }
 }
 
 /** Binds the platform's `RoomDatabase.Builder<BingleDatabase>`. */
 internal expect val platformModule: Module
 
 /** Every Koin module in the app. Feature modules are added here as they arrive. */
-val appModules: List<Module> = listOf(platformModule, coreModule, gamesModule)
+val appModules: List<Module> = listOf(platformModule, coreModule, gamesModule, cardsModule)

@@ -1,0 +1,48 @@
+package com.beam.bingle.feature.cards.data
+
+import com.beam.bingle.core.database.CardEntity
+import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.GameId
+import kotlin.time.Instant
+
+private const val FREE_TOKEN = "F"
+private const val SEPARATOR = ","
+
+/** 25 tokens, row-major: "" empty, "F" FREE, digits for a number (see `CardEntity.cells`). */
+internal fun encodeCells(layout: CardLayout): String = layout.cells.joinToString(SEPARATOR) { cell ->
+    when (cell) {
+        Cell.Empty -> ""
+        Cell.Free -> FREE_TOKEN
+        is Cell.Number -> cell.value.toString()
+    }
+}
+
+/** @throws IllegalArgumentException when the column wasn't written by [encodeCells]. */
+internal fun decodeCells(encoded: String): CardLayout = CardLayout(
+    encoded.split(SEPARATOR).map { token ->
+        when {
+            token.isEmpty() -> Cell.Empty
+            token == FREE_TOKEN -> Cell.Free
+            else -> Cell.Number(requireNotNull(token.toIntOrNull()) { "not a cell token" })
+        }
+    },
+)
+
+internal fun BingoCard.toEntity(): CardEntity = CardEntity(
+    id = id.value,
+    gameId = gameId.value,
+    label = label,
+    cells = encodeCells(layout),
+    createdAtEpochMs = createdAt.toEpochMilliseconds(),
+)
+
+internal fun CardEntity.toCard(): BingoCard = BingoCard(
+    id = CardId(id),
+    gameId = GameId(gameId),
+    label = label,
+    layout = decodeCells(cells),
+    createdAt = Instant.fromEpochMilliseconds(createdAtEpochMs),
+)

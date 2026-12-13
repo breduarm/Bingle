@@ -2,9 +2,12 @@ package com.beam.bingle.di
 
 import com.beam.bingle.core.common.DispatcherProvider
 import com.beam.bingle.core.common.IdGenerator
+import com.beam.bingle.core.database.CardDao
+import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.cards.di.cardsModule
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
@@ -25,6 +28,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,6 +64,14 @@ class AppModulesTest : KoinTest {
                     override suspend fun insert(game: GameEntity) = Unit
                 }
             }
+            single<CardDao> {
+                object : CardDao {
+                    override fun observeByGame(gameId: String): Flow<List<CardEntity>> = flowOf(emptyList())
+                    override suspend fun getById(id: String): CardEntity? = null
+                    override suspend fun upsert(card: CardEntity) = Unit
+                    override suspend fun delete(id: String) = Unit
+                }
+            }
         }
         val koin = koinApplication {
             allowOverride(true)
@@ -70,5 +82,10 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<CreateGameViewModel>())
         assertNotNull(koin.get<GameDetailViewModel> { parametersOf(GameId("a")) })
         koin.close()
+    }
+
+    @Test
+    fun `the cards feature is part of the app graph`() {
+        assertTrue(cardsModule in appModules)
     }
 }

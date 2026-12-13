@@ -1,0 +1,31 @@
+package com.beam.bingle.core.model
+
+/** The US 75-ball validation rules (docs/references/bingo-rules-us-75.md). Pure. */
+public object CardRules {
+    /** @param ignoring Cells still being typed, which are not judged yet (spec 002 AC-21, AC-22). */
+    public fun validate(layout: CardLayout, ignoring: Set<Int> = emptySet()): CardValidation {
+        val cells = layout.cells
+        val shownFlags = flagsFor(cells, ignoring)
+        val allFlags = if (ignoring.isEmpty()) shownFlags else flagsFor(cells, ignoring = emptySet())
+        return CardValidation(
+            flags = shownFlags,
+            emptyCells = cells.indices.filter { cells[it] == Cell.Empty }.toSet(),
+            numberCount = cells.count { it is Cell.Number },
+            fullyJudgedFlagCount = allFlags.size,
+            centerIsFree = cells[CardLayout.CENTER] == Cell.Free,
+        )
+    }
+
+    private fun flagsFor(cells: List<Cell>, ignoring: Set<Int>): Map<Int, Set<CellFlag>> {
+        val judged = cells.indices.filter { it !in ignoring && cells[it] is Cell.Number }
+        val flags = mutableMapOf<Int, MutableSet<CellFlag>>()
+        for (i in judged) {
+            if ((cells[i] as Cell.Number).value !in Column.of(i).range) flags.getOrPut(i) { mutableSetOf() } += CellFlag.OUT_OF_RANGE
+        }
+        judged.groupBy { (cells[it] as Cell.Number).value }.values
+            .filter { it.size > 1 }
+            .flatten()
+            .forEach { flags.getOrPut(it) { mutableSetOf() } += CellFlag.DUPLICATE }
+        return flags
+    }
+}
