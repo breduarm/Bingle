@@ -57,4 +57,4 @@ Keep tasks small and ordered, so each can be checked off on its own. Each task i
 - [x] On an API 26 emulator (oldest supported): AC-19 counts (family emoji, flag) match iOS; the bundled SQLite driver loads (owner reported all remaining checks passed, 2026-12-12)
 - [x] Android (API 35 emulator): AC-1 to AC-19 checked by hand, including airplane mode, force-stop, and double taps on Cancel and on a row; bundled SQLite driver loads
 - [x] iOS (simulator): Create game sheet, date picker, nickname focus, Game detail, back (checked by the owner, 2026-12-12)
-- [ ] Docs updated: spec status Done, ARCHITECTURE.md (feature/games is Current), exec plan moved to `completed/`
+- [x] Docs updated: spec status Done, ARCHITECTURE.md (feature/games is Current), exec plan moved to `completed/`
