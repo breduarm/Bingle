@@ -19,10 +19,6 @@ public data class CardValidation(
 
     /** Set only when [isValid]: 25 numbers, or 24 with the center FREE, is standard; anything else is lucky numbers. */
     val kind: CardKind?
-        get() = when {
-            !isValid -> null
-            numberCount == CardLayout.CELL_COUNT -> CardKind.STANDARD
-            numberCount == CardLayout.CELL_COUNT - 1 && centerIsFree -> CardKind.STANDARD
-            else -> CardKind.LUCKY_NUMBERS
-        }
+        // A valid Card has no empty Cells, so its number Cells are its non-FREE Cells.
+        get() = if (isValid) CardRules.kindFor(numberCount, centerIsFree) else null
 }

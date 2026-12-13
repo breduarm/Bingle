@@ -22,10 +22,10 @@ Tasks are small and ordered. Each one names the acceptance criteria it serves. `
 - [x] `cardsModule`, `CardDao` in `coreModule`, `appModules`; `CardsModuleTest`, `AppModulesTest`
 
 ## Step 2b: Editor logic and ViewModels (PR 2)
-- [ ] Failing `CardEntryTest` (AC-10, 11, 16–21), then implement `CardEntry`
-- [ ] `CardListViewModel` + `CardListUiState` + `CardRow`, with tests (AC-1, 2, 4–7)
-- [ ] `CardEditorViewModel` + `CardEditorUiState`, `…Event`, `…Effect`, with tests for every transition (AC-9, 14, 22, 23, 26–37, 39, 42, failures)
-- [ ] `CardsViewModelStore` (sharedLogic iosMain): `cardList(gameId:)`, `cardEditor(gameId:cardId:)`, `clear()`
+- [x] Failing `CardEntryTest` (AC-10, 11, 16–21), then implement `CardEntry`
+- [x] `CardListViewModel` + `CardListUiState` + `CardRow`, with tests (AC-1, 2, 4–7)
+- [x] `CardEditorViewModel` + `CardEditorUiState`, `…Event`, `…Effect`, with tests for every transition (AC-9, 14, 22, 23, 26–37, 39, 42, failures)
+- [x] `CardsViewModelStore` (sharedLogic iosMain): `cardList(gameId:)`, `cardEditor(gameId:cardId:)`, `clear()`
 
 ## Step 2c: Screens (PR 3)
 ### Android UI

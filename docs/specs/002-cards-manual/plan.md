@@ -119,6 +119,7 @@ CardEditorEffect: Close
 - **Duplicate Card (AC-29):** all 25 Cells equal to another Card's in the same Game, the Card itself excluded. The check runs whenever the Card being saved is valid, so it also covers a valid Card sent through "Save as draft". "Save anyway" sets `allowDuplicate`.
 - **Editing a Card that no longer exists** (deleted elsewhere, or in another Game) returns `CardNotFound` and saves nothing.
 - **Unsaved changes (AC-32, AC-34, AC-36):** the current `(layout, trimmed label)` compared with the values the editor opened with.
+- **As built (2b):** `Digit` takes an `Int`, `MakeFree`/`MakeNumber` carry a Cell index, the state has `focusedIndex`, `isLuckyNumbers` replaces `kindTag`, `CellUi.isMissing` marks empty Cells after a refused Save, and `EditorError.LoadFailed` covers a Card that can't be opened. The reasons are in the exec plan's decision log.
 
 ## Data
 ```kotlin

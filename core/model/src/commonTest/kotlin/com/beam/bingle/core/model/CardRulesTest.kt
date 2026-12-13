@@ -179,4 +179,29 @@ class CardRulesTest {
         assertFalse(valid.isDraft)
         assertTrue(valid.copy(layout = CardLayout.blank()).isDraft)
     }
+
+    @Test
+    fun `prospective kind treats empty cells as future numbers`() {
+        val blank = CardLayout.blank()
+        val freeCorner = CardLayout(blank.cells.toMutableList().also { it[0] = Cell.Free })
+        val noFree = CardLayout(List(CardLayout.CELL_COUNT) { Cell.Empty })
+
+        assertEquals(CardKind.STANDARD, CardRules.prospectiveKind(blank))
+        assertEquals(CardKind.LUCKY_NUMBERS, CardRules.prospectiveKind(freeCorner))
+        assertEquals(CardKind.STANDARD, CardRules.prospectiveKind(noFree))
+    }
+
+    @Test
+    fun `prospective kind is null when every cell is free`() {
+        assertNull(CardRules.prospectiveKind(CardLayout(List(CardLayout.CELL_COUNT) { Cell.Free })))
+    }
+
+    @Test
+    fun `prospective kind matches the kind of a valid card`() {
+        val standard = layoutOf(*standardRows())
+        val lucky = layoutOf(*standardRows().also { it[0] = listOf("F", 16, 31, 46, 61) })
+
+        assertEquals(CardRules.validate(standard).kind, CardRules.prospectiveKind(standard))
+        assertEquals(CardRules.validate(lucky).kind, CardRules.prospectiveKind(lucky))
+    }
 }

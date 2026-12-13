@@ -1,0 +1,262 @@
+package com.beam.bingle.feature.cards.presentation
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.CardRules
+import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.cards.domain.CardEntry
+import com.beam.bingle.feature.cards.domain.CardLabel
+import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
+import com.beam.bingle.feature.cards.domain.LoadCardUseCase
+import com.beam.bingle.feature.cards.domain.SaveCardResult
+import com.beam.bingle.feature.cards.domain.SaveCardUseCase
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/**
+ * The Card editor (spec 002 AC-9 to AC-42): typing through [CardEntry], live validation, Save, the
+ * leave prompts, the duplicate-Card warning and Delete.
+ *
+ * @param cardId the Card or Draft to edit, or null for a new, blank Card.
+ */
+class CardEditorViewModel internal constructor(
+    private val gameId: GameId,
+    private val cardId: CardId?,
+    private val loadCard: LoadCardUseCase,
+    private val saveCard: SaveCardUseCase,
+    private val deleteCard: DeleteCardUseCase,
+) : ViewModel() {
+    /** What the editor holds. The UI state is rendered from it after every change. */
+    private data class Editor(
+        /** Null while loading, or when the Card could not be opened. */
+        val entry: CardEntry?,
+        /** The Cells and trimmed label the editor opened with, to detect unsaved changes (AC-36). */
+        val original: Snapshot?,
+        val label: String = "",
+        val isLoading: Boolean = false,
+        /** Set by a Save that found empty Cells; they stay pointed out until filled (AC-28). */
+        val pointOutEmpty: Boolean = false,
+        val dialog: EditorDialog? = null,
+        val error: EditorError? = null,
+        val isSaving: Boolean = false,
+        /** Close was sent: every later event is ignored, so Close is sent once. */
+        val isClosing: Boolean = false,
+    )
+
+    private data class Snapshot(val layout: CardLayout, val label: String?)
+
+    private val editor = MutableStateFlow(
+        if (cardId == null) {
+            Editor(entry = CardEntry.open(CardLayout.blank()), original = Snapshot(CardLayout.blank(), null))
+        } else {
+            Editor(entry = null, original = null, isLoading = true)
+        },
+    )
+    private val state = MutableStateFlow(render(editor.value))
+    val uiState: StateFlow<CardEditorUiState> = state.asStateFlow()
+
+    private val effectChannel = Channel<CardEditorEffect>(Channel.BUFFERED)
+    val effects: Flow<CardEditorEffect> = effectChannel.receiveAsFlow()
+
+    init {
+        if (cardId != null) viewModelScope.launch { open(cardId) }
+    }
+
+    fun onEvent(event: CardEditorEvent) {
+        // A save or delete is running, or has succeeded, or the editor is closing (AC-31).
+        if (editor.value.isSaving || editor.value.isClosing) return
+        when (event) {
+            // Indices come from Swift and Compose as plain Ints: one outside the grid is ignored.
+            is CardEditorEvent.CellTapped -> if (event.index.isCell()) edit { it.focus(event.index) }
+            is CardEditorEvent.Digit -> if (event.value in 0..9) edit { it.typeDigit('0' + event.value) }
+            CardEditorEvent.Backspace -> edit { it.backspace() }
+            CardEditorEvent.Next -> edit { it.next() }
+            is CardEditorEvent.MakeFree -> if (event.index.isCell()) edit { it.makeFree(event.index) }
+            is CardEditorEvent.MakeNumber -> if (event.index.isCell()) edit { it.makeNumber(event.index) }
+            is CardEditorEvent.LabelChanged -> changeLabel(event.label)
+            CardEditorEvent.Save -> save(asDraft = false, allowDuplicate = false)
+            CardEditorEvent.SaveAsDraft -> save(asDraft = true, allowDuplicate = false)
+            CardEditorEvent.SaveAnyway -> save(asDraft = false, allowDuplicate = true)
+            CardEditorEvent.Leave -> leave()
+            CardEditorEvent.Discard -> if (editor.value.dialog.isLeavePrompt()) close()
+            CardEditorEvent.KeepEditing -> update { it.copy(dialog = null) }
+            CardEditorEvent.Delete -> update {
+                val canAsk = cardId != null && it.entry != null && it.dialog == null
+                if (canAsk) it.copy(dialog = EditorDialog.ConfirmDelete, error = null) else it
+            }
+            CardEditorEvent.ConfirmDelete -> delete()
+        }
+    }
+
+    private suspend fun open(id: CardId) {
+        val card = when (val loaded = loadCard(id)) {
+            is AppResult.Success -> loaded.value?.takeIf { it.gameId == gameId }
+            is AppResult.Failure -> null
+        }
+        update {
+            if (card == null) {
+                it.copy(isLoading = false, error = EditorError.LoadFailed)
+            } else {
+                // Exactly as saved: numbers, FREE, empty, and the same flags (AC-14, AC-37).
+                it.copy(
+                    entry = CardEntry.open(card.layout),
+                    original = Snapshot(card.layout, card.label),
+                    label = card.label.orEmpty(),
+                    isLoading = false,
+                )
+            }
+        }
+    }
+
+    /** Grid input. Ignored while loading or while a dialog is open. */
+    private fun edit(change: (CardEntry) -> CardEntry) = update {
+        val entry = it.entry
+        if (entry == null || it.dialog != null) it else it.copy(entry = change(entry), error = null)
+    }
+
+    /** A label over the limit can't be entered (AC-15): the change is ignored and the counter stays at the limit. */
+    private fun changeLabel(label: String) = update {
+        if (it.entry == null || it.dialog != null || CardLabel.length(label) > CardLabel.MAX_LENGTH) {
+            it
+        } else {
+            it.copy(label = label, error = null)
+        }
+    }
+
+    private fun save(asDraft: Boolean, allowDuplicate: Boolean) {
+        // Atomically claim the save before the coroutine starts, so a second tap is ignored (AC-31).
+        val before = editor.getAndUpdate {
+            val entry = it.entry
+            if (it.isSaving || entry == null) it else it.copy(entry = entry.commit(), isSaving = true, dialog = null, error = null)
+        }
+        val entry = before.entry
+        if (before.isSaving || entry == null) return
+        val layout = entry.commit().layout
+        render()
+        viewModelScope.launch {
+            when (val result = saveCard(gameId, cardId, layout, before.label, asDraft, allowDuplicate)) {
+                // Stay in "saving" so nothing more can change before the editor closes (AC-30, AC-33).
+                is SaveCardResult.Saved -> effectChannel.send(CardEditorEffect.Close)
+                is SaveCardResult.Invalid -> update {
+                    val validation = result.validation
+                    val onlyFree = validation.emptyCells.isEmpty() && validation.fullyJudgedFlagCount == 0
+                    it.copy(
+                        isSaving = false,
+                        error = if (onlyFree) EditorError.NeedsANumber else EditorError.IncompleteCells,
+                        pointOutEmpty = true,
+                    )
+                }
+                SaveCardResult.DuplicateCard -> update { it.copy(isSaving = false, dialog = EditorDialog.DuplicateCard) }
+                SaveCardResult.InvalidLabel -> update { it.copy(isSaving = false, error = EditorError.LabelTooLong) }
+                // The edited Card vanished meanwhile: nothing was saved, as with a storage failure.
+                SaveCardResult.CardNotFound, is SaveCardResult.Failed -> update {
+                    it.copy(isSaving = false, error = EditorError.SaveFailed)
+                }
+            }
+        }
+    }
+
+    private fun leave() {
+        val current = editor.value
+        val entry = current.entry
+        when {
+            // Back while a dialog is open closes the dialog, like "Keep editing".
+            current.dialog != null -> update { it.copy(dialog = null) }
+            // Loading, or the Card could not be opened: there is nothing to lose.
+            entry == null -> close()
+            else -> {
+                // The layout is judged as if committed, but the entry is left alone: "Keep editing"
+                // must keep a Cell still being typed, unjudged and able to take its next digit (AC-35).
+                val layout = entry.commit().layout
+                val unchanged = Snapshot(layout, trimmedLabel(current.label)) == current.original
+                if (unchanged) {
+                    close() // AC-36
+                } else {
+                    val valid = CardRules.validate(layout).isValid
+                    update { it.copy(dialog = if (valid) EditorDialog.LeaveValid else EditorDialog.LeaveInvalid) }
+                }
+            }
+        }
+    }
+
+    private fun delete() {
+        val id = cardId ?: return
+        val before = editor.getAndUpdate {
+            if (it.isSaving || it.dialog != EditorDialog.ConfirmDelete) it else it.copy(isSaving = true, dialog = null)
+        }
+        if (before.isSaving || before.dialog != EditorDialog.ConfirmDelete) return
+        render()
+        viewModelScope.launch {
+            when (deleteCard(id)) {
+                is AppResult.Success -> effectChannel.send(CardEditorEffect.Close)
+                is AppResult.Failure -> update { it.copy(isSaving = false, error = EditorError.DeleteFailed) }
+            }
+        }
+    }
+
+    private fun close() {
+        update { it.copy(isClosing = true, dialog = null) }
+        effectChannel.trySend(CardEditorEffect.Close)
+    }
+
+    private fun update(change: (Editor) -> Editor) {
+        editor.update(change)
+        render()
+    }
+
+    private fun render() {
+        state.value = render(editor.value)
+    }
+
+    private fun render(editor: Editor): CardEditorUiState {
+        val entry = editor.entry
+        val base = CardEditorUiState(
+            isNew = cardId == null,
+            isLoading = editor.isLoading,
+            label = editor.label,
+            labelLength = CardLabel.length(editor.label),
+            dialog = editor.dialog,
+            error = editor.error,
+            isSaving = editor.isSaving,
+        )
+        if (entry == null) return base
+        val cells = entry.layout.cells
+        val flags = CardRules.validate(entry.layout, ignoring = entry.unjudged).flags
+        return base.copy(
+            cells = cells.mapIndexed { index, cell ->
+                CellUi(
+                    text = (cell as? Cell.Number)?.value?.toString().orEmpty(),
+                    isFree = cell == Cell.Free,
+                    isEmpty = cell == Cell.Empty,
+                    flags = flags[index].orEmpty(),
+                    isFocused = index == entry.focus,
+                    isMissing = editor.pointOutEmpty && cell == Cell.Empty,
+                )
+            },
+            focusedIndex = entry.focus,
+            keypad = entry.focus?.let { if (cells[it] == Cell.Free) KeypadMode.FREE else KeypadMode.NUMBER },
+            // Follows the FREE Cells live, even while some Cells are still empty (AC-26).
+            isLuckyNumbers = CardRules.prospectiveKind(entry.layout) == CardKind.LUCKY_NUMBERS,
+        )
+    }
+
+    private companion object {
+        fun trimmedLabel(raw: String): String? = raw.trim().ifEmpty { null }
+
+        fun Int.isCell(): Boolean = this in 0 until CardLayout.CELL_COUNT
+
+        fun EditorDialog?.isLeavePrompt(): Boolean = this == EditorDialog.LeaveInvalid || this == EditorDialog.LeaveValid
+    }
+}

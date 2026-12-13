@@ -6,8 +6,11 @@ import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.GameEntity
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.di.cardsModule
+import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
+import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
@@ -54,7 +57,7 @@ class AppModulesTest : KoinTest {
     }
 
     @Test
-    fun `production modules resolve every games view model`() {
+    fun `production modules resolve every view model`() {
         // Only the DAO is replaced: the platform database builder needs a real device context.
         val noDatabase = module {
             single<GameDao> {
@@ -81,6 +84,9 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<HomeViewModel>())
         assertNotNull(koin.get<CreateGameViewModel>())
         assertNotNull(koin.get<GameDetailViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<CardListViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<CardEditorViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<CardEditorViewModel> { parametersOf(GameId("a"), CardId("c")) })
         koin.close()
     }
 
