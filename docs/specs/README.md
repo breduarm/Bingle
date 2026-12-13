@@ -14,7 +14,7 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 
 | # | Feature | Status | Depends on |
 |---|---|---|---|
-| [001](001-games/spec.md) | games: create a game (date + nickname), list games on home | In progress | code skeleton |
+| [001](001-games/spec.md) | games: create a game (date + nickname), list games on home | Done | code skeleton |
 | [002](002-cards-manual/spec.md) | cards-manual: type a card into a blank 5×5 card editor with live validation; edit and delete cards | Approved | 001 |
 | 003 | play: enter a called number, auto-mark all cards, detect bingo | Not started | 002 |
 | 004 | game-history: finish a game; list finished games; read-only finished-game view | Not started | 003 |
