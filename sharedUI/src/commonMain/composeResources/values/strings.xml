@@ -26,4 +26,57 @@
     <string name="detail_cards_empty">No cards yet</string>
     <string name="detail_not_found">This game no longer exists.</string>
     <string name="detail_error">Couldn't load this game.</string>
+
+    <string name="action_add_card">Add card</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_discard">Discard</string>
+    <string name="action_keep_editing">Keep editing</string>
+    <string name="action_save_as_draft">Save as draft</string>
+    <string name="action_save_anyway">Save anyway</string>
+
+    <string name="cards_empty_body">Add each paper card you're playing, one at a time.</string>
+    <string name="cards_error">Couldn't load the cards.</string>
+    <string name="card_row_default">Card %1$d</string>
+    <string name="card_badge_incomplete">Incomplete</string>
+    <string name="card_tag_lucky">Lucky numbers</string>
+
+    <string name="editor_title_new">New card</string>
+    <string name="editor_title_edit">Edit card</string>
+    <string name="editor_label_label">Label (optional)</string>
+    <string name="editor_label_placeholder">e.g. Blue 0042</string>
+    <string name="editor_label_counter">%1$d / %2$d</string>
+    <string name="editor_label_counter_description">%1$d of %2$d characters</string>
+    <string name="editor_grid_description">Card grid, columns B I N G O</string>
+    <string name="editor_cell_free">FREE</string>
+    <string name="editor_cell_empty">empty</string>
+    <string name="editor_cell_description">%1$s, row %2$d, %3$s</string>
+    <string name="editor_cell_out_of_range">out of range %1$d to %2$d</string>
+    <string name="editor_cell_duplicate">duplicate</string>
+    <string name="editor_cell_missing">needs a number</string>
+    <string name="editor_cell_marker">!</string>
+    <string name="editor_reason_out_of_range">%1$s, row %2$d: %3$s is out of range %4$d to %5$d</string>
+    <string name="editor_reason_duplicate">%1$s, row %2$d: %3$s is a duplicate</string>
+    <string name="editor_make_free">Make FREE</string>
+    <string name="editor_make_number">Make number</string>
+    <string name="editor_key_free">FREE</string>
+    <string name="editor_key_number">Number</string>
+    <string name="editor_key_next">Next</string>
+    <string name="editor_key_backspace">Clear cell</string>
+    <string name="editor_key_backspace_symbol">⌫</string>
+    <string name="editor_error_needs_number">A card needs at least one number.</string>
+    <string name="editor_error_incomplete">Fill in or fix the marked cells.</string>
+    <string name="editor_error_label_too_long">Use %1$d characters or fewer</string>
+    <string name="editor_error_load">Couldn't open this card.</string>
+    <string name="editor_error_save">Couldn't save the card. Try again.</string>
+    <string name="editor_error_delete">Couldn't delete the card. Try again.</string>
+
+    <string name="editor_leave_invalid_title">Save as a draft?</string>
+    <string name="editor_leave_invalid_body">Some cells are empty or need fixing. You can finish this card later.</string>
+    <string name="editor_leave_valid_title">Save this card?</string>
+    <string name="editor_leave_valid_body">You have unsaved changes.</string>
+    <string name="editor_duplicate_title">This card is already in the game</string>
+    <string name="editor_duplicate_body">Another card has the same numbers in the same cells.</string>
+    <string name="editor_delete_title">Delete this card?</string>
+    <string name="editor_delete_body">This can't be undone.</string>
 </resources>

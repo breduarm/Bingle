@@ -1,0 +1,150 @@
+package com.beam.bingle.ui.cards
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.editor_cell_description
+import bingle.sharedui.generated.resources.editor_cell_duplicate
+import bingle.sharedui.generated.resources.editor_cell_empty
+import bingle.sharedui.generated.resources.editor_cell_free
+import bingle.sharedui.generated.resources.editor_cell_marker
+import bingle.sharedui.generated.resources.editor_cell_missing
+import bingle.sharedui.generated.resources.editor_cell_out_of_range
+import bingle.sharedui.generated.resources.editor_grid_description
+import bingle.sharedui.generated.resources.editor_make_free
+import bingle.sharedui.generated.resources.editor_make_number
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.CellFlag
+import com.beam.bingle.feature.cards.presentation.CardEditorEvent
+import com.beam.bingle.feature.cards.presentation.CellUi
+import com.beam.bingle.ui.designsystem.BingleSizes
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The 5×5 grid under B I N G O. A flagged or missing Cell shows a "!" marker as well as an error
+ * border, and FREE shows the word, so no state relies on color alone.
+ */
+@Composable
+internal fun CardGrid(cells: List<CellUi>, onEvent: (CardEditorEvent) -> Unit, modifier: Modifier = Modifier) {
+    val side = CardLayout.SIZE_PER_SIDE
+    val gridDescription = stringResource(Res.string.editor_grid_description)
+    Column(
+        modifier.semantics { contentDescription = gridDescription },
+        verticalArrangement = Arrangement.spacedBy(BingleSizes.cellGap),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BingleSizes.cellGap)) {
+            // The headers are read as part of each Cell's label, so they are hidden from screen readers.
+            cells.take(side).forEach { cell ->
+                Text(
+                    cell.column.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {},
+                )
+            }
+        }
+        for (row in 0 until side) {
+            Row(horizontalArrangement = Arrangement.spacedBy(BingleSizes.cellGap)) {
+                for (column in 0 until side) {
+                    val index = row * side + column
+                    CardCell(cells[index], index, onEvent, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Unit, modifier: Modifier) {
+    val needsAttention = cell.flags.isNotEmpty() || cell.isMissing
+    val colors = MaterialTheme.colorScheme
+    val borderColor = when {
+        needsAttention -> colors.error
+        cell.isFocused -> colors.primary
+        else -> colors.outline
+    }
+    val borderWidth = if (cell.isFocused || needsAttention) BingleSizes.cellBorderEmphasized else BingleSizes.cellBorder
+    val description = cellDescription(cell)
+    val makeFree = stringResource(Res.string.editor_make_free)
+    val makeNumber = stringResource(Res.string.editor_make_number)
+    Box(
+        modifier
+            .heightIn(min = BingleSizes.minTouchTarget)
+            .aspectRatio(1f)
+            .background(if (cell.isFree) colors.surfaceVariant else colors.surface, MaterialTheme.shapes.small)
+            .border(borderWidth, borderColor, MaterialTheme.shapes.small)
+            .clickable { onEvent(CardEditorEvent.CellTapped(index)) }
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+                selected = cell.isFocused
+                // Reachable without a long press: TalkBack's actions menu (spec 002 UX notes).
+                customActions = listOf(
+                    if (cell.isFree) {
+                        CustomAccessibilityAction(makeNumber) { onEvent(CardEditorEvent.MakeNumber(index)); true }
+                    } else {
+                        CustomAccessibilityAction(makeFree) { onEvent(CardEditorEvent.MakeFree(index)); true }
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (cell.isFree) {
+            Text(stringResource(Res.string.editor_cell_free), style = MaterialTheme.typography.labelMedium)
+        } else {
+            Text(cell.text, style = MaterialTheme.typography.titleLarge)
+        }
+        if (needsAttention) {
+            Text(
+                stringResource(Res.string.editor_cell_marker),
+                color = colors.error,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(end = BingleSizes.cellGap),
+            )
+        }
+    }
+}
+
+/** "B, row 2, 22, out of range 1 to 15" (spec 002 UX notes). */
+@Composable
+private fun cellDescription(cell: CellUi): String {
+    val value = when {
+        cell.isFree -> stringResource(Res.string.editor_cell_free)
+        cell.isEmpty -> stringResource(Res.string.editor_cell_empty)
+        else -> cell.text
+    }
+    val problems = buildList {
+        if (CellFlag.OUT_OF_RANGE in cell.flags) {
+            add(stringResource(Res.string.editor_cell_out_of_range, cell.rangeStart, cell.rangeEnd))
+        }
+        if (CellFlag.DUPLICATE in cell.flags) add(stringResource(Res.string.editor_cell_duplicate))
+        if (cell.isMissing) add(stringResource(Res.string.editor_cell_missing))
+    }
+    val base = stringResource(Res.string.editor_cell_description, cell.column.name, cell.row, value)
+    return (listOf(base) + problems).joinToString(", ")
+}
