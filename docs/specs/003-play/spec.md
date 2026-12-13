@@ -1,6 +1,6 @@
 # Spec 003: Play
 
-- **Status:** Draft
+- **Status:** Approved
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Game detail, AC-18), [spec 002](../002-cards-manual/spec.md) (card list, Drafts, forward notes for 003), [screen flow](../../references/ui/screen-flow.md) (Play, Pattern picker, Bingo!), [bingo rules](../../references/bingo-rules-us-75.md) (calls, win patterns, rounds and active patterns, custom patterns), [glossary: Call, Daub / Mark, Pattern, Bingo, Draft, Standard card, Lucky-numbers card](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 3
 
@@ -75,23 +75,28 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 - **AC-26:** Given a Call produces one or more wins, then a Bingo! dialog appears at once. It lists every win from that Call: the Card (its label, or "Card N" as in spec 002 AC-5), the Pattern, and the Card itself with the Cells of the completed shape shown. One Call that completes several Patterns, on one Card or several, shows them all in one dialog.
 - **AC-27:** Given the Bingo! dialog, when the user dismisses it ("Keep playing"), then they return to Play with the number entry ready, and the wins stay recorded with their Card, Pattern, and winning Call.
 - **AC-28:** Given a Pattern is won, then later Calls that complete the same Pattern on another Card are not announced. If every active Pattern is won, Play says so, and Calls can still be entered.
-- **AC-29:** Given a Card completes a Pattern that is not active, then nothing is announced. If the user later makes that Pattern active, see Open question Q4.
+- **AC-29:** Given a Card completes a Pattern that is not active, then nothing is announced. Given the user later makes that Pattern active while it is not yet won, then the win is announced at once when the selection is confirmed (as in AC-26), with the latest Call as its winning Call.
+
+**Cards changed during play**
+- **AC-30:** Given a Game has Calls, then Cards can still be added, edited, and deleted (spec 002). Marks are always derived from the Game's Calls and each Card's current Cells, so a Card never shows a mark for a number that was not called.
+- **AC-31:** Given a Card was added or edited after Calls, and it now completes an active Pattern that is not yet won, when the user returns to Play, then the win is announced at once (as in AC-26), with the latest Call as its winning Call.
+- **AC-32:** Given a Card that has wins is deleted, then its wins are removed, and a Pattern with no other win is open again. Given a Card that has wins is edited so that it no longer completes that Pattern, then that win is removed in the same way.
 
 **Leaving and resuming**
-- **AC-30:** Given the user leaves Play (back button, back gesture, or close), then they return to Game detail, and nothing is lost: no prompt is shown.
-- **AC-31:** Given a Game has Calls, active Patterns, and wins, when the app is closed and relaunched and the user opens Play for that Game again, then the same Calls in the same order, the same marks on every Card, the same active Patterns, and the same wins are shown. The Pattern picker does not open first.
+- **AC-33:** Given the user leaves Play (back button, back gesture, or close), then they return to Game detail, and nothing is lost: no prompt is shown.
+- **AC-34:** Given a Game has Calls, active Patterns, and wins, when the app is closed and relaunched and the user opens Play for that Game again, then the same Calls in the same order, the same marks on every Card, the same active Patterns, and the same wins are shown. The Pattern picker does not open first.
 
 **Offline**
-- **AC-32:** Given the device has no network connection and the user is not signed in, when the user plays a Game, then every action in this spec works as it does online.
+- **AC-35:** Given the device has no network connection and the user is not signed in, when the user plays a Game, then every action in this spec works as it does online.
 
 ## Edge cases & errors
-- **Cards changed during play** (forward note from spec 002): see Open question Q5. Whatever is decided, marks are always derived from the Game's Calls and the Card's current Cells, so a Card can never show a mark for a number that was not called.
+- **Cards changed during play** (forward note from spec 002): allowed, see AC-30 to AC-32.
 - **A Card with the same number in two Cells** cannot be valid (spec 002 AC-22), so one Call marks at most one Cell per Card.
 - **A Call between 1 and 75 not on any Card** is common and normal. It is recorded and counts for "already called" (AC-14 and AC-17).
 - **Several Cards win the same Pattern on one Call:** all are listed in one dialog (AC-26), and the Pattern is won by each of them.
 - **Undo after a Bingo:** undoing the winning Call removes that win (AC-22), so a mistyped number that caused a false Bingo is fully reversed.
 - **Save failure** (for example, the device storage is full) when recording a Call, undoing, or changing the active Patterns: the user sees an error, and Play shows the state from before the action. No partial Call or win is kept.
-- **Process death in Play:** every recorded Call, Pattern change, and win is already stored (AC-31). Only digits typed but not confirmed may be lost.
+- **Process death in Play:** every recorded Call, Pattern change, and win is already stored (AC-34). Only digits typed but not confirmed may be lost.
 - **Lucky-numbers Cards and Blackout:** a lucky-numbers Card can never win Blackout, Single line, Four corners, or X if its shape contains a FREE Cell (AC-25). This is expected, not an error.
 
 ## UX notes
@@ -109,11 +114,10 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 - No wireframes exist yet. Add them as `docs/references/ui/play-<screen>.png`.
 
 ## Open questions
-Each one has a proposed answer. The acceptance criteria above already follow the proposal where one applies.
-
-- [ ] **Q1. Confirming a Call.** Proposal: always confirm with one tap (AC-12). The alternative is to call as soon as no other number can follow the digits typed, as the card editor does (e.g. "8" calls at once, "7" waits for a second digit or a confirm). That is faster, but a slip is recorded at once and needs an undo.
-- [ ] **Q2. Default Patterns.** Proposal: nothing is preselected the first time; the user picks (AC-4, AC-5). The alternatives are to preselect Single line, or the Patterns used in the user's last Game.
-- [ ] **Q3. A won Pattern.** Proposal: once a Pattern is won by any Card, later completions of it are not announced (AC-28), because in the hall that part of the round is over. The alternative is to announce every Card that completes it.
-- [ ] **Q4. Activating a Pattern that a Card already completes.** Proposal: the win is announced at once when the selection is confirmed, with the latest Call as its winning Call. The alternative is to announce it only after the next Call that touches that Card.
-- [ ] **Q5. Changing Cards after the first Call.** Proposal: Cards can still be added, edited, and deleted. Marks are always derived from the Calls, and a Card that now completes an active Pattern that is not yet won is announced when the user returns to Play. Deleting a Card removes its wins. The alternative is to lock the Cards of a Game once it has a Call (Add card hidden and the editor read-only).
-- [ ] **Q6. Every Call in order.** Proposal: a simple list of every Call, newest first, reached from Play (AC-21). The alternative is a 75-number board (B–O by 1–15) with the called numbers marked, which is easier to check against the caller's board.
+None. Q1–Q6 were resolved on 2026-12-13 with the proposed answers, and are reflected in the acceptance criteria:
+- **Q1. Confirming a Call:** always one confirm tap after the digits (AC-12). No auto-call.
+- **Q2. Default Patterns:** nothing is preselected the first time; the user picks (AC-4, AC-5).
+- **Q3. A won Pattern:** later completions of it are not announced (AC-28).
+- **Q4. Activating a Pattern that a Card already completes:** the win is announced at once (AC-29).
+- **Q5. Changing Cards after the first Call:** allowed; marks are derived from the Calls (AC-30 to AC-32).
+- **Q6. Every Call in order:** a simple list, newest first, reached from Play (AC-21).
