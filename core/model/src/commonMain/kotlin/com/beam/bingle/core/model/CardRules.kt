@@ -16,6 +16,25 @@ public object CardRules {
         )
     }
 
+    /**
+     * The kind the layout makes once every non-FREE Cell holds a number, judged by its FREE Cells
+     * alone. It lets the Card editor's tag follow the layout live (spec 002 AC-26). Null when every
+     * Cell is FREE. On a valid Card it equals [CardValidation.kind].
+     */
+    public fun prospectiveKind(layout: CardLayout): CardKind? =
+        kindFor(
+            nonFreeCount = layout.cells.count { it != Cell.Free },
+            centerIsFree = layout.cells[CardLayout.CENTER] == Cell.Free,
+        )
+
+    /** 25 number Cells, or 24 with the center FREE, is standard; anything else with a number is lucky numbers. */
+    internal fun kindFor(nonFreeCount: Int, centerIsFree: Boolean): CardKind? = when {
+        nonFreeCount == 0 -> null
+        nonFreeCount == CardLayout.CELL_COUNT -> CardKind.STANDARD
+        nonFreeCount == CardLayout.CELL_COUNT - 1 && centerIsFree -> CardKind.STANDARD
+        else -> CardKind.LUCKY_NUMBERS
+    }
+
     private fun flagsFor(cells: List<Cell>, ignoring: Set<Int>): Map<Int, Set<CellFlag>> {
         val judged = cells.indices.filter { it !in ignoring && cells[it] is Cell.Number }
         val flags = mutableMapOf<Int, MutableSet<CellFlag>>()

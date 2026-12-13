@@ -4,7 +4,7 @@ Spec: ../../specs/002-cards-manual/spec.md · Plan: ../../specs/002-cards-manual
 ## Progress
 - [x] 2026-12-13: plan 002 approved by the owner, together with the DB migration 1 → 2 (auto-migration that adds `cards`) and `androidx.room:room-testing` as a test-only dependency
 - [x] 2026-12-13: step 2a on `feat/002-cards-manual`. Card types and rules in `core/model`, `CardEntity`/`CardDao` and the v2 auto-migration, and `feature/cards` domain, data and DI. 240 test runs pass on both platforms, there are no build warnings, and the iOS app builds
-- [ ] step 2b: CardEntry reducer, CardListViewModel, CardEditorViewModel, CardsViewModelStore
+- [x] 2026-12-13: step 2b on `feat/002-cards-editor-logic`. `CardEntry` reducer (test-first), `CardListViewModel`, `CardEditorViewModel`, the Koin bindings and the iOS `CardsViewModelStore`. Tests pass on the Android host and the iOS simulator
 - [ ] step 2c: Android and iOS screens, Game detail cards section
 
 ## Decision log
@@ -18,10 +18,23 @@ Spec: ../../specs/002-cards-manual/spec.md · Plan: ../../specs/002-cards-manual
 - 2026-12-13 (2a): `SaveCardUseCase` checks duplicates whenever the layout is valid, whichever button was used; only a still-invalid Draft and "Save anyway" skip it. An edit keeps the Card's id and `createdAt`, and an edit of a vanished Card returns `CardNotFound`.
 - 2026-12-13 (2a): `observeCards` fails its flow on a storage error or unreadable row; the 2b ViewModels must `.catch` it into an Error state, as in 001.
 
+- 2026-12-13 (2b): the editor's interface fills gaps in the plan sketch, with no change in behavior:
+  - `Digit(value: Int)` instead of a `Char`, because a Kotlin `Char` reaches Swift as a `UInt16`.
+  - `MakeFree(index)` and `MakeNumber(index)` carry the Cell, so a Cell's accessibility action can target any Cell, not only the focused one. The state exposes `focusedIndex` for the keypad.
+  - `KeepEditing` closes any dialog, including "Cancel" in the delete confirmation. Back while a dialog is open does the same.
+  - `isLuckyNumbers: Boolean` instead of `kindTag: CardKind?`, as in `CardRow`, so the UI never compares kinds.
+  - `CellUi.isMissing` points out empty Cells after a refused Save (AC-28), until each one is filled.
+  - `EditorError.LoadFailed`: a Card that can't be read, has vanished, or belongs to another Game. Leaving then closes at once.
+- 2026-12-13 (2b): the editor's "Lucky numbers" tag follows the FREE Cells live, even while some Cells are still empty: the layout is judged as if every non-FREE Cell held a number (`CardRules.prospectiveKind` in `core/model`, which `CardValidation.kind` shares, so the rule exists once). The card list still shows the tag only on valid Cards (AC-7).
+- 2026-12-13 (2b): a label longer than 20 characters can't be entered (AC-15): `LabelChanged` beyond the limit is ignored, so the field stops at 20.
+- 2026-12-13 (2b): Backspace empties the focused number Cell (a Cell holds at most one pending digit, so that is also the digit being typed). Focus never moves back.
+- 2026-12-13 (2b, review): a leave prompt judges the layout as if committed but leaves the entry alone, so "Keep editing" keeps a Cell still being typed unjudged and ready for its next digit (AC-35). Discard works only from a leave prompt, Delete only with no dialog open, Close is sent once, and a Cell index outside the grid is ignored.
+
 ## Surprises / blockers
 - Room enforces foreign keys on both platforms (checked by test), so the `cards → games` cascade is live.
 - Kotlin/Native rejects a comma in a backtick test name. Use "and" instead.
 - `project.pbxproj` has an uncommitted Xcode re-sort (reorder only, checked 2026-12-12). Never commit it.
 
 ## Next session should start by
-- Once PR 2a merges: branch `feat/002-cards-editor-logic` from `main`, then write the failing `CardEntryTest` (AC-10, 11, 16–21).
+- Once PR 2b merges: branch `feat/002-cards-ui` from `main` and build step 2c, Android first (`CardListSection` in `GameDetailScreen`, grid, keypad, editor, route), then iOS.
+- In 2b's tests, "99" can't be typed in B or I: "9" completes at once (AC-18). Out-of-range values that can't be typed reach the editor only pre-filled (AC-14).

@@ -1,0 +1,754 @@
+package com.beam.bingle.feature.cards.presentation
+
+import app.cash.turbine.test
+import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.CellFlag
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.testing.FakeClock
+import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
+import com.beam.bingle.feature.cards.domain.FakeCardRepository
+import com.beam.bingle.feature.cards.domain.LoadCardUseCase
+import com.beam.bingle.feature.cards.domain.SaveCardUseCase
+import com.beam.bingle.feature.cards.standardLayout
+import com.beam.bingle.feature.cards.testCard
+import com.beam.bingle.feature.cards.with
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+class CardEditorViewModelTest : MainDispatcherTest() {
+    private val repository = FakeCardRepository()
+    private val clock = FakeClock(Instant.fromEpochMilliseconds(1_000))
+
+    private fun viewModel(cardId: String? = null, game: String = "g1") = CardEditorViewModel(
+        gameId = GameId(game),
+        cardId = cardId?.let(::CardId),
+        loadCard = LoadCardUseCase(repository),
+        saveCard = SaveCardUseCase(repository, FakeIdGenerator(), clock),
+        deleteCard = DeleteCardUseCase(repository),
+    )
+
+    private val CardEditorViewModel.state get() = uiState.value
+
+    private fun CardEditorViewModel.type(digits: String) = digits.forEach { onEvent(CardEditorEvent.Digit(it.digitToInt())) }
+
+    /** Types [layout] into a blank editor in entry order, using Make FREE for FREE Cells. Leaves no Cell empty. */
+    private fun CardEditorViewModel.typeLayout(layout: CardLayout) {
+        for (column in 0 until 5) {
+            for (row in 0 until 5) {
+                val index = row * 5 + column
+                onEvent(CardEditorEvent.CellTapped(index))
+                when (val cell = layout.cells[index]) {
+                    is Cell.Number -> { type(cell.value.toString()); onEvent(CardEditorEvent.Next) }
+                    Cell.Free -> onEvent(CardEditorEvent.MakeFree(index))
+                    Cell.Empty -> Unit
+                }
+            }
+        }
+    }
+
+    private fun stored(id: String): BingoCard = repository.cards.value.single { it.id.value == id }
+
+    private val draftLayout = standardLayout().with(0, Cell.Empty).with(1, Cell.Number(99))
+
+    /** A Draft that can be typed: "5" in I completes at once (AC-18) and is out of range. */
+    private val typedDraftLayout = standardLayout().with(0, Cell.Empty).with(1, Cell.Number(5))
+
+    // AC-9, AC-16
+    @Test
+    fun `opens blank for a new card`() {
+        val state = viewModel().state
+
+        assertTrue(state.isNew)
+        assertFalse(state.canDelete)
+        assertEquals(25, state.cells.size)
+        assertTrue(state.cells[CardLayout.CENTER].isFree)
+        assertEquals(24, state.cells.count { it.isEmpty })
+        assertEquals("", state.label)
+        assertEquals(0, state.focusedIndex)
+        assertEquals(KeypadMode.NUMBER, state.keypad)
+        assertTrue(state.cells.none { it.flags.isNotEmpty() || it.isMissing })
+    }
+
+    // AC-14, AC-39
+    @Test
+    fun `opens an existing card`() = runTest {
+        repository.cards.value = listOf(testCard("c1", label = "Blue"))
+
+        val state = viewModel("c1").state
+
+        assertFalse(state.isNew)
+        assertTrue(state.canDelete)
+        assertFalse(state.isLoading)
+        assertEquals("Blue", state.label)
+        assertEquals("14", state.cells[0].text)
+        assertTrue(state.cells[CardLayout.CENTER].isFree)
+    }
+
+    // AC-14, AC-37
+    @Test
+    fun `opens pre-filled with numbers free empty and flags unchanged`() = runTest {
+        repository.cards.value = listOf(testCard("d1", layout = draftLayout))
+
+        val cells = viewModel("d1").state.cells
+
+        assertTrue(cells[0].isEmpty)
+        assertEquals("99", cells[1].text)
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), cells[1].flags)
+        assertTrue(cells[CardLayout.CENTER].isFree)
+        assertTrue(cells.filterIndexed { i, _ -> i != 1 }.all { it.flags.isEmpty() })
+    }
+
+    @Test
+    fun `a draft reopens exactly with the same flags`() = runTest {
+        val first = viewModel()
+        first.typeLayout(typedDraftLayout)
+        val flagsWhenSaved = first.state.cells.map { it.flags }
+        first.onEvent(CardEditorEvent.Leave)
+        first.onEvent(CardEditorEvent.SaveAsDraft)
+
+        val reopened = viewModel("id-1").state
+
+        assertEquals(typedDraftLayout, stored("id-1").layout)
+        assertEquals(flagsWhenSaved, reopened.cells.map { it.flags })
+        assertTrue(reopened.cells[0].isEmpty)
+    }
+
+    @Test
+    fun `a card that can't be opened shows an error and leaves at once`() = runTest {
+        val vm = viewModel("missing")
+
+        assertEquals(EditorError.LoadFailed, vm.state.error)
+        assertFalse(vm.state.canDelete)
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Leave)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+    }
+
+    @Test
+    fun `a card from another game is not opened`() = runTest {
+        repository.cards.value = listOf(testCard("c1", game = "g2"))
+
+        assertEquals(EditorError.LoadFailed, viewModel("c1", game = "g1").state.error)
+    }
+
+    @Test
+    fun `a read failure shows an error`() = runTest {
+        repository.failReads = true
+
+        assertEquals(EditorError.LoadFailed, viewModel("c1").state.error)
+    }
+
+    // AC-21
+    @Test
+    fun `a cell still typing is not flagged and is once complete`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.CellTapped(1)) // I row 1
+
+        vm.type("1")
+        assertTrue(vm.state.cells[1].flags.isEmpty())
+        assertTrue(vm.state.cells[1].isFocused)
+
+        vm.onEvent(CardEditorEvent.Next)
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), vm.state.cells[1].flags)
+        assertEquals(6, vm.state.focusedIndex)
+    }
+
+    // AC-22
+    @Test
+    fun `duplicate flag clears on all copies when one changes`() {
+        val vm = viewModel()
+        vm.type("12")
+        vm.type("12")
+        assertEquals(setOf(CellFlag.DUPLICATE), vm.state.cells[0].flags)
+        assertEquals(setOf(CellFlag.DUPLICATE), vm.state.cells[5].flags)
+
+        vm.onEvent(CardEditorEvent.CellTapped(5))
+        vm.type("13")
+
+        assertTrue(vm.state.cells[0].flags.isEmpty())
+        assertTrue(vm.state.cells[5].flags.isEmpty())
+    }
+
+    // AC-23
+    @Test
+    fun `flag clears when fixed or made free`() {
+        val vm = viewModel()
+        vm.type("16")
+        vm.type("17")
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), vm.state.cells[0].flags)
+
+        vm.onEvent(CardEditorEvent.CellTapped(0))
+        vm.type("9")
+        assertTrue(vm.state.cells[0].flags.isEmpty())
+
+        vm.onEvent(CardEditorEvent.MakeFree(5))
+        assertTrue(vm.state.cells[5].flags.isEmpty())
+        assertTrue(vm.state.cells[5].isFree)
+    }
+
+    // AC-10, AC-11, keypad
+    @Test
+    fun `the keypad follows the focused cell`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.CellTapped(CardLayout.CENTER))
+        assertEquals(KeypadMode.FREE, vm.state.keypad)
+
+        vm.onEvent(CardEditorEvent.MakeNumber(CardLayout.CENTER))
+
+        assertTrue(vm.state.cells[CardLayout.CENTER].isEmpty)
+        assertEquals(KeypadMode.NUMBER, vm.state.keypad)
+        assertEquals(CardLayout.CENTER, vm.state.focusedIndex)
+    }
+
+    @Test
+    fun `no keypad after the last cell`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.CellTapped(24))
+
+        vm.type("75")
+
+        assertNull(vm.state.focusedIndex)
+        assertNull(vm.state.keypad)
+    }
+
+    // AC-26
+    @Test
+    fun `lucky tag follows the layout live`() {
+        val vm = viewModel()
+        assertFalse(vm.state.isLuckyNumbers)
+
+        vm.onEvent(CardEditorEvent.MakeFree(0))
+        assertTrue(vm.state.isLuckyNumbers)
+
+        vm.onEvent(CardEditorEvent.MakeNumber(0))
+        assertFalse(vm.state.isLuckyNumbers)
+
+        vm.onEvent(CardEditorEvent.MakeNumber(CardLayout.CENTER))
+        assertFalse(vm.state.isLuckyNumbers) // 25 number Cells is standard
+    }
+
+    // AC-15
+    @Test
+    fun `a label over 20 characters can't be entered`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.LabelChanged("a".repeat(20)))
+
+        vm.onEvent(CardEditorEvent.LabelChanged("a".repeat(21)))
+
+        assertEquals("a".repeat(20), vm.state.label)
+        assertEquals(20, vm.state.labelLength)
+        assertEquals(20, vm.state.maxLabelLength)
+    }
+
+    @Test
+    fun `label length counts user visible characters after trimming`() {
+        val vm = viewModel()
+
+        vm.onEvent(CardEditorEvent.LabelChanged(" 🇪🇨 é "))
+
+        assertEquals(3, vm.state.labelLength)
+    }
+
+    // AC-24, AC-30
+    @Test
+    fun `valid save closes`() = runTest {
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+        vm.onEvent(CardEditorEvent.LabelChanged("  Blue "))
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        val saved = stored("id-1")
+        assertEquals(standardLayout(), saved.layout)
+        assertEquals("Blue", saved.label)
+        assertFalse(saved.isDraft)
+    }
+
+    @Test
+    fun `save completes the cell being typed`() = runTest {
+        val vm = viewModel()
+        vm.typeLayout(standardLayout().with(24, Cell.Empty))
+        vm.onEvent(CardEditorEvent.CellTapped(24))
+        vm.type("6") // O row 5 could still become 61 to 69: not complete yet
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        // 6 is out of range in O: the Save is refused and the now-complete Cell is flagged.
+        assertEquals(EditorError.IncompleteCells, vm.state.error)
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), vm.state.cells[24].flags)
+        assertEquals(0, repository.saveCount)
+    }
+
+    // AC-27
+    @Test
+    fun `all free shows needs a number and saves nothing`() {
+        val vm = viewModel()
+        repeat(CardLayout.CELL_COUNT) { vm.onEvent(CardEditorEvent.MakeFree(it)) }
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(EditorError.NeedsANumber, vm.state.error)
+        assertFalse(vm.state.isSaving)
+        assertEquals(0, repository.saveCount)
+    }
+
+    // AC-28
+    @Test
+    fun `save with empty or flagged cells saves nothing and points them out`() {
+        val vm = viewModel()
+        vm.type("16")
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        val state = vm.state
+        assertEquals(EditorError.IncompleteCells, state.error)
+        assertFalse(state.isSaving)
+        assertNull(state.dialog)
+        assertEquals(0, repository.saveCount)
+        assertEquals(23, state.cells.count { it.isMissing })
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), state.cells[0].flags)
+        assertEquals("16", state.cells[0].text)
+        assertEquals("Blue", state.label)
+    }
+
+    @Test
+    fun `a filled cell is no longer pointed out`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.Save)
+        assertTrue(vm.state.cells[0].isMissing)
+
+        vm.type("4")
+
+        assertFalse(vm.state.cells[0].isMissing)
+        assertNull(vm.state.error)
+        assertTrue(vm.state.cells[5].isMissing)
+    }
+
+    // AC-29
+    @Test
+    fun `an identical card in the game warns before saving`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(EditorDialog.DuplicateCard, vm.state.dialog)
+        assertFalse(vm.state.isSaving)
+        assertEquals(1, repository.cards.value.size)
+    }
+
+    @Test
+    fun `save anyway saves the duplicate and closes`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+        vm.onEvent(CardEditorEvent.Save)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.SaveAnyway)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertEquals(2, repository.cards.value.size)
+    }
+
+    @Test
+    fun `keep editing after the duplicate warning saves nothing and keeps input`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+        vm.onEvent(CardEditorEvent.Save)
+        val cells = vm.state.cells
+
+        vm.onEvent(CardEditorEvent.KeepEditing)
+
+        assertNull(vm.state.dialog)
+        assertEquals(cells, vm.state.cells)
+        assertEquals("Blue", vm.state.label)
+        assertEquals(1, repository.cards.value.size)
+    }
+
+    // AC-31
+    @Test
+    fun `double save saves exactly one card`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+
+        vm.onEvent(CardEditorEvent.Save)
+        assertTrue(vm.state.isSaving)
+        vm.onEvent(CardEditorEvent.Save)
+        gate.complete(Unit)
+
+        assertEquals(1, repository.saveCount)
+        assertEquals(1, repository.cards.value.size)
+    }
+
+    @Test
+    fun `input is ignored after a successful save`() = runTest {
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+        vm.onEvent(CardEditorEvent.Save)
+
+        vm.onEvent(CardEditorEvent.CellTapped(0))
+        vm.type("9")
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(1, repository.saveCount)
+        assertEquals("14", vm.state.cells[0].text)
+    }
+
+    // AC-32, AC-33
+    @Test
+    fun `leaving an invalid changed card prompts`() = runTest {
+        val vm = viewModel()
+        vm.type("4")
+
+        vm.onEvent(CardEditorEvent.Leave)
+
+        assertEquals(EditorDialog.LeaveInvalid, vm.state.dialog)
+    }
+
+    @Test
+    fun `save as draft saves and closes`() = runTest {
+        val vm = viewModel()
+        vm.type("4")
+        vm.onEvent(CardEditorEvent.LabelChanged("Half done"))
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.SaveAsDraft)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        val saved = stored("id-1")
+        assertTrue(saved.isDraft)
+        assertEquals(Cell.Number(4), saved.layout.cells[0])
+        assertEquals("Half done", saved.label)
+    }
+
+    @Test
+    fun `back while a dialog is open closes the dialog`() {
+        val vm = viewModel()
+        vm.type("4")
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.onEvent(CardEditorEvent.Leave)
+
+        assertNull(vm.state.dialog)
+    }
+
+    @Test
+    fun `the grid ignores input while a dialog is open`() {
+        val vm = viewModel()
+        vm.type("4")
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.type("5")
+
+        assertTrue(vm.state.cells[5].isEmpty)
+    }
+
+    // AC-34
+    @Test
+    fun `leaving a valid changed card prompts save discard keep`() = runTest {
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+
+        vm.onEvent(CardEditorEvent.Leave)
+        assertEquals(EditorDialog.LeaveValid, vm.state.dialog)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertFalse(stored("id-1").isDraft)
+    }
+
+    // AC-35
+    @Test
+    fun `discard saves nothing`() = runTest {
+        repository.cards.value = listOf(testCard("c1", label = "Blue"))
+        val vm = viewModel("c1")
+        vm.type("9")
+        vm.onEvent(CardEditorEvent.LabelChanged("Red"))
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Discard)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertEquals(0, repository.saveCount)
+        assertEquals(testCard("c1", label = "Blue"), stored("c1"))
+    }
+
+    @Test
+    fun `keep editing keeps cells flags and label`() {
+        val vm = viewModel()
+        vm.type("16")
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+        vm.onEvent(CardEditorEvent.Leave)
+        val before = vm.state
+
+        vm.onEvent(CardEditorEvent.KeepEditing)
+
+        assertNull(vm.state.dialog)
+        assertEquals(before.cells, vm.state.cells)
+        assertEquals(setOf(CellFlag.OUT_OF_RANGE), vm.state.cells[0].flags)
+        assertEquals("Blue", vm.state.label)
+    }
+
+    @Test
+    fun `keep editing keeps a cell still being typed`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.CellTapped(1)) // I row 1
+        vm.type("1") // could still become 16 to 19: not judged
+        val before = vm.state
+
+        vm.onEvent(CardEditorEvent.Leave)
+        vm.onEvent(CardEditorEvent.KeepEditing)
+
+        assertEquals(before.cells, vm.state.cells)
+        assertTrue(vm.state.cells[1].flags.isEmpty())
+        vm.type("6")
+        assertEquals("16", vm.state.cells[1].text)
+        assertTrue(vm.state.cells[1].flags.isEmpty())
+    }
+
+    @Test
+    fun `back while a dialog is open keeps a cell still being typed`() {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.CellTapped(1))
+        vm.type("1")
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.onEvent(CardEditorEvent.Leave)
+        vm.type("6")
+
+        assertEquals("16", vm.state.cells[1].text)
+    }
+
+    @Test
+    fun `discard without a leave prompt does nothing`() = runTest {
+        val vm = viewModel()
+        vm.type("4")
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Discard)
+            expectNoEvents()
+        }
+        assertEquals("4", vm.state.cells[0].text)
+    }
+
+    @Test
+    fun `close is sent once`() = runTest {
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Leave)
+            vm.onEvent(CardEditorEvent.Leave)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `a cell index outside the grid is ignored`() {
+        val vm = viewModel()
+        val before = vm.state
+
+        vm.onEvent(CardEditorEvent.CellTapped(25))
+        vm.onEvent(CardEditorEvent.CellTapped(-1))
+        vm.onEvent(CardEditorEvent.MakeFree(25))
+        vm.onEvent(CardEditorEvent.MakeNumber(-1))
+
+        assertEquals(before, vm.state)
+    }
+
+    // AC-36
+    @Test
+    fun `leaving unchanged closes without prompt`() = runTest {
+        repository.cards.value = listOf(testCard("c1", label = "Blue"))
+
+        for (vm in listOf(viewModel(), viewModel("c1"))) {
+            vm.effects.test {
+                vm.onEvent(CardEditorEvent.CellTapped(3)) // moving focus is not a change
+                vm.onEvent(CardEditorEvent.Leave)
+                assertEquals(CardEditorEffect.Close, awaitItem())
+            }
+            assertNull(vm.state.dialog)
+        }
+        assertEquals(0, repository.saveCount)
+    }
+
+    @Test
+    fun `a label changed back to the original or only whitespace is no change`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+        vm.onEvent(CardEditorEvent.LabelChanged("   "))
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Leave)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+    }
+
+    // AC-38, AC-40
+    @Test
+    fun `completing a draft updates the same card`() = runTest {
+        repository.cards.value = listOf(testCard("d1", layout = standardLayout().with(0, Cell.Empty), createdAt = 5))
+        val vm = viewModel("d1")
+        vm.type("14")
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        val saved = stored("d1")
+        assertEquals(1, repository.cards.value.size)
+        assertFalse(saved.isDraft)
+        assertEquals(Instant.fromEpochMilliseconds(5), saved.createdAt)
+    }
+
+    // AC-41
+    @Test
+    fun `an edited card saved invalid as draft keeps its id`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        vm.onEvent(CardEditorEvent.Backspace)
+        vm.onEvent(CardEditorEvent.Leave)
+        assertEquals(EditorDialog.LeaveInvalid, vm.state.dialog)
+
+        vm.onEvent(CardEditorEvent.SaveAsDraft)
+
+        assertTrue(stored("c1").isDraft)
+        assertEquals(1, repository.cards.value.size)
+    }
+
+    // AC-42
+    @Test
+    fun `no delete for a new card`() {
+        val vm = viewModel()
+
+        vm.onEvent(CardEditorEvent.Delete)
+
+        assertNull(vm.state.dialog)
+    }
+
+    @Test
+    fun `delete asks to confirm`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+
+        vm.onEvent(CardEditorEvent.Delete)
+
+        assertEquals(EditorDialog.ConfirmDelete, vm.state.dialog)
+        assertEquals(0, repository.deleteCount)
+    }
+
+    @Test
+    fun `confirm deletes and closes`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        vm.onEvent(CardEditorEvent.Delete)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.ConfirmDelete)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
+    @Test
+    fun `cancel changes nothing`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        vm.onEvent(CardEditorEvent.Delete)
+
+        vm.onEvent(CardEditorEvent.KeepEditing)
+
+        assertNull(vm.state.dialog)
+        assertEquals(1, repository.cards.value.size)
+        assertEquals("14", vm.state.cells[0].text)
+    }
+
+    @Test
+    fun `delete does not replace an open leave prompt`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        vm.type("9")
+        vm.onEvent(CardEditorEvent.Leave)
+
+        vm.onEvent(CardEditorEvent.Delete)
+
+        assertEquals(EditorDialog.LeaveValid, vm.state.dialog)
+    }
+
+    @Test
+    fun `confirm without the dialog deletes nothing`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+
+        vm.onEvent(CardEditorEvent.ConfirmDelete)
+
+        assertEquals(0, repository.deleteCount)
+    }
+
+    // Edge: save/delete failure
+    @Test
+    fun `keeps input and shows error when save fails`() = runTest {
+        repository.failWrites = true
+        val vm = viewModel()
+        vm.typeLayout(standardLayout())
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(EditorError.SaveFailed, vm.state.error)
+        assertFalse(vm.state.isSaving)
+        assertEquals("Blue", vm.state.label)
+        assertEquals("14", vm.state.cells[0].text)
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
+    @Test
+    fun `an edited card deleted meanwhile is not saved`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        repository.cards.value = emptyList()
+        vm.type("9")
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(EditorError.SaveFailed, vm.state.error)
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
+    @Test
+    fun `keeps the card and shows error when delete fails`() = runTest {
+        repository.cards.value = listOf(testCard("c1"))
+        val vm = viewModel("c1")
+        repository.failWrites = true
+        vm.onEvent(CardEditorEvent.Delete)
+
+        vm.onEvent(CardEditorEvent.ConfirmDelete)
+
+        assertEquals(EditorError.DeleteFailed, vm.state.error)
+        assertFalse(vm.state.isSaving)
+        assertNull(vm.state.dialog)
+        assertEquals(1, repository.cards.value.size)
+    }
+}
