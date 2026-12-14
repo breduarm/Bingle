@@ -78,6 +78,17 @@
         }
       }
     },
+    "action_edit_game" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit game"
+          }
+        }
+      }
+    },
     "action_keep_editing" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -427,6 +438,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a complete card to play"
+          }
+        }
+      }
+    },
+    "edit_game_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit game"
           }
         }
       }

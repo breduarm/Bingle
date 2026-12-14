@@ -66,4 +66,28 @@ class DefaultGameRepositoryTest {
 
         assertFailsWith<CancellationException> { repository.create(game) }
     }
+
+    // Spec 008 AC-3
+    @Test
+    fun `update stores the nickname and an iso date`() = runTest {
+        repository.create(game)
+
+        assertEquals(AppResult.Success(true), repository.update(GameId("g1"), "Renamed", LocalDate(2026, 11, 30)))
+
+        assertEquals(game.copy(nickname = "Renamed", date = LocalDate(2026, 11, 30)), repository.observeGame(GameId("g1")).first())
+    }
+
+    @Test
+    fun `update of a missing game reports false`() = runTest {
+        assertEquals(AppResult.Success(false), repository.update(GameId("missing"), "X", LocalDate(2026, 12, 12)))
+    }
+
+    @Test
+    fun `update maps a storage exception and does not swallow cancellation`() = runTest {
+        dao.updateFailure = IllegalStateException("disk full")
+        assertEquals(AppResult.Failure(AppError.Storage), repository.update(GameId("g1"), "X", LocalDate(2026, 12, 12)))
+
+        dao.updateFailure = CancellationException("cancelled")
+        assertFailsWith<CancellationException> { repository.update(GameId("g1"), "X", LocalDate(2026, 12, 12)) }
+    }
 }

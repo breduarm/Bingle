@@ -23,7 +23,7 @@ A player has created tonight's Game (spec 001), but it holds no Cards, so there 
 - Photo/PDF import and OCR: spec 006. That spec adds the "Enter manually" / "Import" chooser to Add card. 002 does not define how 006 fills the editor, only that the editor accepts pre-filled Cells (AC-14).
 - Finishing a Game and the read-only finished-game view: spec 004.
 - Sign-in and sync: spec 007.
-- Editing or deleting a Game (tech debt #6).
+- Editing or deleting a Game (tech debt #6). *(Editing: [spec 008](../008-game-card-adjustments/spec.md).)*
 - Choosing a card kind. The kind is derived from the layout, never chosen.
 - Sorting or "fixing" a Card's numbers. The editor never reorders or changes what the user typed ([validation rules 4 and 5](../../references/bingo-rules-us-75.md#validation-rules)). The one exception is AC-20: the leading zero in "07" is dropped.
 - Undo of a delete.

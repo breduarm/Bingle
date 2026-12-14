@@ -10,15 +10,16 @@
 - [ ] Open PR 8a
 
 ## 8b: Edit a Game (PR 2)
-- [ ] `GameDao.update` with `GameDaoTest` (AC-3, AC-4a)
-- [ ] `UpdateGameUseCaseTest`, then `GameRepository.update` and `UpdateGameUseCase` (AC-3, AC-6)
-- [ ] `EditGameViewModelTest`, then `EditGameViewModel` and Koin (AC-3 to AC-6)
-- [ ] `FinishedGameViewModelTest.header follows an edit`, then observe the header (AC-2, AC-3)
-- [ ] `sharedLogic`: `GamesViewModelStore.editGame`, `AppModulesTest`
-- [ ] Android: Create game screen in edit mode, route `EditGame(gameId)`, "Edit game" in Game detail and the Finished game view (AC-1, AC-2)
-- [ ] iOS: the same, as a sheet (AC-1, AC-2)
-- [ ] Docs: spec 001 non-goal and spec 004 read-only note point to 008; ARCHITECTURE.md
-- [ ] `/verify`, then open PR 8b
+- [x] `GameDao.update` with `GameDaoTest` (AC-3, AC-4a)
+- [x] `UpdateGameUseCaseTest`, then `GameRepository.update` and `UpdateGameUseCase` (AC-3, AC-6)
+- [x] `EditGameViewModelTest`, then `EditGameViewModel` and Koin (AC-3 to AC-6)
+- [x] `FinishedGameViewModelTest.header follows an edit`, then observe the header (AC-2, AC-3)
+- [x] `sharedLogic`: `GamesViewModelStore.editGame`, `AppModulesTest`
+- [x] Android: Create game screen in edit mode, route `EditGame(gameId)`, "Edit game" in Game detail and the Finished game view (AC-1, AC-2)
+- [x] iOS: the same, as a sheet (AC-1, AC-2)
+- [x] Docs: spec 001 non-goal and spec 004 read-only note point to 008; ARCHITECTURE.md
+- [x] `/verify`
+- [ ] Open PR 8b
 
 ## 8c: Open on Create game (PR 3)
 - [ ] `HomeViewModelTest` for `HomeEffect.OpenCreateGame`, then implement (AC-7, AC-8, AC-10)

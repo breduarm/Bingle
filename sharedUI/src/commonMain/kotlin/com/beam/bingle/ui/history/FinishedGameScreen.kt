@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.action_edit_game
 import bingle.sharedui.generated.resources.card_badge_incomplete
 import bingle.sharedui.generated.resources.finished_call
 import bingle.sharedui.generated.resources.finished_call_description
@@ -84,10 +86,11 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun FinishedGameRoute(
     gameId: String,
+    onEditGame: () -> Unit,
     viewModel: FinishedGameViewModel = koinViewModel(key = "finished:$gameId") { parametersOf(GameId(gameId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    FinishedGameScreen(state)
+    FinishedGameScreen(state, onEditGame)
 }
 
 /**
@@ -96,10 +99,20 @@ fun FinishedGameRoute(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinishedGameScreen(state: FinishedGameUiState) {
+fun FinishedGameScreen(state: FinishedGameUiState, onEditGame: () -> Unit) {
     Scaffold(
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty, as in Game detail.
-        topBar = { TopAppBar(title = {}) },
+        topBar = {
+            TopAppBar(
+                title = {},
+                actions = {
+                    // Spec 008 AC-2: only the nickname and date can change; everything else stays read-only.
+                    if (state is FinishedGameUiState.Content) {
+                        TextButton(onClick = onEditGame) { Text(stringResource(Res.string.action_edit_game)) }
+                    }
+                },
+            )
+        },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (state) {
@@ -295,6 +308,7 @@ private fun FinishedGameContentPreview() = BingleTheme {
                 previewCard("d", 2, isDraft = true),
             ),
         ),
+        onEditGame = {},
     )
 }
 
@@ -311,17 +325,18 @@ private fun FinishedGameNoBingoPreview() = BingleTheme {
             calls = previewCallsUi.take(3),
             cards = listOf(previewCard("a", 1)),
         ),
+        onEditGame = {},
     )
 }
 
 @Preview
 @Composable
-private fun FinishedGameErrorPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Error) }
+private fun FinishedGameErrorPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Error, onEditGame = {}) }
 
 @Preview
 @Composable
-private fun FinishedGameNotFoundPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.NotFound) }
+private fun FinishedGameNotFoundPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.NotFound, onEditGame = {}) }
 
 @Preview
 @Composable
-private fun FinishedGameLoadingPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Loading) }
+private fun FinishedGameLoadingPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Loading, onEditGame = {}) }

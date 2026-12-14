@@ -17,6 +17,8 @@ struct CreateGameView: View {
 struct CreateGameContent: View {
     let state: CreateGameUiState
     let send: (CreateGameEvent) -> Void
+    /// "Edit game" (spec 008): another title and confirm label, and no keyboard on open.
+    var isEditing: Bool = false
     @FocusState private var nicknameFocused: Bool
 
     var body: some View {
@@ -46,8 +48,8 @@ struct CreateGameContent: View {
                 }
             }
         }
-        .disabled(state.isSaving)
-        .navigationTitle("create_title")
+        .disabled(state.isSaving || state.isLoading)
+        .navigationTitle(isEditing ? "edit_game_title" : "create_title")
         .navigationBarTitleDisplayMode(.inline)
         // Shown as a sheet: swiping down cancels, except while saving (AC-14).
         .interactiveDismissDisabled(state.isSaving)
@@ -57,11 +59,11 @@ struct CreateGameContent: View {
                     .disabled(state.isSaving)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("action_confirm_create") { send(CreateGameEventConfirm.shared) }
-                    .disabled(state.isSaving)
+                Button(isEditing ? "action_save" : "action_confirm_create") { send(CreateGameEventConfirm.shared) }
+                    .disabled(state.isSaving || state.isLoading)
             }
         }
-        .defaultFocus($nicknameFocused, true) // open, type, confirm (Principle 1)
+        .defaultFocus($nicknameFocused, !isEditing) // Create game: open, type, confirm (Principle 1)
     }
 
     private var nickname: Binding<String> {
@@ -107,9 +109,28 @@ struct CreateGameContent: View {
                 nicknameLength: 6,
                 maxNicknameLength: 40,
                 error: nil,
-                isSaving: false
+                isSaving: false,
+                isLoading: false
             ),
             send: { _ in }
+        )
+    }
+}
+
+#Preview("Edit game") {
+    NavigationStack {
+        CreateGameContent(
+            state: CreateGameUiState(
+                date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 5),
+                nickname: "Bingo night",
+                nicknameLength: 11,
+                maxNicknameLength: 40,
+                error: nil,
+                isSaving: false,
+                isLoading: false
+            ),
+            send: { _ in },
+            isEditing: true
         )
     }
 }
@@ -123,7 +144,8 @@ struct CreateGameContent: View {
                 nicknameLength: 0,
                 maxNicknameLength: 40,
                 error: CreateGameErrorNicknameRequired.shared,
-                isSaving: false
+                isSaving: false,
+                isLoading: false
             ),
             send: { _ in }
         )

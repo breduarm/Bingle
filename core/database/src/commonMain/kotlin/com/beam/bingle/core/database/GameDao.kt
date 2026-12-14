@@ -25,4 +25,8 @@ public interface GameDao {
 
     @Insert
     public suspend fun insert(game: GameEntity)
+
+    /** Edits a Game's nickname and ISO [date] (spec 008), finished or not. @return rows changed: 0 when there is no such Game. */
+    @Query("UPDATE games SET nickname = :nickname, date = :date WHERE id = :id")
+    public suspend fun update(id: String, nickname: String, date: String): Int
 }

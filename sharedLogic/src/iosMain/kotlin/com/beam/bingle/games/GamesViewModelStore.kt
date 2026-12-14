@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
+import com.beam.bingle.feature.games.presentation.EditGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import org.koin.core.component.KoinComponent
@@ -23,6 +24,10 @@ class GamesViewModelStore : KoinComponent {
     fun home(): HomeViewModel = provide("home", HomeViewModel::class) { get() }
 
     fun createGame(): CreateGameViewModel = provide("createGame", CreateGameViewModel::class) { get() }
+
+    /** "Edit game" for an active or finished Game (spec 008). */
+    fun editGame(gameId: String): EditGameViewModel =
+        provide("editGame:$gameId", EditGameViewModel::class) { get { parametersOf(GameId(gameId)) } }
 
     fun gameDetail(gameId: String): GameDetailViewModel =
         provide("gameDetail:$gameId", GameDetailViewModel::class) { get { parametersOf(GameId(gameId)) } }

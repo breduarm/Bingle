@@ -8,6 +8,7 @@ import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.games.data.FakeGameDao
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
+import com.beam.bingle.feature.games.presentation.EditGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import org.koin.core.parameter.parametersOf
@@ -32,6 +33,7 @@ class GamesModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<HomeViewModel>())
         assertNotNull(koin.get<CreateGameViewModel>())
         assertNotNull(koin.get<GameDetailViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<EditGameViewModel> { parametersOf(GameId("a")) })
         koin.close()
     }
 }

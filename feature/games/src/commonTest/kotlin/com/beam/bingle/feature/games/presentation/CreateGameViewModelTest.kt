@@ -160,4 +160,13 @@ class CreateGameViewModelTest : MainDispatcherTest() {
         assertFalse(state.isSaving)
         assertTrue(repository.saved.isEmpty())
     }
+
+    // Same as "Edit game" (spec 008): any change to the form clears the error.
+    @Test
+    fun `changing the date clears the error`() = runTest {
+        viewModel.onEvent(CreateGameEvent.Confirm)
+        viewModel.onEvent(CreateGameEvent.DateChanged(LocalDate(2026, 12, 19)))
+
+        assertNull(viewModel.uiState.value.error)
+    }
 }
