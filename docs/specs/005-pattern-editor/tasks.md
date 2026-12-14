@@ -1,0 +1,63 @@
+# Tasks 005: Pattern editor
+
+Tasks are small and ordered, so each can be checked off on its own. Each is tagged with the acceptance criteria it serves, and `[P]` marks tasks that can run in parallel.
+
+## 5a: Storage, Play and History (PR 1)
+### Rules and helpers
+- [ ] `CollationTest` first, then the `expect`/`actual` locale comparator in `core/common` (AC-3)
+- [ ] `PatternRulesTest` first, then `PatternRules` and `PatternNameProblem` in `core/model` (AC-11 to AC-15)
+- [ ] `WinRulesTest`: custom-shape cases for the center on standard and lucky Cards (AC-29)
+
+### Storage (migration approved before starting)
+- [ ] `PatternMapperTest` first: shape encoding, entity ↔ `WinPattern` (AC-22, AC-26)
+- [ ] `CustomPatternEntity`, `FinishedGamePatternEntity`, `PatternMapper.kt`
+- [ ] `PatternDaoTest` first: save/update, live names ignoring case, reuse of a deleted name, soft delete clears unfinished Games only and keeps wins, active Game count, reopen (AC-14, AC-16, AC-22, AC-24, AC-25, AC-31)
+- [ ] `PatternDao`; `BingleDatabase` version 4 with `AutoMigration(3, 4)`; schema `4.json`
+- [ ] `MigrationTest`: 3 → 4 keeps Games, Cards, Calls and wins
+- [ ] `PlayDaoTest` first: finish copies referred custom Patterns; a later edit or delete leaves the copy (AC-26)
+- [ ] `PlayDao.finishGame` copy, `loadFinishedPatterns`
+- [ ] `FakePatternDao` in `core/database-testing`; `FakePlayDao` gains `loadFinishedPatterns`
+
+### Play
+- [ ] `DefaultPatternCatalogTest` first, then `DefaultPatternCatalog` replacing `BuiltInPatternCatalog`; bind `PatternDao` (AC-3, AC-22, AC-27)
+- [ ] `PlayRulesTest`: a changed shape re-checks wins (AC-23)
+- [ ] `PlayViewModelTest` first: catalog change reconciles; custom Patterns in the picker; `PatternCreated` selects it, also when it arrives later; no active Pattern left opens the picker (AC-23, AC-25, AC-27, AC-28)
+- [ ] `PlayEvent.PatternCreated`, `PatternPickerUi.canCreate`
+
+### History
+- [ ] `FinishedGameMapperTest` first: custom wins and active Patterns from the copy (AC-26)
+- [ ] `FinishedGame.customPatterns`, `DefaultHistoryRepository` reads the copy, mapper resolves it
+- [ ] `/verify`, then open PR 5a
+
+## 5b: `feature/patterns` (PR 2)
+- [ ] New `feature/patterns` module (`bingle.kmp.feature`), `settings.gradle.kts`
+- [ ] `SavePatternUseCaseTest` first, then `SavePatternUseCase` and the other use cases (AC-11 to AC-17, AC-24)
+- [ ] `PatternRepository` and `DefaultPatternRepository`, with tests (AC-3, AC-14, AC-22, AC-24)
+- [ ] `PatternLibraryViewModelTest` first, then `PatternLibraryViewModel` (AC-3, AC-4, AC-6, errors)
+- [ ] `PatternEditorViewModelTest` first, then `PatternEditorViewModel`: toggle, clear, name, save, same shape, leave prompts, delete, errors, double save (AC-7 to AC-24)
+- [ ] `patternsModule`, `PatternsModuleTest`; `appModules` and `AppModulesTest`; `sharedLogic` exports `feature:patterns`; iosMain `PatternsViewModelStore`
+- [ ] `/verify`, then open PR 5b
+
+## 5c: Screens (PR 3)
+### Shared helpers (tech debt #10)
+- [ ] Android: move `patternName`, the date formatters and the Card title helper to `ui/designsystem`; Play and History unchanged
+- [ ] iOS: move `PlayText.patternName`, `PlayTag` and the date helpers to `DesignSystem/`; Play and History unchanged
+
+### Android UI
+- [ ] `ui/settings/SettingsScreen`; Home's "Settings" action (AC-1, AC-2)
+- [ ] [P] `ui/patterns/PatternLibraryScreen` (built-ins, custom, empty, error), with previews (AC-3 to AC-7)
+- [ ] [P] `PatternGrid` and `PatternEditorScreen` (name, count, Clear, Save, Delete, prompts, errors), with previews (AC-8 to AC-24)
+- [ ] Routes `Settings`, `Patterns`, `PatternEditor(patternId?)`; picker "New pattern" with the result back to Play (AC-28)
+- [ ] Strings and accessibility
+
+### iOS UI
+- [ ] `Features/Settings/SettingsView`; Home's Settings button (AC-1, AC-2)
+- [ ] [P] `Features/Patterns`: `PatternLibraryView`/`PatternLibraryModel`, with previews (AC-3 to AC-7)
+- [ ] [P] `PatternGridView` and `PatternEditorView`/`PatternEditorModel`, with previews (AC-8 to AC-24)
+- [ ] `AppNavigation` `.settings`, `.patterns`, `.patternEditor(patternId?)`; picker "New pattern" as a full-screen cover with `onSaved` (AC-28)
+- [ ] `Localizable.xcstrings` and accessibility
+
+## Wrap-up
+- [ ] `/verify` passes
+- [ ] Ran on the emulator and the simulator: library, editor, picker round trip, edit and delete while a Game uses the Pattern, a finished Game after an edit; airplane mode (AC-32); 50 custom Patterns (AC-33); screenshots captured
+- [ ] Docs updated: ARCHITECTURE.md (`feature/patterns`, schema v4, soft delete and the copy at finish), screen flow, spec 001 AC-5 and spec 003's non-goal point to 005, tech debt #10 paid, CLAUDE.md map
