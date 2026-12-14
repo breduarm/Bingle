@@ -3,6 +3,8 @@ package com.beam.bingle.feature.cards.domain
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
@@ -116,7 +118,8 @@ class SaveCardUseCaseTest {
 
     @Test
     fun `a draft is never checked for duplicates`() = runTest {
-        val draft = standardLayout().with(0, Cell.Empty)
+        // Spec 008: a Draft is a Card with a flagged Cell or no number; an empty Cell alone no longer makes one.
+        val draft = standardLayout().with(0, Cell.Number(99))
         val repository = FakeCardRepository(testCard("a", layout = draft))
 
         assertIs<SaveCardResult.Saved>(useCase(repository).save(draft, asDraft = true))
@@ -204,5 +207,84 @@ class SaveCardUseCaseTest {
         val repository = FakeCardRepository().apply { failWrites = true }
 
         assertEquals(SaveCardResult.Failed(AppError.Storage), useCase(repository).save(standardLayout()))
+    }
+
+    // Spec 008 AC-11 to AC-17: empty Cells are saved as FREE.
+
+    @Test
+    fun `empty cells are saved as free`() = runTest {
+        val repository = FakeCardRepository()
+        val typed = CardLayout.blank().with(0, Cell.Number(7)).with(24, Cell.Number(70))
+
+        val result = useCase(repository).save(typed)
+
+        assertIs<SaveCardResult.Saved>(result)
+        val saved = repository.cards.value.single()
+        assertEquals(CardRules.withEmptyAsFree(typed), saved.layout)
+        assertFalse(saved.isDraft)
+        assertEquals(CardKind.LUCKY_NUMBERS, saved.validation.kind)
+    }
+
+    @Test
+    fun `a full card with the center left empty is saved as standard`() = runTest {
+        val repository = FakeCardRepository()
+
+        useCase(repository).save(standardLayout().with(CardLayout.CENTER, Cell.Empty))
+
+        assertEquals(CardKind.STANDARD, repository.cards.value.single().validation.kind)
+    }
+
+    @Test
+    fun `a flagged cell still blocks save with empty cells around it`() = runTest {
+        val repository = FakeCardRepository()
+
+        val result = useCase(repository).save(CardLayout.blank().with(0, Cell.Number(99)))
+
+        assertIs<SaveCardResult.Invalid>(result)
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
+    @Test
+    fun `a draft keeps its empty cells as typed`() = runTest {
+        val repository = FakeCardRepository()
+        val typed = CardLayout.blank().with(0, Cell.Number(99))
+
+        useCase(repository).save(typed, asDraft = true)
+
+        val saved = repository.cards.value.single()
+        assertEquals(typed, saved.layout)
+        assertTrue(saved.isDraft)
+    }
+
+    @Test
+    fun `a card with only empty cells missing is a card even when kept as a draft`() = runTest {
+        val repository = FakeCardRepository()
+        val typed = standardLayout().with(0, Cell.Empty)
+
+        useCase(repository).save(typed, asDraft = true)
+
+        val saved = repository.cards.value.single()
+        assertFalse(saved.isDraft)
+        assertEquals(CardRules.withEmptyAsFree(typed), saved.layout)
+    }
+
+    @Test
+    fun `duplicates are judged on the saved layout`() = runTest {
+        val typed = standardLayout().with(0, Cell.Empty)
+        val repository = FakeCardRepository(testCard("a", layout = CardRules.withEmptyAsFree(typed)))
+
+        assertEquals(SaveCardResult.DuplicateCard, useCase(repository).save(typed))
+    }
+
+    @Test
+    fun `an old draft with only empty cells becomes a card when saved`() = runTest {
+        val old = standardLayout().with(0, Cell.Empty).with(1, Cell.Empty)
+        val repository = FakeCardRepository(testCard("d", layout = old, createdAt = 5))
+        assertTrue(repository.cards.value.single().isDraft)
+
+        val result = useCase(repository).save(old, existing = CardId("d"))
+
+        assertEquals(SaveCardResult.Saved(CardId("d")), result)
+        assertFalse(repository.cards.value.single().isDraft)
     }
 }

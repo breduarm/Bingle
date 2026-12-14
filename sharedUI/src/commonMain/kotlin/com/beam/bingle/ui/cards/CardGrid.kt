@@ -35,7 +35,6 @@ import bingle.sharedui.generated.resources.editor_cell_duplicate
 import bingle.sharedui.generated.resources.editor_cell_empty
 import bingle.sharedui.generated.resources.editor_cell_free
 import bingle.sharedui.generated.resources.editor_cell_marker
-import bingle.sharedui.generated.resources.editor_cell_missing
 import bingle.sharedui.generated.resources.editor_cell_out_of_range
 import bingle.sharedui.generated.resources.editor_grid_description
 import bingle.sharedui.generated.resources.editor_make_free
@@ -84,7 +83,7 @@ internal fun CardGrid(cells: List<CellUi>, onEvent: (CardEditorEvent) -> Unit, m
 
 @Composable
 private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Unit, modifier: Modifier) {
-    val needsAttention = cell.flags.isNotEmpty() || cell.isMissing
+    val needsAttention = cell.flags.isNotEmpty()
     val colors = MaterialTheme.colorScheme
     val borderColor = when {
         needsAttention -> colors.error
@@ -151,7 +150,6 @@ private fun cellDescription(cell: CellUi): String {
             add(stringResource(Res.string.editor_cell_out_of_range, cell.rangeStart, cell.rangeEnd))
         }
         if (CellFlag.DUPLICATE in cell.flags) add(stringResource(Res.string.editor_cell_duplicate))
-        if (cell.isMissing) add(stringResource(Res.string.editor_cell_missing))
     }
     val base = stringResource(Res.string.editor_cell_description, cell.column.name, cell.row, value)
     return (listOf(base) + problems).joinToString(", ")

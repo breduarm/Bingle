@@ -42,7 +42,7 @@ private struct CardCellView: View {
 
     private var isOutOfRange: Bool { cell.flags.contains(.outOfRange) }
     private var isDuplicate: Bool { cell.flags.contains(.duplicate) }
-    private var needsAttention: Bool { isOutOfRange || isDuplicate || cell.isMissing }
+    private var needsAttention: Bool { isOutOfRange || isDuplicate }
 
     var body: some View {
         Button {
@@ -111,9 +111,6 @@ private struct CardCellView: View {
         }
         if isDuplicate {
             parts.append(String(localized: "editor_cell_duplicate"))
-        }
-        if cell.isMissing {
-            parts.append(String(localized: "editor_cell_missing"))
         }
         return parts.joined(separator: ", ")
     }

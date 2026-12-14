@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -52,7 +53,8 @@ import bingle.sharedui.generated.resources.editor_delete_title
 import bingle.sharedui.generated.resources.editor_duplicate_body
 import bingle.sharedui.generated.resources.editor_duplicate_title
 import bingle.sharedui.generated.resources.editor_error_delete
-import bingle.sharedui.generated.resources.editor_error_incomplete
+import bingle.sharedui.generated.resources.editor_empty_as_free
+import bingle.sharedui.generated.resources.editor_error_flagged
 import bingle.sharedui.generated.resources.editor_error_label_too_long
 import bingle.sharedui.generated.resources.editor_error_load
 import bingle.sharedui.generated.resources.editor_error_needs_number
@@ -89,6 +91,7 @@ import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -160,7 +163,8 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
             state.error == EditorError.LoadFailed -> CenteredMessage(stringResource(Res.string.editor_error_load), modifier)
             // The keypad is the bottom bar, so this height is what is left above it.
             else -> BoxWithConstraints(modifier) {
-                val gridWidth = cardGridWidth(maxWidth, maxHeight, state.isLuckyNumbers)
+                val hasTagLine = state.isLuckyNumbers || state.emptyCount > 0
+                val gridWidth = cardGridWidth(maxWidth, maxHeight, hasTagLine)
                 Column(
                     // Scrolls on a small screen; the keypad stays pinned below (plan risks).
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
@@ -173,7 +177,7 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
                         onDone = { focusManager.clearFocus() },
                         modifier = Modifier.fillMaxWidth().onFocusChanged { isLabelFocused = it.isFocused },
                     )
-                    if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
+                    if (hasTagLine) TagLine(state)
                     CardGrid(
                         state.cells,
                         onEvent = { event ->
@@ -197,13 +201,33 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
  * height left over, but a Cell never goes under the 48dp touch target: on a very small screen the content scrolls,
  * and the focused Cell is kept in view.
  */
-private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, isLuckyNumbers: Boolean): Dp {
+private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, hasTagLine: Boolean): Dp {
     val columns = CardLayout.SIZE_PER_SIDE
     val gaps = BingleSizes.cellGap * (columns - 1)
     // Padding, the label with its counter, the column headers and the gaps around them (measured on a 360dp phone).
-    val reserved = 160.dp + if (isLuckyNumbers) 40.dp else 0.dp
+    val reserved = 160.dp + if (hasTagLine) 40.dp else 0.dp
     val cell = maxOf(BingleSizes.minTouchTarget, (maxHeight - reserved - gaps) / columns)
     return minOf(maxWidth - BingleSpacing.medium * 2, cell * columns + gaps)
+}
+
+/** The live "Lucky numbers" tag and the count of empty Cells that Save stores as FREE (spec 008 AC-14). */
+@Composable
+private fun TagLine(state: CardEditorUiState) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
+        if (state.emptyCount > 0) {
+            Text(
+                pluralStringResource(Res.plurals.editor_empty_as_free, state.emptyCount, state.emptyCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
 }
 
 @Composable
@@ -266,7 +290,7 @@ private fun ReasonText(text: String) {
 private fun EditorMessage(error: EditorError?) {
     val message = when (error) {
         EditorError.NeedsANumber -> stringResource(Res.string.editor_error_needs_number)
-        EditorError.IncompleteCells -> stringResource(Res.string.editor_error_incomplete)
+        EditorError.FlaggedCells -> stringResource(Res.string.editor_error_flagged)
         EditorError.SaveFailed -> stringResource(Res.string.editor_error_save)
         EditorError.DeleteFailed -> stringResource(Res.string.editor_error_delete)
         // Shown by the label field, and in place of the editor.
@@ -324,7 +348,7 @@ private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> U
 
 // Previews. The states are built by hand: the rules that produce them live in the ViewModel.
 
-private fun previewCells(vararg rows: List<Any?>, focused: Int? = 0, missing: Boolean = false): List<CellUi> =
+private fun previewCells(vararg rows: List<Any?>, focused: Int? = 0): List<CellUi> =
     rows.flatMap { it }.mapIndexed { index, token ->
         val column = Column.of(index)
         val flags = when (token) {
@@ -342,7 +366,6 @@ private fun previewCells(vararg rows: List<Any?>, focused: Int? = 0, missing: Bo
             isEmpty = value == null,
             flags = flags,
             isFocused = index == focused,
-            isMissing = missing && value == null,
         )
     }
 
@@ -357,7 +380,6 @@ private val flaggedCells = previewCells(
     listOf(1, 19, 33, 49, null),
     listOf(11 to setOf(CellFlag.DUPLICATE), null, 34, 50, null),
     focused = 21,
-    missing = true,
 )
 
 @Preview
@@ -377,7 +399,9 @@ private fun CardEditorFlaggedPreview() = BingleTheme {
             keypad = KeypadMode.NUMBER,
             label = "Blue 0042",
             labelLength = 9,
-            error = EditorError.IncompleteCells,
+            error = EditorError.FlaggedCells,
+            isLuckyNumbers = true,
+            emptyCount = 3,
         ),
         onEvent = {},
     )

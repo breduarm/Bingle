@@ -15,7 +15,7 @@ This is the reference for parsers, validators, and win detection. If code disagr
 | O | 61–75 | 5 |
 
 ## Card kinds
-Each cell holds a **number**, is **FREE**, or is **empty**. FREE is always a deliberate choice: an empty cell is never treated as FREE.
+Each cell holds a **number**, is **FREE**, or is **empty**. While a card is being edited, empty and FREE are different. When it is saved, every empty cell becomes FREE ([spec 008](../specs/008-game-card-adjustments/spec.md)), so a lucky-numbers card needs only its numbers typed.
 
 | Kind | Layout | FREE cells |
 |---|---|---|
@@ -24,13 +24,13 @@ Each cell holds a **number**, is **FREE**, or is **empty**. FREE is always a del
 
 - The kind is derived from the layout, not chosen by the user.
 - Both kinds can be played in the same round. Each card is checked with its own kind's rule.
-- A card with any **empty** or **flagged** cell is a **draft**. A draft can be saved and finished later, but it is never used for marking or win detection until it is valid.
+- A card kept with a **flagged** cell or with **no number** is a **draft**. (Before spec 008 an empty cell also made a draft; such old drafts become cards when saved again.) A draft can be saved and finished later, but it is never used for marking or win detection until it is valid.
 
 ## Validation rules
 Use these when parsing and when the user edits a card.
 1. Every number is in its column's range. This applies to both card kinds.
 2. There are no duplicates within a card.
-3. Every cell holds a number or is FREE: no cell is empty. The layout makes the card standard or lucky-numbers (see [card kinds](#card-kinds)), and a lucky-numbers card has at least one number. A card that breaks rules 1–3 can only be kept as a draft.
+3. Every cell holds a number or is FREE: no cell is empty once saved, because saving makes empty cells FREE (spec 008). The layout makes the card standard or lucky-numbers (see [card kinds](#card-kinds)), and a lucky-numbers card has at least one number. A card that breaks rules 1–3 can only be kept as a draft.
 4. Order within a column is **not** guaranteed. Many printed cards sort columns ascending, but never rely on that.
 5. If a parsed card breaks any rule, it is **not** silently fixed. The cells involved are flagged for the user to review.
 

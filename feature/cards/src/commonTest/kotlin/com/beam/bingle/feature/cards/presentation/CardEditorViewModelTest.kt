@@ -3,6 +3,7 @@ package com.beam.bingle.feature.cards.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.CellFlag
@@ -78,7 +79,8 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertEquals("", state.label)
         assertEquals(0, state.focusedIndex)
         assertEquals(KeypadMode.NUMBER, state.keypad)
-        assertTrue(state.cells.none { it.flags.isNotEmpty() || it.isMissing })
+        assertTrue(state.cells.none { it.flags.isNotEmpty() })
+        assertEquals(24, state.emptyCount)
     }
 
     @Test
@@ -238,20 +240,46 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertNull(vm.state.keypad)
     }
 
-    // AC-26
+    // AC-26, rewritten for spec 008 AC-14: empty Cells count as FREE.
     @Test
-    fun `lucky tag follows the layout live`() {
+    fun `lucky tag follows the layout live with empty cells as free`() {
         val vm = viewModel()
-        assertFalse(vm.state.isLuckyNumbers)
+        assertFalse(vm.state.isLuckyNumbers) // no number yet: no kind
 
-        vm.onEvent(CardEditorEvent.MakeFree(0))
+        vm.type("4")
+        assertTrue(vm.state.isLuckyNumbers) // saved now, it would be a one-number lucky Card
+
+        val full = viewModel()
+        full.typeLayout(standardLayout())
+        assertFalse(full.state.isLuckyNumbers)
+
+        full.onEvent(CardEditorEvent.MakeFree(0))
+        assertTrue(full.state.isLuckyNumbers)
+
+        full.onEvent(CardEditorEvent.MakeNumber(CardLayout.CENTER))
+        assertTrue(full.state.isLuckyNumbers) // the empty center counts as FREE, with the corner FREE too
+
+        full.onEvent(CardEditorEvent.MakeNumber(0))
+        full.onEvent(CardEditorEvent.CellTapped(0))
+        full.type("14")
+        full.onEvent(CardEditorEvent.CellTapped(CardLayout.CENTER))
+        full.type("40")
+        assertFalse(full.state.isLuckyNumbers) // 25 numbers is standard
+    }
+
+    // Spec 008 AC-14
+    @Test
+    fun `a forgotten cell on a standard card shows the tag and the empty count`() {
+        val vm = viewModel()
+        vm.typeLayout(standardLayout().with(7, Cell.Empty))
+
         assertTrue(vm.state.isLuckyNumbers)
+        assertEquals(1, vm.state.emptyCount)
 
-        vm.onEvent(CardEditorEvent.MakeNumber(0))
+        vm.onEvent(CardEditorEvent.CellTapped(7))
+        vm.type("35")
         assertFalse(vm.state.isLuckyNumbers)
-
-        vm.onEvent(CardEditorEvent.MakeNumber(CardLayout.CENTER))
-        assertFalse(vm.state.isLuckyNumbers) // 25 number Cells is standard
+        assertEquals(0, vm.state.emptyCount)
     }
 
     // AC-15
@@ -303,7 +331,7 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         vm.onEvent(CardEditorEvent.Save)
 
         // 6 is out of range in O: the Save is refused and the now-complete Cell is flagged.
-        assertEquals(EditorError.IncompleteCells, vm.state.error)
+        assertEquals(EditorError.FlaggedCells, vm.state.error)
         assertEquals(setOf(CellFlag.OUT_OF_RANGE), vm.state.cells[24].flags)
         assertEquals(0, repository.saveCount)
     }
@@ -321,9 +349,9 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertEquals(0, repository.saveCount)
     }
 
-    // AC-28
+    // AC-28, replaced by spec 008 AC-15: a flagged Cell blocks Save; empty Cells around it don't matter.
     @Test
-    fun `save with empty or flagged cells saves nothing and points them out`() {
+    fun `save with a flagged cell saves nothing and points it out`() {
         val vm = viewModel()
         vm.type("16")
         vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
@@ -331,27 +359,42 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         vm.onEvent(CardEditorEvent.Save)
 
         val state = vm.state
-        assertEquals(EditorError.IncompleteCells, state.error)
+        assertEquals(EditorError.FlaggedCells, state.error)
         assertFalse(state.isSaving)
         assertNull(state.dialog)
         assertEquals(0, repository.saveCount)
-        assertEquals(23, state.cells.count { it.isMissing })
         assertEquals(setOf(CellFlag.OUT_OF_RANGE), state.cells[0].flags)
         assertEquals("16", state.cells[0].text)
         assertEquals("Blue", state.label)
     }
 
+    // Spec 008 AC-15: the blank Card has no number.
     @Test
-    fun `a filled cell is no longer pointed out`() {
+    fun `an empty card needs a number and typing clears the error`() {
         val vm = viewModel()
         vm.onEvent(CardEditorEvent.Save)
-        assertTrue(vm.state.cells[0].isMissing)
+        assertEquals(EditorError.NeedsANumber, vm.state.error)
+        assertEquals(0, repository.saveCount)
 
         vm.type("4")
 
-        assertFalse(vm.state.cells[0].isMissing)
         assertNull(vm.state.error)
-        assertTrue(vm.state.cells[5].isMissing)
+    }
+
+    // Spec 008 AC-11, AC-13
+    @Test
+    fun `save with empty cells saves them as free and closes`() = runTest {
+        val vm = viewModel()
+        vm.type("4")
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        val saved = stored("id-1")
+        assertFalse(saved.isDraft)
+        assertEquals(CardKind.LUCKY_NUMBERS, saved.validation.kind)
+        assertEquals(CardLayout.CELL_COUNT - 1, saved.layout.cells.count { it == Cell.Free })
     }
 
     // AC-29
@@ -430,11 +473,11 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertEquals("14", vm.state.cells[0].text)
     }
 
-    // AC-32, AC-33
+    // AC-32, AC-33, rewritten for spec 008 AC-16: a flagged Cell, not an empty one, makes the Card invalid.
     @Test
     fun `leaving an invalid changed card prompts`() = runTest {
         val vm = viewModel()
-        vm.type("4")
+        vm.type("16")
 
         vm.onEvent(CardEditorEvent.Leave)
 
@@ -444,7 +487,7 @@ class CardEditorViewModelTest : MainDispatcherTest() {
     @Test
     fun `save as draft saves and closes`() = runTest {
         val vm = viewModel()
-        vm.type("4")
+        vm.type("16")
         vm.onEvent(CardEditorEvent.LabelChanged("Half done"))
         vm.onEvent(CardEditorEvent.Leave)
 
@@ -454,7 +497,8 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         }
         val saved = stored("id-1")
         assertTrue(saved.isDraft)
-        assertEquals(Cell.Number(4), saved.layout.cells[0])
+        assertEquals(Cell.Number(16), saved.layout.cells[0])
+        assertEquals(Cell.Empty, saved.layout.cells[1]) // a Draft keeps its Cells as typed (spec 008 AC-17)
         assertEquals("Half done", saved.label)
     }
 
@@ -627,8 +671,12 @@ class CardEditorViewModelTest : MainDispatcherTest() {
     // AC-38, AC-40
     @Test
     fun `completing a draft updates the same card`() = runTest {
-        repository.cards.value = listOf(testCard("d1", layout = standardLayout().with(0, Cell.Empty), createdAt = 5))
+        // Still a Draft under spec 008: a flagged Cell, not an empty one.
+        repository.cards.value = listOf(testCard("d1", layout = standardLayout().with(0, Cell.Number(99)), createdAt = 5))
+        assertTrue(stored("d1").isDraft)
         val vm = viewModel("d1")
+        vm.onEvent(CardEditorEvent.CellTapped(0))
+        vm.onEvent(CardEditorEvent.Backspace)
         vm.type("14")
 
         vm.onEvent(CardEditorEvent.Save)
@@ -636,15 +684,16 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         val saved = stored("d1")
         assertEquals(1, repository.cards.value.size)
         assertFalse(saved.isDraft)
+        assertEquals(standardLayout(), saved.layout)
         assertEquals(Instant.fromEpochMilliseconds(5), saved.createdAt)
     }
 
-    // AC-41
+    // AC-41 (spec 008 AC-16: an out-of-range number, not an emptied Cell, makes it invalid)
     @Test
     fun `an edited card saved invalid as draft keeps its id`() = runTest {
         repository.cards.value = listOf(testCard("c1"))
         val vm = viewModel("c1")
-        vm.onEvent(CardEditorEvent.Backspace)
+        vm.type("16")
         vm.onEvent(CardEditorEvent.Leave)
         assertEquals(EditorDialog.LeaveInvalid, vm.state.dialog)
 
@@ -766,5 +815,65 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertFalse(vm.state.isSaving)
         assertNull(vm.state.dialog)
         assertEquals(1, repository.cards.value.size)
+    }
+
+    // Spec 008 AC-16
+    @Test
+    fun `leaving a card with only empty cells missing offers save`() = runTest {
+        val vm = viewModel()
+        vm.type("4")
+
+        vm.onEvent(CardEditorEvent.Leave)
+
+        assertEquals(EditorDialog.LeaveValid, vm.state.dialog)
+    }
+
+    // Spec 008 AC-17
+    @Test
+    fun `an old draft with only empty cells becomes a card when saved`() = runTest {
+        val old = standardLayout().with(0, Cell.Empty).with(6, Cell.Empty)
+        repository.cards.value = listOf(testCard("d1", layout = old))
+        assertTrue(stored("d1").isDraft)
+        val vm = viewModel("d1")
+        assertEquals(2, vm.state.emptyCount)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+
+        assertFalse(stored("d1").isDraft)
+        assertEquals(Cell.Free, stored("d1").layout.cells[0])
+    }
+
+    // Spec 008 AC-16: no number at all is still a Draft, kept as typed.
+    @Test
+    fun `leaving a changed card with no number prompts save as draft`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(CardEditorEvent.MakeFree(0))
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+
+        vm.onEvent(CardEditorEvent.Leave)
+        assertEquals(EditorDialog.LeaveInvalid, vm.state.dialog)
+
+        vm.onEvent(CardEditorEvent.SaveAsDraft)
+        val saved = stored("id-1")
+        assertTrue(saved.isDraft)
+        assertEquals(Cell.Free, saved.layout.cells[0])
+        assertEquals(Cell.Empty, saved.layout.cells[1])
+    }
+
+    // Spec 008 AC-11: a change that Save would store the same is no change (a FREE toggle alone on a blank Card too).
+    @Test
+    fun `making a free cell empty again is not a change`() = runTest {
+        repository.cards.value = listOf(testCard("c1", layout = standardLayout().with(0, Cell.Free)))
+        val vm = viewModel("c1")
+        vm.onEvent(CardEditorEvent.MakeNumber(0))
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Leave)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertNull(vm.state.dialog)
     }
 }

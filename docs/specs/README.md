@@ -19,9 +19,10 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | [003](003-play/spec.md) | play: enter a called number, auto-mark all cards, detect bingo | Done | 002 |
 | [004](004-game-history/spec.md) | game-history: finish a game; list finished games; read-only finished-game view | Done | 003 |
 | [005](005-pattern-editor/spec.md) | pattern-editor: settings entry, pattern library; create, edit, and delete custom patterns | Done | 003 |
+| [008](008-game-card-adjustments/spec.md) | game-card-adjustments (client feedback): edit a game's nickname and date; open on Create game when there are none; empty cells saved as FREE | In progress | 002, 004 |
 | 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
 | 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
 
-Specs are numbered in build order: 001 → 007. Manual cards come before play and import, so the app can be played end to end without OCR, and the importer's review step reuses the same card editor. History and the pattern editor are small and fully offline, so they come before import, which carries the most risk (OCR on real cards). Auth is optional and comes last. The agreed screens and navigation are in [screen flow](../references/ui/screen-flow.md).
+Specs are numbered in build order: 001 → 007. Manual cards come before play and import, so the app can be played end to end without OCR, and the importer's review step reuses the same card editor. History and the pattern editor are small and fully offline, so they come before import, which carries the most risk (OCR on real cards). Auth is optional and comes last. Spec 008 and later come from client feedback on the first build and are built before 006, which reuses the Card editor that 008 changes. The agreed screens and navigation are in [screen flow](../references/ui/screen-flow.md).
 
 Status values: `Not started` → `Draft` → `Approved` → `In progress` → `Done`.

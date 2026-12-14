@@ -88,17 +88,34 @@ struct CardEditorContent: View {
         let columns: CGFloat = 5
         let spacing: CGFloat = 4
         // Padding, the label with its counter, the column headers and the gaps around them (measured on iOS 26).
-        let reserved: CGFloat = 160 + (state.isLuckyNumbers ? 36 : 0)
+        let reserved: CGFloat = 160 + (hasTagLine ? 36 : 0)
         let cellByHeight = (size.height - reserved - spacing * (columns - 1)) / columns
         let cell = max(48, cellByHeight)
         return min(size.width - 32, cell * columns + spacing * (columns - 1))
     }
 
+    private var hasTagLine: Bool { state.isLuckyNumbers || state.emptyCount > 0 }
+
+    /// The live "Lucky numbers" tag and the count of empty Cells that Save stores as FREE (spec 008 AC-14).
+    private var tagLine: some View {
+        HStack(spacing: 8) {
+            if state.isLuckyNumbers {
+                BingleTag(text: "card_tag_lucky")
+            }
+            if state.emptyCount > 0 {
+                Text("editor_empty_as_free \(state.emptyCount)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
+    }
+
     private func editorBody(gridWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             labelField
-            if state.isLuckyNumbers {
-                BingleTag(text: "card_tag_lucky")
+            if hasTagLine {
+                tagLine
             }
             CardGridView(cells: state.cells, send: { event in
                 labelFocused = false // leave the label, show the keypad
@@ -180,8 +197,8 @@ struct CardEditorContent: View {
             switch onEnum(of: error) {
             case .needsANumber:
                 Text("editor_error_needs_number").foregroundStyle(BingleColors.error)
-            case .incompleteCells:
-                Text("editor_error_incomplete").foregroundStyle(BingleColors.error)
+            case .flaggedCells:
+                Text("editor_error_flagged").foregroundStyle(BingleColors.error)
             case .saveFailed:
                 Text("editor_error_save").foregroundStyle(BingleColors.error)
             case .deleteFailed:
@@ -250,7 +267,7 @@ private struct EditorDialogs: ViewModifier {
 
 // Previews. The states are built by hand: the rules that produce them live in the shared ViewModel.
 
-private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [], focused: Int? = 0, missing: Bool = false) -> CellUi {
+private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [], focused: Int? = 0) -> CellUi {
     let column = Column.companion.of(index: Int32(index))
     return CellUi(
         column: column,
@@ -261,13 +278,12 @@ private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [],
         isFree: (token as? String) == "F",
         isEmpty: token == nil,
         flags: flags,
-        isFocused: index == focused,
-        isMissing: missing && token == nil
+        isFocused: index == focused
     )
 }
 
 private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? = 0, keypad: KeypadMode? = .number,
-                          lucky: Bool = false, dialog: EditorDialog? = nil, error: EditorError? = nil) -> CardEditorUiState {
+                          lucky: Bool = false, empty: Int32 = 0, dialog: EditorDialog? = nil, error: EditorError? = nil) -> CardEditorUiState {
     CardEditorUiState(
         isNew: isNew,
         isLoading: false,
@@ -278,6 +294,7 @@ private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? =
         labelLength: isNew ? 0 : 9,
         maxLabelLength: 20,
         isLuckyNumbers: lucky,
+        emptyCount: empty,
         dialog: dialog,
         error: error,
         isSaving: false
@@ -300,7 +317,7 @@ private let flaggedCells: [CellUi] = {
         case 10, 20: [.duplicate]
         default: []
         }
-        return previewCell(index, token, flags: flags, focused: 21, missing: true)
+        return previewCell(index, token, flags: flags, focused: 21)
     }
 }()
 
@@ -311,7 +328,7 @@ private let flaggedCells: [CellUi] = {
 #Preview("Flagged") {
     NavigationStack {
         CardEditorContent(
-            state: previewState(cells: flaggedCells, isNew: false, focused: 21, error: EditorErrorIncompleteCells.shared),
+            state: previewState(cells: flaggedCells, isNew: false, focused: 21, lucky: true, empty: 3, error: EditorErrorFlaggedCells.shared),
             send: { _ in }
         )
     }

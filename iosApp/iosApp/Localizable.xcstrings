@@ -486,17 +486,6 @@
         }
       }
     },
-    "editor_cell_missing" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "needs a number"
-          }
-        }
-      }
-    },
     "editor_cell_out_of_range %d %d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -552,6 +541,29 @@
         }
       }
     },
+    "editor_empty_as_free %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d empty cell will be saved as FREE"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d empty cells will be saved as FREE"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "editor_error_delete" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -563,13 +575,13 @@
         }
       }
     },
-    "editor_error_incomplete" : {
+    "editor_error_flagged" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fill in or fix the marked cells."
+            "value" : "Fix the marked cells."
           }
         }
       }

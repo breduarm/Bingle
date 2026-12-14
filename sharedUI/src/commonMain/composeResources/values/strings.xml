@@ -53,7 +53,6 @@
     <string name="editor_cell_description">%1$s, row %2$d, %3$s</string>
     <string name="editor_cell_out_of_range">out of range %1$d to %2$d</string>
     <string name="editor_cell_duplicate">duplicate</string>
-    <string name="editor_cell_missing">needs a number</string>
     <string name="editor_cell_marker">!</string>
     <string name="editor_reason_out_of_range">%1$s, row %2$d: %3$s is out of range %4$d to %5$d</string>
     <string name="editor_reason_duplicate">%1$s, row %2$d: %3$s is a duplicate</string>
@@ -65,7 +64,11 @@
     <string name="editor_key_backspace">Clear cell</string>
     <string name="editor_key_backspace_symbol">⌫</string>
     <string name="editor_error_needs_number">A card needs at least one number.</string>
-    <string name="editor_error_incomplete">Fill in or fix the marked cells.</string>
+    <string name="editor_error_flagged">Fix the marked cells.</string>
+    <plurals name="editor_empty_as_free">
+        <item quantity="one">%1$d empty cell will be saved as FREE</item>
+        <item quantity="other">%1$d empty cells will be saved as FREE</item>
+    </plurals>
     <string name="editor_error_label_too_long">Use %1$d characters or fewer</string>
     <string name="editor_error_load">Couldn't open this card.</string>
     <string name="editor_error_save">Couldn't save the card. Try again.</string>
