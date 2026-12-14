@@ -102,6 +102,7 @@ import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.patternName
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -115,6 +116,9 @@ import org.koin.core.parameter.parametersOf
 fun PlayRoute(
     gameId: String,
     onFinished: () -> Unit,
+    onNewPattern: () -> Unit,
+    createdPatternId: String?,
+    onCreatedPatternHandled: () -> Unit,
     viewModel: PlayViewModel = koinViewModel(key = "play:$gameId") { parametersOf(GameId(gameId)) },
     gameViewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
 ) {
@@ -133,12 +137,20 @@ fun PlayRoute(
             }
         }
     }
-    PlayScreen(title = title, state = state, onEvent = viewModel::onEvent)
+    // A Pattern drawn from the picker comes back selected (spec 005 AC-28).
+    val currentOnCreatedPatternHandled by rememberUpdatedState(onCreatedPatternHandled)
+    LaunchedEffect(createdPatternId) {
+        if (createdPatternId != null) {
+            viewModel.onEvent(PlayEvent.PatternCreated(createdPatternId))
+            currentOnCreatedPatternHandled()
+        }
+    }
+    PlayScreen(title = title, state = state, onEvent = viewModel::onEvent, onNewPattern = onNewPattern)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
+fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) {
     val ready = !state.isLoading && !state.loadFailed
     Scaffold(
         topBar = {
@@ -175,7 +187,7 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit)
             else -> PlayContent(state, onEvent, modifier)
         }
     }
-    state.picker?.let { PatternPickerSheet(it, onEvent) }
+    state.picker?.let { PatternPickerSheet(it, onEvent, onNewPattern) }
     state.allCalls?.let { AllCallsSheet(it, onEvent) }
     state.bingo?.let { BingoDialog(it, onEvent) }
     state.finishPrompt?.let { FinishDialog(it, isFinishing = state.isFinishing, onEvent = onEvent) }
@@ -405,24 +417,24 @@ private val previewPlaying = PlayUiState(
 
 @Preview
 @Composable
-private fun PlayScreenPlayingPreview() = BingleTheme { PlayScreen("Friday at St. Mary's", previewPlaying, onEvent = {}) }
+private fun PlayScreenPlayingPreview() = BingleTheme { PlayScreen("Friday at St. Mary's", previewPlaying, onEvent = {}, onNewPattern = {}) }
 
 @Preview
 @Composable
 private fun PlayScreenMessagePreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.AlreadyCalled(CallUi(7, "B"))), onEvent = {})
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.AlreadyCalled(CallUi(7, "B"))), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
 @Composable
 private fun PlayScreenOutOfRangePreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.OutOfRange), onEvent = {})
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.OutOfRange), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
 @Composable
 private fun PlayScreenUndidPreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.Undid(CallUi(61, "O"))), onEvent = {})
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.Undid(CallUi(61, "O"))), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
@@ -432,6 +444,7 @@ private fun PlayScreenAllCalledPreview() = BingleTheme {
         "Friday at St. Mary's",
         previewPlaying.copy(entry = "", isEntryEnabled = false, allNumbersCalled = true, callCount = 75),
         onEvent = {},
+        onNewPattern = {},
     )
 }
 
@@ -446,13 +459,14 @@ private fun PlayScreenWonPreview() = BingleTheme {
             latestCall = LatestCallUi(CallUi(75, "O"), markedCards = 0),
         ),
         onEvent = {},
+        onNewPattern = {},
     )
 }
 
 @Preview
 @Composable
 private fun PlayScreenSaveFailedPreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(saveFailed = true, entry = "52"), onEvent = {})
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(saveFailed = true, entry = "52"), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
@@ -462,6 +476,7 @@ private fun PlayScreenFirstOpenPreview() = BingleTheme {
         "Friday at St. Mary's",
         PlayUiState(isLoading = false, needsPatterns = true, cards = listOf(previewCard("a", 1, marked = emptySet()))),
         onEvent = {},
+        onNewPattern = {},
     )
 }
 
@@ -475,10 +490,12 @@ private fun PatternPickerPreview() = BingleTheme {
                 PatternOptionUi("four_corners", PatternName.BuiltIn(BuiltInPattern.FOUR_CORNERS), listOf(0, 4, 20, 24), isSelected = false, isWon = true),
                 PatternOptionUi("x", PatternName.BuiltIn(BuiltInPattern.X), listOf(0, 4, 6, 8, 12, 16, 18, 20, 24), isSelected = false, isWon = false),
                 PatternOptionUi("blackout", PatternName.BuiltIn(BuiltInPattern.BLACKOUT), (0 until 25).toList(), isSelected = false, isWon = false),
+                PatternOptionUi("t", PatternName.Custom("Letter T"), listOf(0, 1, 2, 3, 4, 7, 12, 17, 22), isSelected = true, isWon = false),
             ),
             canConfirm = true,
         ),
         onEvent = {},
+        onNewPattern = {},
     )
 }
 
@@ -504,5 +521,5 @@ private fun FinishDialogPreview() = BingleTheme {
 @Preview
 @Composable
 private fun PlayScreenLoadErrorPreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", PlayUiState(isLoading = false, loadFailed = true), onEvent = {})
+    PlayScreen("Friday at St. Mary's", PlayUiState(isLoading = false, loadFailed = true), onEvent = {}, onNewPattern = {})
 }

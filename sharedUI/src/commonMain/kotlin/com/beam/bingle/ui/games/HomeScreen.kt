@@ -36,6 +36,7 @@ import bingle.sharedui.generated.resources.home_empty_body
 import bingle.sharedui.generated.resources.home_empty_title
 import bingle.sharedui.generated.resources.home_error
 import bingle.sharedui.generated.resources.home_history
+import bingle.sharedui.generated.resources.home_settings
 import bingle.sharedui.generated.resources.home_title
 import com.beam.bingle.feature.games.presentation.GameRow
 import com.beam.bingle.feature.games.presentation.HomeUiState
@@ -43,6 +44,7 @@ import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -52,13 +54,20 @@ fun HomeRoute(
     onCreateGame: () -> Unit,
     onOpenGame: (gameId: String) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onCreateGame = onCreateGame, onOpenGame = onOpenGame, onOpenHistory = onOpenHistory)
+    HomeScreen(
+        state = state,
+        onCreateGame = onCreateGame,
+        onOpenGame = onOpenGame,
+        onOpenHistory = onOpenHistory,
+        onOpenSettings = onOpenSettings,
+    )
 }
 
-/** History is always offered (spec 004 AC-8, AC-9); Settings stays hidden until spec 005. */
+/** History (spec 004 AC-8, AC-9) and Settings (spec 005 AC-1) are always offered, with or without Games. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -66,12 +75,16 @@ fun HomeScreen(
     onCreateGame: () -> Unit,
     onOpenGame: (gameId: String) -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(Res.string.home_title)) },
-                actions = { TextButton(onClick = onOpenHistory) { Text(stringResource(Res.string.home_history)) } },
+                actions = {
+                    TextButton(onClick = onOpenHistory) { Text(stringResource(Res.string.home_history)) }
+                    TextButton(onClick = onOpenSettings) { Text(stringResource(Res.string.home_settings)) }
+                },
             )
         },
         floatingActionButton = {
@@ -136,23 +149,24 @@ private fun HomeScreenContentPreview() = BingleTheme {
         onCreateGame = {},
         onOpenGame = {},
         onOpenHistory = {},
+        onOpenSettings = {},
     )
 }
 
 @Preview
 @Composable
 private fun HomeScreenEmptyPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
+    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenLoadingPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
+    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenErrorPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
+    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
 }

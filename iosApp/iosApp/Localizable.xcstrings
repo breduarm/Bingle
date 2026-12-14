@@ -1191,6 +1191,17 @@
         }
       }
     },
+    "home_settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
+          }
+        }
+      }
+    },
     "home_title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1213,6 +1224,250 @@
         }
       }
     },
+    "pattern_cell_count %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cell"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cells"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pattern_cell_description %@ %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, row %2$d"
+          }
+        }
+      }
+    },
+    "pattern_cell_free_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Free space"
+          }
+        }
+      }
+    },
+    "pattern_delete_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can't be undone. Wins it already has are kept."
+          }
+        }
+      }
+    },
+    "pattern_delete_body_in_use %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It's being played in %d game and will be removed from it. This can't be undone. Wins it already has are kept."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "It's being played in %d games and will be removed from them. This can't be undone. Wins it already has are kept."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "pattern_delete_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this pattern?"
+          }
+        }
+      }
+    },
+    "pattern_editor_clear" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "pattern_editor_free" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FREE"
+          }
+        }
+      }
+    },
+    "pattern_editor_name_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "pattern_editor_name_placeholder" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "e.g. Letter T"
+          }
+        }
+      }
+    },
+    "pattern_editor_title_edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit pattern"
+          }
+        }
+      }
+    },
+    "pattern_editor_title_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New pattern"
+          }
+        }
+      }
+    },
+    "pattern_error_delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't delete the pattern. Try again."
+          }
+        }
+      }
+    },
+    "pattern_error_load" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't open this pattern."
+          }
+        }
+      }
+    },
+    "pattern_error_name_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give the pattern a name."
+          }
+        }
+      }
+    },
+    "pattern_error_name_taken" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another pattern already has this name."
+          }
+        }
+      }
+    },
+    "pattern_error_name_too_long %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at most %d characters."
+          }
+        }
+      }
+    },
+    "pattern_error_needs_cell" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap at least one cell besides FREE."
+          }
+        }
+      }
+    },
+    "pattern_error_not_found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pattern no longer exists."
+          }
+        }
+      }
+    },
+    "pattern_error_save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the pattern. Try again."
+          }
+        }
+      }
+    },
     "pattern_four_corners" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1220,6 +1475,83 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Four corners"
+          }
+        }
+      }
+    },
+    "pattern_grid_description" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern grid"
+          }
+        }
+      }
+    },
+    "pattern_leave_invalid_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It can't be saved yet: it needs a name no other pattern has, and a cell besides FREE."
+          }
+        }
+      }
+    },
+    "pattern_leave_invalid_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard this pattern?"
+          }
+        }
+      }
+    },
+    "pattern_leave_valid_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have unsaved changes."
+          }
+        }
+      }
+    },
+    "pattern_leave_valid_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save this pattern?"
+          }
+        }
+      }
+    },
+    "pattern_same_shape_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another pattern already has exactly these cells. Save this one anyway?"
+          }
+        }
+      }
+    },
+    "pattern_same_shape_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same shape as %@"
           }
         }
       }
@@ -1246,6 +1578,94 @@
         }
       }
     },
+    "patterns_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw the shape the caller announces, give it a name, and play it in any game."
+          }
+        }
+      }
+    },
+    "patterns_empty_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No patterns of your own yet"
+          }
+        }
+      }
+    },
+    "patterns_error" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load your patterns."
+          }
+        }
+      }
+    },
+    "patterns_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New pattern"
+          }
+        }
+      }
+    },
+    "patterns_section_builtin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in"
+          }
+        }
+      }
+    },
+    "patterns_section_custom" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My patterns"
+          }
+        }
+      }
+    },
+    "patterns_tag_builtin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in"
+          }
+        }
+      }
+    },
+    "patterns_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patterns"
+          }
+        }
+      }
+    },
     "picker_body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1264,6 +1684,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start playing"
+          }
+        }
+      }
+    },
+    "picker_new_pattern" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New pattern"
           }
         }
       }
@@ -1685,6 +2116,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play"
+          }
+        }
+      }
+    },
+    "settings_patterns" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patterns"
+          }
+        }
+      }
+    },
+    "settings_patterns_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Built-in patterns and your own"
+          }
+        }
+      }
+    },
+    "settings_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings"
           }
         }
       }

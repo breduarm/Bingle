@@ -11,7 +11,7 @@ struct BingoView: View {
 
     private var winLines: [String] {
         bingo.wins.map { win in
-            String(localized: "bingo_win \(PlayText.cardTitle(win.card)) \(PlayText.patternName(win.patternName))")
+            String(localized: "bingo_win \(PlayText.cardTitle(win.card)) \(BingleText.patternName(win.patternName))")
         }
     }
 

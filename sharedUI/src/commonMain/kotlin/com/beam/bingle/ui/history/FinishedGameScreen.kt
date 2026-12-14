@@ -31,7 +31,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.card_badge_incomplete
-import bingle.sharedui.generated.resources.card_row_default
 import bingle.sharedui.generated.resources.finished_call
 import bingle.sharedui.generated.resources.finished_call_description
 import bingle.sharedui.generated.resources.finished_calls
@@ -49,7 +48,6 @@ import bingle.sharedui.generated.resources.finished_played_on
 import bingle.sharedui.generated.resources.finished_win
 import bingle.sharedui.generated.resources.finished_win_description
 import bingle.sharedui.generated.resources.finished_wins
-import bingle.sharedui.generated.resources.play_call
 import bingle.sharedui.generated.resources.play_call_count
 import bingle.sharedui.generated.resources.play_card_description
 import bingle.sharedui.generated.resources.play_pattern_chip_won
@@ -71,9 +69,11 @@ import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import com.beam.bingle.ui.designsystem.GridCell
 import com.beam.bingle.ui.designsystem.ReadOnlyCardGrid
-import com.beam.bingle.ui.games.formatMedium
-import com.beam.bingle.ui.games.formatMediumShort
-import com.beam.bingle.ui.play.patternName
+import com.beam.bingle.ui.designsystem.callText
+import com.beam.bingle.ui.designsystem.cardTitle
+import com.beam.bingle.ui.designsystem.formatMedium
+import com.beam.bingle.ui.designsystem.formatMediumShort
+import com.beam.bingle.ui.designsystem.patternName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.pluralStringResource
@@ -155,7 +155,7 @@ private fun Wins(wins: List<FinishedWinUi>) {
             val pattern = patternName(win.patternName)
             val description = stringResource(Res.string.finished_win_description, card, pattern, win.call.letter, win.call.number)
             Text(
-                stringResource(Res.string.finished_win, card, pattern, stringResource(Res.string.play_call, win.call.letter, win.call.number)),
+                stringResource(Res.string.finished_win, card, pattern, callText(win.call.letter, win.call.number)),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.clearAndSetSemantics { contentDescription = description },
             )
@@ -243,10 +243,6 @@ private fun FinishedCard(card: FinishedCardUi) {
         )
     }
 }
-
-/** The label, or "Card N" as in Game detail. */
-@Composable
-private fun cardTitle(label: String?, number: Int): String = label ?: stringResource(Res.string.card_row_default, number)
 
 private val previewRows = listOf(
     listOf(14, 16, 31, 46, 61),

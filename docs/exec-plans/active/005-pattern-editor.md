@@ -8,7 +8,7 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - [x] 2026-12-14: 5a reviewed (code-reviewer), fixes applied, `/verify` passed (930 tests, iOS app build); PR opened
 - [x] 2026-12-14: 5b code and tests done (`feature/patterns`, wired into `sharedLogic`, `PatternsViewModelStore`)
 - [x] 2026-12-14: 5b reviewed (code-reviewer), fixes applied, `/verify` passed (1094 tests, iOS app build); PR opened
-- [ ] 5c: screens on both platforms, tech debt #10
+- [x] 2026-12-14: 5c screens on both platforms and tech debt #10; run on the Android emulator and the iOS simulator (library, editor, taken name, same shape, leave prompt, picker round trip, delete while active)
 
 ## Decision log
 - 2026-12-14: custom Patterns are soft-deleted rows; a finished Game copies the custom Patterns it refers to at finish (plan: Approach). Chosen over Pattern versioning, which would have to re-point active Games and their wins on every edit.
@@ -23,10 +23,14 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - 2026-12-14 (5b): a name over 30 characters can be typed and is refused on Save (AC-13), unlike the Card label, whose input stops at its limit; `nameLength` lets the screen show a counter.
 - 2026-12-14 (5b, after review): the leave prompt is decided at once, like the Card editor's: the editor keeps the live custom Patterns (observed) and runs the pure `PatternCheck.of`; if they couldn't be read it offers Save, which reports its own error. The delete prompt opens at once and fills in the active Game count when read (null if that fails). This removes two races where an async read could act on stale input or reopen a dialog after close.
 - 2026-12-14 (5b, after review): a save that finds the Pattern deleted meanwhile shows `SAVE_FAILED`, as the Card editor does; `NOT_FOUND` only means the Pattern couldn't be opened.
+- 2026-12-14 (5c): Android hands a Pattern saved from the picker back to Play through the `Play` entry's `SavedStateHandle` (`PatternEditor(fromPicker = true)`), as planned. The shared alert layout (`BingleAlert`) and the shape preview (`PatternPreview`) moved to `ui/designsystem` so the Card editor, the picker and the new screens share them.
+- 2026-12-14 (5c): on iOS the picker presents the editor itself as a full-screen cover over its sheet; the library pushes it as `Route.patternEditor` with the back button hidden. Delete sits at the bottom of the iOS editor, as in the Card editor, and in the overflow menu on Android, as the plan says.
+- 2026-12-14 (5c, after review): the iOS `PatternEditorView` makes its model on first appearance, not in `init`, because the picker's cover rebuilds it on every Play change. Opening the editor is allowed only from the library (`path.last == .patterns`), and Home's History and Settings only from Home itself.
+- 2026-12-14 (5c): the iOS name field is filled from the shared state only once the Pattern has loaded. Syncing on every echo dropped letters typed quickly (found in the simulator run).
 - 2026-12-14 (5b): the plan's interface sketch differs from the code in names and shape only; plan.md has an "As built (5b)" note.
 
 ## Surprises / blockers
 - None yet.
 
 ## Next session should start by
-- Checking PR 5b is merged, then branching `feat/005-pattern-screens` from main for 5c: tech debt #10 (move the shared helpers) first, then Android, then iOS.
+- Checking PR 5c is merged, then the owner's remaining manual checks (airplane mode, 50 custom Patterns, editing a Pattern a Game with Calls uses), then marking spec 005 Done and archiving this exec plan.

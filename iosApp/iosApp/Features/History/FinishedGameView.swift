@@ -72,9 +72,9 @@ private struct FinishedWins: View {
                 Text("finished_no_bingo")
             }
             ForEach(Array(wins.enumerated()), id: \.offset) { _, win in
-                let card = HistoryText.cardTitle(label: win.cardLabel, number: win.cardNumber)
-                let pattern = PlayText.patternName(win.patternName)
-                Text("finished_win \(card) \(pattern) \(HistoryText.call(win.call))")
+                let card = BingleText.cardTitle(label: win.cardLabel, number: win.cardNumber)
+                let pattern = BingleText.patternName(win.patternName)
+                Text("finished_win \(card) \(pattern) \(BingleText.call(letter: win.call.letter, number: win.call.number))")
                     .accessibilityLabel(Text("finished_win_description \(card) \(pattern) \(win.call.letter) \(win.call.number)"))
             }
         }
@@ -89,9 +89,9 @@ private struct FinishedPatterns: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("finished_patterns").font(.headline).accessibilityAddTraits(.isHeader)
             ForEach(patterns, id: \.id) { pattern in
-                let name = PlayText.patternName(pattern.name)
+                let name = BingleText.patternName(pattern.name)
                 let result = String(localized: pattern.isWon ? "play_pattern_won" : "finished_pattern_not_won")
-                PlayTag(text: String(localized: "play_pattern_chip_won \(name) \(result)"), emphasized: pattern.isWon)
+                BingleTextTag(text: String(localized: "play_pattern_chip_won \(name) \(result)"), emphasized: pattern.isWon)
             }
         }
     }
@@ -127,7 +127,7 @@ private struct FinishedCalls: View {
 private struct FinishedCardView: View {
     let card: FinishedCardUi
 
-    private var title: String { HistoryText.cardTitle(label: card.label, number: card.number) }
+    private var title: String { BingleText.cardTitle(label: card.label, number: card.number) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -138,7 +138,7 @@ private struct FinishedCardView: View {
             if card.isDraft {
                 Text("finished_not_played").font(.subheadline)
             } else if !card.wins.isEmpty {
-                let names = card.wins.map { PlayText.patternName($0.patternName) }.joined(separator: ", ")
+                let names = card.wins.map { BingleText.patternName($0.patternName) }.joined(separator: ", ")
                 Text("finished_card_won \(names)").font(.subheadline)
             }
             ReadOnlyCardGridView(
