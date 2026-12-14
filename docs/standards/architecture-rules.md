@@ -7,6 +7,7 @@ These rules are meant to be checked mechanically. Once `konsist-tests` exists, e
 |---|---|---|
 | `core/model` | nothing (only the Kotlin stdlib and kotlinx-datetime) | any other module |
 | `core/*` | `core/model`, `core/common` | `feature/*`, `sharedLogic`, `sharedUI`, apps |
+| `core/database-testing` | `core/database` (the one `core → core/database` edge: it holds that module's test fakes) | anything else above; and only test source sets (`commonTest`) may depend on it |
 | `feature/*` | `core/*` | **other `feature/*`**, `sharedUI`, apps |
 | `sharedLogic` (umbrella) | `core/*`, `feature/*` | `sharedUI`, apps |
 | `sharedUI` | `sharedLogic` (api), `core/model` | apps |
@@ -32,7 +33,7 @@ If two features need the same thing, move it into a `core/*` module. Features ne
 | Repository interface | `…Repository` | `domain/` |
 | Repository impl | `Default…Repository` | `data/` |
 | Koin module | `…Module` | `di/` |
-| Fake for tests | `Fake…` | `core/testing` or `commonTest` |
+| Fake for tests | `Fake…` | `core/testing`, `core/database-testing` (DAO fakes), or `commonTest` |
 
 ## Platform UI
 - Android screens live in `sharedUI`, organized by feature: `ui/<feature>/<Screen>Screen.kt`.

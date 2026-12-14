@@ -32,6 +32,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.viewmodel)
         }
         commonTest.dependencies {
+            implementation(project(":core:database-testing"))
             implementation(libs.koin.test)
             implementation(libs.kotlinx.coroutines.test)
         }

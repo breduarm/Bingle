@@ -3,10 +3,10 @@ package com.beam.bingle.feature.history.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameEntity
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.DefaultHistoryRepository
 import com.beam.bingle.feature.history.data.FakeGameDao
-import com.beam.bingle.feature.history.data.FakePlayDao
 import com.beam.bingle.feature.history.domain.ObserveFinishedGamesUseCase
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
