@@ -16,6 +16,7 @@ import com.beam.bingle.feature.play.domain.CallEntry
 import com.beam.bingle.feature.play.domain.CallOutcome
 import com.beam.bingle.feature.play.domain.EnterCallResult
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
+import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.PlayData
 import com.beam.bingle.feature.play.domain.PlayRules
@@ -23,12 +24,15 @@ import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,7 +41,7 @@ import kotlinx.coroutines.sync.withLock
 
 /**
  * Play for one Game (spec 003). Marks and wins come from the shared rules; this adds the keypad, the
- * Pattern picker, undo and the Bingo! dialog.
+ * Pattern picker, undo, the Bingo! dialog and finishing the Game (spec 004).
  *
  * Every write, and every reconcile, runs behind one [Mutex] on a snapshot read fresh inside it, so a
  * double tap or a reconcile queued behind a Call never acts on state from before that Call.
@@ -49,6 +53,7 @@ class PlayViewModel internal constructor(
     private val undoCall: UndoCallUseCase,
     private val setActivePatterns: SetActivePatternsUseCase,
     private val reconcileWins: ReconcileWinsUseCase,
+    private val finishGame: FinishGameUseCase,
 ) : ViewModel() {
     /** What only this screen knows; the rest comes from storage. */
     private data class Local(
@@ -63,11 +68,18 @@ class PlayViewModel internal constructor(
         val message: PlayMessage? = null,
         val saveFailed: Boolean = false,
         val bingo: List<Win> = emptyList(),
+        val finishPromptOpen: Boolean = false,
+        val isFinishing: Boolean = false,
+        val finishedSent: Boolean = false,
     )
 
     private val data = MutableStateFlow<PlayData?>(null)
     private val local = MutableStateFlow(Local())
     private val writes = Mutex()
+    private val effectChannel = Channel<PlayEffect>(Channel.BUFFERED)
+
+    /** See [PlayEffect]. */
+    val effects: Flow<PlayEffect> = effectChannel.receiveAsFlow()
 
     // Eagerly, not WhileSubscribed: `init` already collects the snapshot to reconcile wins, so the
     // state is kept up to date anyway, and the screen gets it at once.
@@ -80,8 +92,12 @@ class PlayViewModel internal constructor(
                 .catch { local.update { it.copy(loadFailed = true) } }
                 .collect { fresh ->
                     data.value = fresh
-                    openPickerOnFirstLoad(fresh)
-                    reconcile()
+                    if (fresh.snapshot.isFinished) {
+                        sendFinishedOnce()
+                    } else {
+                        openPickerOnFirstLoad(fresh)
+                        reconcile()
+                    }
                 }
         }
     }
@@ -100,17 +116,44 @@ class PlayViewModel internal constructor(
             PlayEvent.HideAllCalls -> local.update { it.copy(showAllCalls = false) }
             PlayEvent.DismissBingo -> local.update { it.copy(bingo = emptyList()) }
             PlayEvent.DismissMessage -> local.update { it.copy(message = null, saveFailed = false) }
+            PlayEvent.OpenFinish -> local.update { if (canFinish(data.value, it)) it.copy(finishPromptOpen = true) else it }
+            PlayEvent.CancelFinish -> local.update { if (it.isFinishing) it else it.copy(finishPromptOpen = false) }
+            PlayEvent.ConfirmFinish -> confirmFinish()
         }
+    }
+
+    /** Spec 004 AC-1, AC-2: a Game with Calls, with no Call, Undo, Pattern change or Bingo! in progress. */
+    private fun canFinish(d: PlayData?, l: Local): Boolean =
+        d != null && !d.snapshot.isFinished && d.snapshot.calls.isNotEmpty() && l.bingo.isEmpty() &&
+            l.pickerSelection == null && !l.isCalling && !l.isUndoing && !l.isSavingPatterns && !l.isFinishing
+
+    private fun confirmFinish() {
+        val l = local.value
+        if (!l.finishPromptOpen || l.isFinishing) return
+        local.update { it.copy(isFinishing = true) }
+        viewModelScope.launch {
+            val result = writes.withLock { finishGame(gameId) }
+            local.update { it.copy(isFinishing = false, finishPromptOpen = false, saveFailed = result is AppResult.Failure) }
+            // Success(false): already finished (e.g. elsewhere); the snapshot sends the effect then.
+            if (result is AppResult.Success && result.value) sendFinishedOnce()
+        }
+    }
+
+    private fun sendFinishedOnce() {
+        var send = false
+        local.update { if (it.finishedSent) it else it.copy(finishedSent = true).also { send = true } }
+        if (send) effectChannel.trySend(PlayEffect.Finished)
     }
 
     /** Digits are taken while a Call is saving, so a fast typist never loses the next number (AC-20). */
     private fun isEntryEnabled(d: PlayData?, l: Local): Boolean =
-        d != null && d.knownActive().isNotEmpty() && d.snapshot.calls.size < Calls.COUNT &&
+        d != null && !d.snapshot.isFinished && !l.finishPromptOpen && d.knownActive().isNotEmpty() && d.snapshot.calls.size < Calls.COUNT &&
             l.pickerSelection == null && l.bingo.isEmpty()
 
     /** Undo waits for a Call or an Undo in progress, and is blocked by the Bingo! dialog (AC-27). */
     private fun canUndo(d: PlayData?, l: Local): Boolean =
-        !d?.snapshot?.calls.isNullOrEmpty() && l.bingo.isEmpty() && !l.isCalling && !l.isUndoing
+        d != null && !d.snapshot.isFinished && d.snapshot.calls.isNotEmpty() && l.bingo.isEmpty() &&
+            !l.isCalling && !l.isUndoing && !l.finishPromptOpen
 
     /** Active Patterns the catalog knows. An unknown id (e.g. a deleted custom Pattern) is ignored. */
     private fun PlayData.knownActive() = patterns.filter { it.id in snapshot.activePatterns }
@@ -169,7 +212,7 @@ class PlayViewModel internal constructor(
 
     private fun openPicker() {
         val d = data.value ?: return
-        if (local.value.bingo.isNotEmpty()) return
+        if (local.value.bingo.isNotEmpty() || local.value.finishPromptOpen || d.snapshot.isFinished) return
         val known = d.patterns.map { it.id }.toSet()
         local.update { it.copy(pickerSelection = d.snapshot.activePatterns intersect known) }
     }
@@ -285,6 +328,9 @@ class PlayViewModel internal constructor(
                     },
                 )
             },
+            canFinish = canFinish(d, l),
+            finishPrompt = if (l.finishPromptOpen) FinishPromptUi(callCount = s.calls.size, winCount = s.wins.size) else null,
+            isFinishing = l.isFinishing,
         )
     }
 

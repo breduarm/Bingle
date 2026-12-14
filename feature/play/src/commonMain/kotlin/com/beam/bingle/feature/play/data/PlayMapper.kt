@@ -14,6 +14,7 @@ internal fun PlayRows.toSnapshot(): PlaySnapshot = PlaySnapshot(
     calls = calls.map { it.number },
     activePatterns = activePatternIds.map(::PatternId).toSet(),
     wins = wins.map { it.toWin() },
+    isFinished = isFinished,
 )
 
 internal fun WinEntity.toWin(): Win = Win(CardId(cardId), PatternId(patternId), callNumber)

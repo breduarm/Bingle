@@ -10,10 +10,12 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.play.GAME
 import com.beam.bingle.feature.play.domain.BuiltInPatternCatalog
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
+import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.FakePlayRepository
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
@@ -22,6 +24,7 @@ import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
 import com.beam.bingle.feature.play.testCard
+import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -30,6 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class PlayViewModelTest : MainDispatcherTest() {
     /** Standard: B 14 3 11 1 7 · I 16–20 · N 31 32 F 33 34 · G 46–50 · O 61–65. */
@@ -50,6 +54,7 @@ class PlayViewModelTest : MainDispatcherTest() {
     private val draft = testCard("d", *standardRows().also { it[0] = listOf(null, 16, 31, 46, 61) }, createdAt = 2)
 
     private val repository = FakePlayRepository(a, draft, b)
+    private val clock = FakeClock(Instant.fromEpochMilliseconds(5_000))
 
     /** Both diagonals of [a], ending with 7: card a completes X (and Single line) on 7. */
     private val xCalls = listOf(14, 17, 49, 65, 61, 47, 19, 7)
@@ -58,7 +63,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         val observe = ObservePlayUseCase(repository, BuiltInPatternCatalog())
         return PlayViewModel(
             GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
-            SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository),
+            SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
         )
     }
 
@@ -627,5 +632,203 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertTrue(vm.state.needsPatterns)
         assertFalse(vm.state.isEntryEnabled)
         assertTrue(vm.state.activePatterns.isEmpty())
+    }
+
+    // Spec 004: finishing a Game
+
+    @Test
+    fun `can finish is false with no calls`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        assertFalse(vm.state.canFinish)
+        vm.onEvent(PlayEvent.OpenFinish)
+        assertNull(vm.state.finishPrompt)
+    }
+
+    @Test
+    fun `can finish is true after a call`() = runTest {
+        playing(calls = listOf(52))
+
+        assertTrue(viewModel().state.canFinish)
+    }
+
+    @Test
+    fun `can finish is false while bingo is open`() = runTest {
+        playing(X, calls = xCalls.dropLast(1))
+        val vm = viewModel()
+
+        vm.call(7)
+
+        assertNotNull(vm.state.bingo)
+        assertFalse(vm.state.canFinish)
+    }
+
+    @Test
+    fun `open finish shows the call and win counts`() = runTest {
+        playing(X, SINGLE_LINE, calls = xCalls, wins = listOf(win(a, X, 7), win(a, SINGLE_LINE, 7)))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenFinish)
+
+        assertEquals(FinishPromptUi(callCount = 8, winCount = 2), vm.state.finishPrompt)
+    }
+
+    @Test
+    fun `cancel finish changes nothing and keeps the entry`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.Digit(7))
+
+        vm.onEvent(PlayEvent.OpenFinish)
+        vm.onEvent(PlayEvent.CancelFinish)
+
+        assertNull(vm.state.finishPrompt)
+        assertEquals("7", vm.state.entry)
+        assertTrue(vm.state.isEntryEnabled)
+        assertFalse(repository.state.value.isFinished)
+    }
+
+    @Test
+    fun `confirm finish emits finished once saved`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onEvent(PlayEvent.OpenFinish)
+            vm.onEvent(PlayEvent.ConfirmFinish)
+
+            assertEquals(PlayEffect.Finished, awaitItem())
+            expectNoEvents()
+        }
+        assertTrue(repository.state.value.isFinished)
+        assertEquals(listOf(Instant.fromEpochMilliseconds(5_000)), repository.finishedAt)
+    }
+
+    @Test
+    fun `double confirm finishes once and emits once`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+
+        vm.effects.test {
+            vm.onEvent(PlayEvent.OpenFinish)
+            vm.onEvent(PlayEvent.ConfirmFinish)
+            vm.onEvent(PlayEvent.ConfirmFinish)
+            assertTrue(vm.state.isFinishing)
+            gate.complete(Unit)
+
+            assertEquals(PlayEffect.Finished, awaitItem())
+            expectNoEvents()
+        }
+        assertEquals(1, repository.finishedAt.size)
+    }
+
+    @Test
+    fun `open finish is refused while a call is saving`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+
+        vm.call(7)
+        vm.onEvent(PlayEvent.OpenFinish)
+
+        assertFalse(vm.state.canFinish)
+        assertNull(vm.state.finishPrompt)
+        gate.complete(Unit)
+        assertEquals(listOf(52, 7), repository.state.value.calls)
+        assertTrue(vm.state.canFinish)
+    }
+
+    @Test
+    fun `digits and confirm are ignored while the finish prompt is open`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenFinish)
+        val writes = repository.writeCount
+
+        vm.call(7)
+        vm.onEvent(PlayEvent.Undo)
+
+        assertFalse(vm.state.isEntryEnabled)
+        assertFalse(vm.state.canUndo)
+        assertEquals("", vm.state.entry)
+        assertEquals(writes, repository.writeCount)
+        assertEquals(listOf(52), repository.state.value.calls)
+    }
+
+    @Test
+    fun `confirm after the game was finished elsewhere emits once`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+
+        vm.effects.test {
+            vm.onEvent(PlayEvent.OpenFinish)
+            vm.onEvent(PlayEvent.ConfirmFinish)
+            repository.state.value = repository.state.value.copy(isFinished = true)
+            gate.complete(Unit)
+
+            assertEquals(PlayEffect.Finished, awaitItem())
+            expectNoEvents()
+        }
+        assertTrue(repository.finishedAt.isEmpty())
+        assertFalse(vm.state.saveFailed)
+    }
+
+    @Test
+    fun `a failed finish keeps the game active and shows the error`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+        repository.failWrites = true
+
+        vm.effects.test {
+            vm.onEvent(PlayEvent.OpenFinish)
+            vm.onEvent(PlayEvent.ConfirmFinish)
+            expectNoEvents()
+        }
+
+        assertTrue(vm.state.saveFailed)
+        assertNull(vm.state.finishPrompt)
+        assertFalse(vm.state.isFinishing)
+        assertFalse(repository.state.value.isFinished)
+        assertTrue(vm.state.isEntryEnabled)
+    }
+
+    @Test
+    fun `a finished game blocks calls undo and patterns`() = runTest {
+        playing(calls = listOf(52))
+        repository.state.value = repository.state.value.copy(isFinished = true)
+        val vm = viewModel()
+        val writes = repository.writeCount
+
+        vm.call(7)
+        vm.onEvent(PlayEvent.Undo)
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.OpenFinish)
+
+        assertFalse(vm.state.isEntryEnabled)
+        assertFalse(vm.state.canUndo)
+        assertFalse(vm.state.canFinish)
+        assertNull(vm.state.picker)
+        assertNull(vm.state.finishPrompt)
+        assertEquals(writes, repository.writeCount)
+        assertEquals(listOf(52), repository.state.value.calls)
+    }
+
+    @Test
+    fun `a game finished elsewhere emits finished`() = runTest {
+        playing(calls = listOf(52))
+        val vm = viewModel()
+
+        vm.effects.test {
+            repository.state.value = repository.state.value.copy(isFinished = true)
+
+            assertEquals(PlayEffect.Finished, awaitItem())
+            expectNoEvents()
+        }
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlin.time.Instant
 
 /** One Game's play state in memory, with the same rules as the real storage: a repeated Call or win fails, storing nothing. */
 internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
@@ -35,7 +36,7 @@ internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
 
     override fun observeEntry(gameId: GameId): Flow<PlayEntry> = state.map {
         observeFailure?.let { throw it }
-        PlayEntry(completeCards = it.cards.count { card -> !card.isDraft }, callCount = it.calls.size)
+        PlayEntry(completeCards = it.cards.count { card -> !card.isDraft }, callCount = it.calls.size, isFinished = it.isFinished)
     }
 
     override suspend fun recordCall(gameId: GameId, number: Int, wins: List<Win>): AppResult<Unit> = write {
@@ -64,9 +65,22 @@ internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
         state.value = s.copy(wins = kept + changes.add)
     }
 
-    private suspend fun <T> write(block: () -> T): AppResult<T> {
+    /** When each finish happened, so a test can check a Game is finished once. */
+    val finishedAt = mutableListOf<Instant>()
+
+    override suspend fun finishGame(gameId: GameId, at: Instant): AppResult<Boolean> = write(allowFinished = true) {
+        val s = state.value
+        if (s.isFinished || s.calls.isEmpty()) return@write false
+        finishedAt += at
+        state.value = s.copy(isFinished = true)
+        true
+    }
+
+    private suspend fun <T> write(allowFinished: Boolean = false, block: () -> T): AppResult<T> {
         writeGate?.await()
         if (failWrites) return AppResult.Failure(AppError.Storage)
+        // Like the real DAO: a finished Game refuses every Play write.
+        if (!allowFinished && state.value.isFinished) return AppResult.Failure(AppError.Storage)
         writeCount++
         return AppResult.Success(block())
     }

@@ -14,7 +14,11 @@ import kotlinx.coroutines.flow.stateIn
 class PlayEntryViewModel internal constructor(gameId: GameId, observeEntry: ObservePlayEntryUseCase) : ViewModel() {
     val uiState: StateFlow<PlayEntryUiState> = observeEntry(gameId)
         .map<_, PlayEntryUiState> { entry ->
-            if (entry.completeCards == 0) PlayEntryUiState.Disabled else PlayEntryUiState.Enabled(entry.callCount)
+            when {
+                entry.isFinished -> PlayEntryUiState.Hidden
+                entry.completeCards == 0 -> PlayEntryUiState.Disabled
+                else -> PlayEntryUiState.Enabled(entry.callCount)
+            }
         }
         .catch { emit(PlayEntryUiState.Error) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayEntryUiState.Loading)

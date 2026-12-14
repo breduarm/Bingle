@@ -12,6 +12,7 @@ import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.build
 import com.beam.bingle.feature.cards.di.cardsModule
 import com.beam.bingle.feature.games.di.gamesModule
+import com.beam.bingle.feature.history.di.historyModule
 import com.beam.bingle.feature.play.di.playModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -35,4 +36,4 @@ val coreModule: Module = module {
 internal expect val platformModule: Module
 
 /** Every Koin module in the app. Feature modules are added here as they arrive. */
-val appModules: List<Module> = listOf(platformModule, coreModule, gamesModule, cardsModule, playModule)
+val appModules: List<Module> = listOf(platformModule, coreModule, gamesModule, cardsModule, playModule, historyModule)

@@ -75,7 +75,8 @@ struct GameDetailContent: View {
     @ViewBuilder
     private var content: some View {
         switch onEnum(of: state) {
-        case .loading:
+        case .loading, .finished:
+            // A finished Game never shows here (spec 004 AC-7); the view leaves at once.
             Color.clear
         case .notFound:
             ContentUnavailableView("detail_not_found", systemImage: "questionmark.folder")
@@ -106,8 +107,8 @@ private struct PlayEntryRow: View {
 
     var body: some View {
         switch onEnum(of: state) {
-        // Nothing while loading or when the play state can't be read; the cards section still works.
-        case .loading, .error:
+        // Nothing while loading, once finished, or when the play state can't be read; the cards section still works.
+        case .loading, .hidden, .error:
             EmptyView()
         case .disabled:
             VStack(alignment: .leading, spacing: 8) {

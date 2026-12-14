@@ -10,6 +10,9 @@ sealed interface GameDetailUiState {
 
     data object NotFound : GameDetailUiState
 
+    /** The Game is finished (spec 004 AC-7): Game detail never shows it, so the screen leaves at once. */
+    data object Finished : GameDetailUiState
+
     /** The Game could not be read from the device. */
     data object Error : GameDetailUiState
 }

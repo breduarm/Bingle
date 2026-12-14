@@ -1,0 +1,46 @@
+package com.beam.bingle.feature.history.data
+
+import com.beam.bingle.core.common.AppError
+import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.database.GameDao
+import com.beam.bingle.core.database.PlayDao
+import com.beam.bingle.core.database.toCard
+import com.beam.bingle.core.database.toGame
+import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.Win
+import com.beam.bingle.feature.history.domain.FinishedGame
+import com.beam.bingle.feature.history.domain.FinishedGameSummary
+import com.beam.bingle.feature.history.domain.HistoryRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+internal class DefaultHistoryRepository(private val gameDao: GameDao, private val playDao: PlayDao) : HistoryRepository {
+    override fun observeFinishedGames(): Flow<List<FinishedGameSummary>> =
+        gameDao.observeFinished().map { rows -> rows.map { FinishedGameSummary(it.game.toGame(), it.winCount) } }
+
+    override suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?> =
+        try {
+            val game = gameDao.getById(id.value)?.toGame()?.takeIf { it.finishedAt != null }
+            // A finished Game never changes, so the Game row and its play rows can be read apart.
+            AppResult.Success(
+                game?.let {
+                    val rows = playDao.loadPlay(id.value)
+                    FinishedGame(
+                        game = it,
+                        cards = rows.cards.map { card -> card.toCard() },
+                        calls = rows.calls.map { call -> call.number },
+                        activePatterns = rows.activePatternIds.map(::PatternId).toSet(),
+                        wins = rows.wins.map { w -> Win(CardId(w.cardId), PatternId(w.patternId), w.callNumber) },
+                    )
+                },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not logged: there is no logger yet, and the message may contain user data (tech-debt #7).
+            AppResult.Failure(AppError.Storage)
+        }
+}

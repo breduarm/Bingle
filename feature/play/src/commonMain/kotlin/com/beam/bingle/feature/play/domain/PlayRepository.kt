@@ -5,6 +5,7 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
 import kotlinx.coroutines.flow.Flow
+import kotlin.time.Instant
 
 /**
  * A Game's play state. The flows fail on a storage error or an unreadable row; collectors must `.catch`
@@ -26,4 +27,10 @@ internal interface PlayRepository {
     suspend fun setActivePatterns(gameId: GameId, ids: Set<PatternId>, newWins: List<Win>): AppResult<Unit>
 
     suspend fun applyWinChanges(gameId: GameId, changes: WinChanges): AppResult<Unit>
+
+    /**
+     * Finishes the Game at [at] (spec 004). Success(false) when there was nothing to finish: the Game is
+     * already finished or has no Calls, so a second confirm changes nothing (AC-5).
+     */
+    suspend fun finishGame(gameId: GameId, at: Instant): AppResult<Boolean>
 }

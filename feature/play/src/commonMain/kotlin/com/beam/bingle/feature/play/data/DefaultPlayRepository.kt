@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlin.time.Instant
 
 internal class DefaultPlayRepository(private val cardDao: CardDao, private val playDao: PlayDao) : PlayRepository {
     override fun observeSnapshot(gameId: GameId): Flow<PlaySnapshot> =
@@ -24,6 +25,7 @@ internal class DefaultPlayRepository(private val cardDao: CardDao, private val p
     override fun observeEntry(gameId: GameId): Flow<PlayEntry> = combine(
         cardDao.observeByGame(gameId.value).map { rows -> rows.count { !it.toCard().isDraft } },
         playDao.observeCallCount(gameId.value),
+        playDao.observeIsFinished(gameId.value),
         ::PlayEntry,
     )
 
@@ -38,6 +40,9 @@ internal class DefaultPlayRepository(private val cardDao: CardDao, private val p
     override suspend fun applyWinChanges(gameId: GameId, changes: WinChanges): AppResult<Unit> = storage {
         playDao.applyWinChanges(add = changes.add.map { it.toEntity(gameId) }, remove = changes.remove.map { it.toEntity(gameId) })
     }
+
+    override suspend fun finishGame(gameId: GameId, at: Instant): AppResult<Boolean> =
+        storage { playDao.finishGame(gameId.value, at.toEpochMilliseconds()) }
 
     private suspend fun <T> storage(block: suspend () -> T): AppResult<T> =
         try {

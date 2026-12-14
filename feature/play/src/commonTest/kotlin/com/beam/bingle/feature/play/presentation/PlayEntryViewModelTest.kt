@@ -47,6 +47,15 @@ class PlayEntryViewModelTest : MainDispatcherTest() {
         assertEquals(PlayEntryUiState.Enabled(callCount = 2), state())
     }
 
+    // Spec 004 AC-7
+    @Test
+    fun `a finished game hides the play entry`() = runTest {
+        repository.cards = listOf(testCard("a"))
+        repository.state.value = repository.state.value.copy(calls = listOf(7), isFinished = true)
+
+        assertEquals(PlayEntryUiState.Hidden, state())
+    }
+
     @Test
     fun `a read failure hides the entry point`() = runTest {
         repository.observeFailure = IllegalStateException("disk")

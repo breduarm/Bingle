@@ -93,7 +93,8 @@ fun GameDetailScreen(
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (state) {
-            GameDetailUiState.Loading -> Box(modifier)
+            // A finished Game never shows here (spec 004 AC-7); the route leaves at once.
+            GameDetailUiState.Loading, GameDetailUiState.Finished -> Box(modifier)
             GameDetailUiState.NotFound -> CenteredMessage(stringResource(Res.string.detail_not_found), modifier)
             GameDetailUiState.Error -> CenteredMessage(stringResource(Res.string.detail_error), modifier)
             is GameDetailUiState.Content -> LazyColumn(
@@ -130,8 +131,8 @@ fun GameDetailScreen(
 @Composable
 private fun PlayEntry(state: PlayEntryUiState, onPlay: () -> Unit) {
     when (state) {
-        // Nothing while loading or when the play state can't be read; the cards section still works.
-        PlayEntryUiState.Loading, PlayEntryUiState.Error -> Unit
+        // Nothing while loading, once finished, or when the play state can't be read; the cards section still works.
+        PlayEntryUiState.Loading, PlayEntryUiState.Hidden, PlayEntryUiState.Error -> Unit
         PlayEntryUiState.Disabled -> Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton)) {
                 Text(stringResource(Res.string.action_play))

@@ -10,6 +10,9 @@ sealed interface PlayEntryUiState {
     /** "Play" when [callCount] is 0; otherwise "Resume" with the number of Calls (AC-3). */
     data class Enabled(val callCount: Int) : PlayEntryUiState
 
+    /** The Game is finished (spec 004 AC-7): it can't be played any more, so the entry point is hidden. */
+    data object Hidden : PlayEntryUiState
+
     /** The play state could not be read: the entry point is hidden. */
     data object Error : PlayEntryUiState
 }

@@ -6,6 +6,7 @@ import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.feature.play.GAME
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.testCard
@@ -13,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class PlayUseCasesTest {
     private val a = testCard("a")
@@ -68,5 +70,31 @@ class PlayUseCasesTest {
         repository.failWrites = true
 
         assertEquals(AppResult.Failure(AppError.Storage), SetActivePatternsUseCase(repository)(game, data(), setOf(SINGLE_LINE.id)))
+    }
+
+    // Spec 004
+
+    @Test
+    fun `finishing stores the clock time and reports it finished`() = runTest {
+        repository.state.value = repository.state.value.copy(calls = listOf(7))
+        val clock = FakeClock(Instant.fromEpochMilliseconds(1_000))
+
+        assertEquals(AppResult.Success(true), FinishGameUseCase(repository, clock)(game))
+        assertEquals(listOf(Instant.fromEpochMilliseconds(1_000)), repository.finishedAt)
+        assertEquals(AppResult.Success(false), FinishGameUseCase(repository, clock)(game))
+    }
+
+    @Test
+    fun `reconcile writes nothing for a finished game`() = runTest {
+        // A win that no longer holds would be removed for an active Game.
+        repository.state.value = repository.state.value.copy(
+            calls = listOf(7),
+            activePatterns = setOf(SINGLE_LINE.id),
+            wins = listOf(Win(a.id, SINGLE_LINE.id, 7)),
+            isFinished = true,
+        )
+
+        assertEquals(AppResult.Success(emptyList()), ReconcileWinsUseCase(repository)(game, data()))
+        assertEquals(0, repository.writeCount)
     }
 }
