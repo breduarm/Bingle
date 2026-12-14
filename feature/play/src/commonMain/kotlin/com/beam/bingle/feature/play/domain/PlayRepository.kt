@@ -1,0 +1,29 @@
+package com.beam.bingle.feature.play.domain
+
+import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.Win
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * A Game's play state. The flows fail on a storage error or an unreadable row; collectors must `.catch`
+ * them. The suspend functions return `AppError.Storage` instead, and a failed write stores nothing.
+ */
+internal interface PlayRepository {
+    /** Each snapshot is read in one transaction, so a Call is never seen without its wins. */
+    fun observeSnapshot(gameId: GameId): Flow<PlaySnapshot>
+
+    fun observeEntry(gameId: GameId): Flow<PlayEntry>
+
+    /** Records [number] as the next Call, with the [wins] it produced. */
+    suspend fun recordCall(gameId: GameId, number: Int, wins: List<Win>): AppResult<Unit>
+
+    /** Deletes the last Call and its wins. Returns its number, or null when there was none. */
+    suspend fun undoLastCall(gameId: GameId): AppResult<Int?>
+
+    /** Replaces the active Patterns and stores the wins activating them produced. */
+    suspend fun setActivePatterns(gameId: GameId, ids: Set<PatternId>, newWins: List<Win>): AppResult<Unit>
+
+    suspend fun applyWinChanges(gameId: GameId, changes: WinChanges): AppResult<Unit>
+}

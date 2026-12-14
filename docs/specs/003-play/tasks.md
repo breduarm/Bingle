@@ -24,20 +24,20 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 
 ## 3b: Play logic and ViewModels (PR 2)
 ### Domain (`feature/play`, test-first)
-- [ ] Write failing `CallEntryTest` (AC-11, AC-12)
-- [ ] Implement `CallEntry`
-- [ ] Write failing `PlayRulesTest.onCall`: out of range, already called, all called, marked-card count, new wins, won Pattern not again, Drafts never win, 36 Cards (AC-13 to AC-17, AC-19, AC-20, AC-24, AC-26, AC-28)
-- [ ] Write failing `PlayRulesTest.reconcile`: activation wins with the latest Call, edited Card wins or loses, deactivation keeps wins, nothing without Calls (AC-8, AC-9, AC-29 to AC-32)
-- [ ] Implement `PlaySnapshot`, `CallOutcome`, `WinChanges`, `PlayRules`
-- [ ] `PatternCatalog` with the built-in implementation; `PlayRepository` and `DefaultPlayRepository`, with a fake-DAO test
-- [ ] Use cases: observe play and entry, enter a call, undo, set active Patterns, reconcile wins
+- [x] Write failing `CallEntryTest` (AC-11, AC-12)
+- [x] Implement `CallEntry`
+- [x] Write failing `PlayRulesTest.onCall`: out of range, already called, all called, marked-card count, new wins, won Pattern not again, Drafts never win, 36 Cards (AC-13 to AC-17, AC-19, AC-20, AC-24, AC-26, AC-28)
+- [x] Write failing `PlayRulesTest.reconcile`: activation wins with the latest Call, edited Card wins or loses, deactivation keeps wins, nothing without Calls (AC-8, AC-9, AC-29 to AC-32)
+- [x] Implement `PlaySnapshot`, `CallOutcome`, `WinChanges`, `PlayRules`
+- [x] `PatternCatalog` with the built-in implementation; `PlayRepository` and `DefaultPlayRepository`, with a fake-DAO test
+- [x] Use cases: observe play and entry, enter a call, undo, set active Patterns, reconcile wins
 
 ### Presentation
-- [ ] Move `MainDispatcherTest` to `core/testing`, delete the two copies, and mark tech debt #8 paid
-- [ ] `PlayEntryViewModel` + `PlayEntryUiState`, with tests (AC-1 to AC-3)
-- [ ] `PlayViewModel` + `PlayUiState` + `PlayEvent`, with tests for every transition in the plan's test strategy (AC-4 to AC-34, save failures)
-- [ ] `playModule`, `PlayModuleTest`, `appModules` and `AppModulesTest`; iosMain `PlayViewModelStore`
-- [ ] `/verify`, then open PR 3b
+- [x] Move `MainDispatcherTest` to `core/testing`, delete the two copies, and mark tech debt #8 paid
+- [x] `PlayEntryViewModel` + `PlayEntryUiState`, with tests (AC-1 to AC-3)
+- [x] `PlayViewModel` + `PlayUiState` + `PlayEvent`, with tests for every transition in the plan's test strategy (AC-4 to AC-34, save failures)
+- [x] `playModule`, `PlayModuleTest`, `appModules` and `AppModulesTest`; iosMain `PlayViewModelStore`
+- [x] `/verify`, then open PR 3b
 
 ## 3c: Screens (PR 3)
 ### Android UI

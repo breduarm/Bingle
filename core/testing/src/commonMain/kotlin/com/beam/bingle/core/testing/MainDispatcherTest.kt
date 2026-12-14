@@ -1,4 +1,4 @@
-package com.beam.bingle.feature.cards.presentation
+package com.beam.bingle.core.testing
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -8,16 +8,19 @@ import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 
-/** `viewModelScope` runs on Dispatchers.Main; tests swap in a test dispatcher that `runTest` shares. */
+/**
+ * Base class for ViewModel tests. `viewModelScope` runs on Dispatchers.Main, so each test swaps in a test
+ * dispatcher that `runTest` shares.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-abstract class MainDispatcherTest {
+public abstract class MainDispatcherTest {
     @BeforeTest
-    fun setMainDispatcher() {
+    public fun setMainDispatcher() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
     @AfterTest
-    fun resetMainDispatcher() {
+    public fun resetMainDispatcher() {
         Dispatchers.resetMain()
     }
 }

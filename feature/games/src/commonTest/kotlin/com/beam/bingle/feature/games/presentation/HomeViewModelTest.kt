@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.games.presentation
 
 import app.cash.turbine.test
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.games.domain.FakeGameRepository
 import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
 import kotlinx.coroutines.test.runTest

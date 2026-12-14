@@ -5,11 +5,11 @@ import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.games.data.FakeGameDao
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
-import com.beam.bingle.feature.games.presentation.MainDispatcherTest
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
