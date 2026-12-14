@@ -1,6 +1,6 @@
 # Spec 004: Game history
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Home, AC-1 to AC-5), [spec 002](../002-cards-manual/spec.md) (card list, "Card N", Drafts), [spec 003](../003-play/spec.md) (Play, Calls, Undo, wins, AC-21 to AC-34), [screen flow](../../references/ui/screen-flow.md) (Finish game, History, Finished game), [bingo rules](../../references/bingo-rules-us-75.md) (calls, win patterns), [glossary: Game, Card, Call, Pattern, Bingo, Draft](../../GLOSSARY.md), [tech debt #6](../../exec-plans/tech-debt-tracker.md) (no Game delete), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 10
 
