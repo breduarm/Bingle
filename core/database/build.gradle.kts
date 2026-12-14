@@ -13,6 +13,7 @@ kotlin {
             api(libs.room.runtime)
             implementation(libs.sqlite.bundled)
             implementation(project(":core:common"))
+            api(project(":core:model"))
         }
         commonTest.dependencies {
             implementation(libs.kotlinx.coroutines.test)

@@ -1,10 +1,11 @@
-package com.beam.bingle.feature.cards.data
+package com.beam.bingle.core.database
 
+import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
-import com.beam.bingle.feature.cards.standardLayout
-import com.beam.bingle.feature.cards.testCard
-import com.beam.bingle.feature.cards.with
+import com.beam.bingle.core.model.GameId
+import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -54,3 +55,21 @@ class CardMapperTest {
         assertEquals(card, card.toEntity().toCard())
     }
 }
+
+// Moved from feature/cards with the mapper (spec 003, plan decision 5).
+
+/** A valid standard card: 24 numbers, FREE center, columns deliberately not sorted. */
+private fun standardLayout(): CardLayout = CardLayout(
+    listOf(
+        14, 16, 31, 46, 61,
+        3, 17, 32, 47, 62,
+        11, 18, null, 48, 63,
+        1, 19, 33, 49, 64,
+        7, 20, 34, 50, 65,
+    ).map { if (it == null) Cell.Free else Cell.Number(it) },
+)
+
+private fun CardLayout.with(index: Int, cell: Cell): CardLayout = CardLayout(cells.toMutableList().also { it[index] = cell })
+
+private fun testCard(id: String, label: String? = null, createdAt: Long = 0) =
+    BingoCard(CardId(id), GameId("g1"), label, standardLayout(), Instant.fromEpochMilliseconds(createdAt))

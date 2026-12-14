@@ -11,17 +11,20 @@ import kotlin.coroutines.CoroutineContext
  * Version history (schemas in `core/database/schemas/`):
  * - 1: `games` (spec 001)
  * - 2: adds `cards` (spec 002). Auto-migration: `games` is untouched.
+ * - 3: adds `calls`, `active_patterns` and `wins` (spec 003). Auto-migration: `games` and `cards` are untouched.
  */
 @Database(
-    entities = [GameEntity::class, CardEntity::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [GameEntity::class, CardEntity::class, CallEntity::class, ActivePatternEntity::class, WinEntity::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ConstructedBy(BingleDatabaseConstructor::class)
 public abstract class BingleDatabase : RoomDatabase() {
     public abstract fun gameDao(): GameDao
 
     public abstract fun cardDao(): CardDao
+
+    public abstract fun playDao(): PlayDao
 
     public companion object {
         public const val FILE_NAME: String = "bingle.db"

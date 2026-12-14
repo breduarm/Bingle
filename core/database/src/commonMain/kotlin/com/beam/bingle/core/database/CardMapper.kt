@@ -1,6 +1,5 @@
-package com.beam.bingle.feature.cards.data
+package com.beam.bingle.core.database
 
-import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardLayout
@@ -11,7 +10,7 @@ import kotlin.time.Instant
 private const val FREE_TOKEN = "F"
 private const val SEPARATOR = ","
 
-/** 25 tokens, row-major: "" empty, "F" FREE, digits for a number (see `CardEntity.cells`). */
+/** 25 tokens, row-major: "" empty, "F" FREE, digits for a number (see [CardEntity.cells]). */
 internal fun encodeCells(layout: CardLayout): String = layout.cells.joinToString(SEPARATOR) { cell ->
     when (cell) {
         Cell.Empty -> ""
@@ -31,7 +30,8 @@ internal fun decodeCells(encoded: String): CardLayout = CardLayout(
     },
 )
 
-internal fun BingoCard.toEntity(): CardEntity = CardEntity(
+/** Used by every feature that stores or reads Cards, so the Cells encoding exists once. */
+public fun BingoCard.toEntity(): CardEntity = CardEntity(
     id = id.value,
     gameId = gameId.value,
     label = label,
@@ -39,7 +39,8 @@ internal fun BingoCard.toEntity(): CardEntity = CardEntity(
     createdAtEpochMs = createdAt.toEpochMilliseconds(),
 )
 
-internal fun CardEntity.toCard(): BingoCard = BingoCard(
+/** @throws IllegalArgumentException when the row's Cells were not written by [toEntity]. */
+public fun CardEntity.toCard(): BingoCard = BingoCard(
     id = CardId(id),
     gameId = GameId(gameId),
     label = label,

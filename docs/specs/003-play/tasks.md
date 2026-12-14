@@ -4,23 +4,23 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 
 ## 3a: Model, rules and storage (PR 1)
 ### Domain (`core/model`, test-first)
-- [ ] Write failing `CallsTest` for the letter of each range boundary (AC-17)
-- [ ] Implement `Calls`
-- [ ] Write failing `BuiltInPatternTest`: shapes of Single line (12), Four corners, X (9 cells), Blackout (25), stable ids (AC-5)
-- [ ] Implement `PatternId`, `PatternName`, `WinPattern`, `BuiltInPattern`, `Win`
-- [ ] Write failing `WinRulesTest`: marks per kind, completion per kind, a Draft never completes (AC-16, AC-18, AC-25)
-- [ ] Implement `WinRules`
+- [x] Write failing `CallsTest` for the letter of each range boundary (AC-17)
+- [x] Implement `Calls`
+- [x] Write failing `BuiltInPatternTest`: shapes of Single line (12), Four corners, X (9 cells), Blackout (25), stable ids (AC-5)
+- [x] Implement `PatternId`, `PatternName`, `WinPattern`, `BuiltInPattern`, `Win`
+- [x] Write failing `WinRulesTest`: marks per kind, completion per kind, a Draft never completes (AC-16, AC-18, AC-25)
+- [x] Implement `WinRules`
 
 ### Data (`core/database`)
-- [ ] Move the Card mapping and the Cells encoding from `feature/cards` to `core/database`, with its tests unchanged. `core/database` depends on `core/model`, and `DefaultCardRepository` uses the moved mapping (decision 5)
-- [ ] Add `CallEntity`, `ActivePatternEntity`, `WinEntity`, and `PlayDao` with its transactions
-- [ ] `BingleDatabase` version 3 with `AutoMigration(2 → 3)`; commit `schemas/…/3.json`
-- [ ] Write `PlayDaoTest`: call order, a repeated number is refused, undo deletes the last Call and its wins, a Card delete removes its wins, survives reopen (AC-22, AC-32, AC-34)
-- [ ] Write `MigrationTest.\`2 to 3 keeps games and cards and adds play tables\``
+- [x] Move the Card mapping and the Cells encoding from `feature/cards` to `core/database`, with its tests unchanged. `core/database` depends on `core/model`, and `DefaultCardRepository` uses the moved mapping (decision 5)
+- [x] Add `CallEntity`, `ActivePatternEntity`, `WinEntity`, and `PlayDao` with its transactions
+- [x] `BingleDatabase` version 3 with `AutoMigration(2 → 3)`; commit `schemas/…/3.json`
+- [x] Write `PlayDaoTest`: call order, a repeated number is refused, undo deletes the last Call and its wins, a Card delete removes its wins, survives reopen (AC-22, AC-32, AC-34)
+- [x] Write `MigrationTest.\`2 to 3 keeps games and cards and adds play tables\``
 
 ### Module
-- [ ] Create `feature/play` (`bingle.kmp.feature`, plus `core:database`); add it to `settings.gradle.kts`, and add the `sharedLogic` dependency, `export`, and `PlayDao` binding
-- [ ] `/verify`, then open PR 3a
+- [x] Create `feature/play` (`bingle.kmp.feature`, plus `core:database`); add it to `settings.gradle.kts`, and add the `sharedLogic` dependency, `export`, and `PlayDao` binding
+- [x] `/verify`, then open PR 3a
 
 ## 3b: Play logic and ViewModels (PR 2)
 ### Domain (`feature/play`, test-first)

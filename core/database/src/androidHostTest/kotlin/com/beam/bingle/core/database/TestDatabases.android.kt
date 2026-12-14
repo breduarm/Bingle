@@ -22,12 +22,12 @@ actual fun fileDatabaseBuilder(name: String, deleteFirst: Boolean): RoomDatabase
     return Room.databaseBuilder<BingleDatabase>(context, context.getDatabasePath(name).absolutePath)
 }
 
-actual fun writeVersion1Database(name: String) {
+actual fun writeDatabase(name: String, statements: List<String>) {
     val context = RuntimeEnvironment.getApplication()
     context.deleteDatabase(name)
     val db = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null)
     try {
-        VERSION_1_SQL.forEach { db.execSQL(it) }
+        statements.forEach { db.execSQL(it) }
     } finally {
         db.close()
     }

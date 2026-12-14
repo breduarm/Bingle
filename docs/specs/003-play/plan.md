@@ -180,7 +180,7 @@ data class WinEntity(val gameId: String, val cardId: String, val patternId: Stri
 ```
 - **Migration 2 → 3:** a Room `@AutoMigration` that only creates `calls`, `active_patterns` and `wins`. `games` and `cards` rows are untouched. `MigrationTest` gains `2 to 3 keeps games and cards and adds play tables`, written the same way as the 1 → 2 test (a real v2 file with frozen SQL, opened by Room).
 - **`patternId` has no foreign key:** built-in Patterns are code, not rows. The ids are stable strings. A stored id with no matching Pattern (e.g. a custom one deleted in 005) is ignored when read.
-- **The Card mapping moves to `core/database`** (`CardEntity.toCard()`, `BingoCard.toEntity()`, the Cells encoding), so `feature/play` reads Cards without depending on `feature/cards`. `core/database` gains `implementation(project(":core:model"))`, which the [rules](../../standards/architecture-rules.md) allow. The tests move with it, unchanged.
+- **The Card mapping moves to `core/database`** (`CardEntity.toCard()`, `BingoCard.toEntity()`, the Cells encoding), so `feature/play` reads Cards without depending on `feature/cards`. `core/database` gains `api(project(":core:model"))`, which the [rules](../../standards/architecture-rules.md) allow. It is `api` because the public mapping functions expose `BingoCard`. The tests move with it, unchanged.
 - **`DefaultPlayRepository`** combines `CardDao.observeByGame` with the three play flows into one `PlaySnapshot`, and maps storage exceptions to `AppError.Storage` without logging (tech debt #7, as in 002).
 
 ## UI
