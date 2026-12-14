@@ -25,6 +25,7 @@ struct CardGridView: View {
                     ForEach(0..<side, id: \.self) { column in
                         let index = row * side + column
                         CardCellView(cell: cells[index], index: index, send: send)
+                            .id(index) // the editor scrolls the focused Cell into view
                     }
                 }
             }
@@ -55,6 +56,10 @@ private struct CardCellView: View {
                         Text(verbatim: cell.text).font(.title3.monospacedDigit())
                     }
                 }
+                // A Cell can be as small as 48pt; with large text the content shrinks to fit instead of truncating.
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .padding(.horizontal, 2)
                 .frame(minWidth: 48, maxWidth: .infinity, minHeight: 48, maxHeight: .infinity)
                 if needsAttention {
                     Text("editor_cell_marker")

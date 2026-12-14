@@ -57,9 +57,12 @@ struct CardKeypadView: View {
         @ViewBuilder label: () -> Label
     ) -> some View {
         let button = Button(action: action) {
-            label().frame(maxWidth: .infinity, minHeight: 44)
+            // A compact key, like Android's 52dp: `.large` draws ~80pt capsules on iOS 26 and the keypad
+            // then covers the Card's last row. Still a full 48pt touch target.
+            label().frame(maxWidth: .infinity, minHeight: 36)
         }
-        .controlSize(.large)
+        .controlSize(.regular)
+        .frame(minHeight: 48)
         if prominent {
             button.buttonStyle(.borderedProminent)
         } else {
