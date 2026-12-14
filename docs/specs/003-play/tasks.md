@@ -53,6 +53,6 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `Localizable.xcstrings` and accessibility
 
 ## Wrap-up
-- [ ] `/verify` passes
-- [ ] Ran on the emulator and the simulator (including 36 Cards and a small screen), screenshots captured
-- [ ] Docs updated: spec status, ARCHITECTURE.md (`feature/play`, schema v3), CLAUDE.md map, screen flow (picker as a sheet), glossary (`Win` is stored per Card and Pattern)
+- [x] `/verify` passes
+- [ ] Ran on the emulator and the simulator (including 36 Cards and a small screen), screenshots captured. The Android emulator run was done by the agent (PR #17). The iOS walk-through and the 36-Card and small-screen runs are not confirmed yet.
+- [x] Docs updated: spec status, ARCHITECTURE.md (`feature/play`, schema v3), CLAUDE.md map, screen flow (picker as a sheet), glossary (`Win` is stored per Card and Pattern)
