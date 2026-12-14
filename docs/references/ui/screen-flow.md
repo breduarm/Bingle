@@ -13,8 +13,8 @@ Agreed 2026-12-12.
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
 | 003 | Play | Play | Enter a called number. Every card in the game is marked automatically. Shows the latest calls and has undo. |
-| 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. |
-| 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. |
+| 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. A sheet over Play, not a screen of its own: it opens by itself the first time, and from Play's "Patterns" action after that. |
+| 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. A modal (a dialog on Android, a full-screen cover on iOS) that only "Keep playing" closes. |
 | 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
 | 004 | History | History | Finished games, newest first. Stored on the device and needs no account. |
 | 004 | History | Finished game | Read-only view: the cards, the calls in order, and the wins (card, pattern, winning call). |
@@ -59,7 +59,7 @@ flowchart TD
     Processing -- retake --> Source
 
     Detail --> Play[Play<br/>enter number · auto-mark · undo]
-    Play --> Pattern[Pattern picker<br/>select one or more:<br/>built-in + custom]
+    Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom]
     Pattern --> Play
     Pattern -- new pattern --> PatternEditor
     Play -- win detected --> Win[Bingo! dialog]

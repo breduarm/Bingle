@@ -16,4 +16,13 @@ object BingleSizes {
     val keypadElevation = 3.dp
     val keyHorizontalPadding = 4.dp
     val tagVerticalPadding = 2.dp
+
+    /** A full-width primary action, such as Play, Start playing and Keep playing. */
+    val primaryButton = 52.dp
+
+    /** A pattern preview cell in the Pattern picker. */
+    val previewCell = 10.dp
+
+    /** The latest Call on the Play screen: large enough to read at arm's length in a dim hall. */
+    val latestCallMinHeight = 72.dp
 }

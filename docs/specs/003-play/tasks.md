@@ -41,16 +41,16 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 
 ## 3c: Screens (PR 3)
 ### Android UI
-- [ ] [P] `ui/play`: `PlayScreen` (Route + Screen), `CallKeypad`, `PlayCardGrid`, previews
-- [ ] [P] `PatternPickerSheet`, `BingoDialog`, all-Calls sheet
-- [ ] `Play(gameId)` route; Game detail Play/Resume entry point (AC-1 to AC-3)
-- [ ] Strings and accessibility: Cell descriptions, Bingo! announcement, 48dp keys
+- [x] [P] `ui/play`: `PlayScreen` (Route + Screen), `CallKeypad`, `PlayCardGrid`, previews
+- [x] [P] `PatternPickerSheet`, `BingoDialog`, all-Calls sheet
+- [x] `Play(gameId)` route; Game detail Play/Resume entry point (AC-1 to AC-3)
+- [x] Strings and accessibility: Cell descriptions, Bingo! announcement, 48dp keys
 
 ### iOS UI
-- [ ] [P] `Features/Play`: `PlayView`/`PlayModel`, `CallKeypadView`, `PlayCardGridView`
-- [ ] [P] `PatternPickerView`, `BingoView` (full-screen cover, dismiss disabled), all-Calls sheet
-- [ ] `AppNavigation` `.play(gameId)`; `GameDetailView` Play/Resume entry point and `onPlay`
-- [ ] `Localizable.xcstrings` and accessibility
+- [x] [P] `Features/Play`: `PlayView`/`PlayModel`, `CallKeypadView`, `PlayCardGridView`
+- [x] [P] `PatternPickerView`, `BingoView` (full-screen cover, dismiss disabled), all-Calls sheet
+- [x] `AppNavigation` `.play(gameId)`; `GameDetailView` Play/Resume entry point and `onPlay`
+- [x] `Localizable.xcstrings` and accessibility
 
 ## Wrap-up
 - [ ] `/verify` passes

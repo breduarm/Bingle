@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
+import bingle.sharedui.generated.resources.action_play
+import bingle.sharedui.generated.resources.action_resume
+import bingle.sharedui.generated.resources.detail_play_calls
+import bingle.sharedui.generated.resources.detail_play_disabled
 import bingle.sharedui.generated.resources.detail_cards_title
 import bingle.sharedui.generated.resources.detail_error
 import bingle.sharedui.generated.resources.detail_not_found
@@ -31,11 +38,15 @@ import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.cards.presentation.CardRow
 import com.beam.bingle.feature.games.presentation.GameDetailUiState
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
+import com.beam.bingle.feature.play.presentation.PlayEntryUiState
+import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
+import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.cards.cardListSection
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -45,25 +56,30 @@ fun GameDetailRoute(
     gameId: String,
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
+    onPlay: () -> Unit,
     viewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
     cardsViewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
+    playEntryViewModel: PlayEntryViewModel = koinViewModel(key = "playEntry:$gameId") { parametersOf(GameId(gameId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cards by cardsViewModel.uiState.collectAsStateWithLifecycle()
-    GameDetailScreen(state, cards, onAddCard = onAddCard, onOpenCard = onOpenCard)
+    val playEntry by playEntryViewModel.uiState.collectAsStateWithLifecycle()
+    GameDetailScreen(state, cards, playEntry, onAddCard = onAddCard, onOpenCard = onOpenCard, onPlay = onPlay)
 }
 
 /**
- * The Game header from `feature/games` and the cards section from `feature/cards`, composed here in
- * the app layer, so the features never depend on each other. No "Play" until spec 003.
+ * The Game header from `feature/games`, the Play entry point from `feature/play` and the cards section
+ * from `feature/cards`, composed here in the app layer, so the features never depend on each other.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameDetailScreen(
     state: GameDetailUiState,
     cards: CardListUiState,
+    playEntry: PlayEntryUiState,
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
+    onPlay: () -> Unit,
 ) {
     Scaffold(
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty.
@@ -95,6 +111,7 @@ fun GameDetailScreen(
                             modifier = Modifier.semantics { heading() },
                         )
                         Text(state.date.formatMedium(), style = MaterialTheme.typography.bodyLarge)
+                        PlayEntry(playEntry, onPlay)
                         Text(
                             stringResource(Res.string.detail_cards_title),
                             style = MaterialTheme.typography.titleMedium,
@@ -104,6 +121,37 @@ fun GameDetailScreen(
                     }
                 }
                 cardListSection(cards, onOpenCard)
+            }
+        }
+    }
+}
+
+/** Play, or Resume with the number of Calls; disabled with a reason until a Card is complete (spec 003 AC-1 to AC-3). */
+@Composable
+private fun PlayEntry(state: PlayEntryUiState, onPlay: () -> Unit) {
+    when (state) {
+        // Nothing while loading or when the play state can't be read; the cards section still works.
+        PlayEntryUiState.Loading, PlayEntryUiState.Error -> Unit
+        PlayEntryUiState.Disabled -> Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton)) {
+                Text(stringResource(Res.string.action_play))
+            }
+            Text(
+                stringResource(Res.string.detail_play_disabled),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        is PlayEntryUiState.Enabled -> Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+            Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton)) {
+                Text(stringResource(if (state.callCount == 0) Res.string.action_play else Res.string.action_resume))
+            }
+            if (state.callCount > 0) {
+                Text(
+                    pluralStringResource(Res.plurals.detail_play_calls, state.callCount, state.callCount),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -123,37 +171,39 @@ private fun GameDetailScreenPreview() = BingleTheme {
                 CardRow("c", label = null, number = 3, isDraft = true, isLuckyNumbers = false),
             ),
         ),
+        PlayEntryUiState.Enabled(callCount = 12),
         onAddCard = {},
         onOpenCard = {},
+        onPlay = {},
     )
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNoCardsPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Empty, onAddCard = {}, onOpenCard = {})
+    GameDetailScreen(previewGame, CardListUiState.Empty, PlayEntryUiState.Disabled, onAddCard = {}, onOpenCard = {}, onPlay = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenCardsErrorPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Error, onAddCard = {}, onOpenCard = {})
+    GameDetailScreen(previewGame, CardListUiState.Error, PlayEntryUiState.Error, onAddCard = {}, onOpenCard = {}, onPlay = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenLoadingPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, onAddCard = {}, onOpenCard = {})
+    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenErrorPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, onAddCard = {}, onOpenCard = {})
+    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNotFoundPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, onAddCard = {}, onOpenCard = {})
+    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
 }

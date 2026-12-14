@@ -12,6 +12,7 @@ import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
 import com.beam.bingle.ui.games.HomeRoute
+import com.beam.bingle.ui.play.PlayRoute
 import kotlinx.serialization.Serializable
 
 /** App-level routes. Features expose screens; only this layer navigates between them (ADR-0008). */
@@ -23,6 +24,9 @@ internal data object CreateGame
 
 @Serializable
 internal data class GameDetail(val gameId: String)
+
+@Serializable
+internal data class Play(val gameId: String)
 
 /** [cardId] is null for a new Card. */
 @Serializable
@@ -58,8 +62,11 @@ fun BingleNavHost() {
                 // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
+                onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
             )
         }
+        // Back pops Play with no prompt: nothing in it is ever unsaved (spec 003 AC-33).
+        composable<Play> { entry -> PlayRoute(gameId = entry.toRoute<Play>().gameId) }
         composable<CardEditor> { entry ->
             val route = entry.toRoute<CardEditor>()
             CardEditorRoute(
