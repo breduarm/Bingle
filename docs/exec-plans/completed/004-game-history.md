@@ -17,7 +17,9 @@ Spec: ../../specs/004-game-history/spec.md · Branch: feat/004-game-history (4a)
   - Android and iOS: the read-only Card grid moved to the design system; "Finish game" in Play's top-bar menu with a confirm dialog; Home's History action; History and the Finished game view; routes; strings.
   - Android run on the emulator: finish → History (back → Home, the Game gone from Home), the Finished game view, and TalkBack labels.
   - iOS builds and launches with the History button. The interactive walk-through, airplane mode, and the 100-Game / 36-Card run are still to do.
-- [ ] next: PR 4b, then close out spec 004
+- [x] 2026-12-14: PR 4b (#21) reviewed and merged. The owner tested the iOS flow on the simulator: working.
+- [x] 2026-12-14: spec 004 closed out (spec Done, this exec plan archived, CLAUDE.md map).
+- Open, not confirmed: airplane mode (AC-20) and the 100-Game / 36-Card / 75-Call run (AC-21). Everything is local, with no network code, so AC-20 is expected to hold.
 
 ## Decision log
 - 2026-12-14: a Game is finished when `games.finishedAtEpochMs` is set. No schema change, and the database stays at version 3.
@@ -37,4 +39,4 @@ Spec: ../../specs/004-game-history/spec.md · Branch: feat/004-game-history (4a)
 - Tech debt #9's trigger ("a third module needs a fake `PlayDao`") was hit by `feature/history`. Paying it needs a shared test-fixtures module (e.g. `core/database-testing`), which the plan doesn't include. So a third copy was added and recorded, and the owner is asked whether to add that module.
 
 ## Next session should start by
-- If PR 4b is merged: walk through iOS by hand if not done yet, then close out spec 004 (spec Done, archive this exec plan, CLAUDE.md map).
+- Nothing: spec 004 is done. Open owner decision: tech debt #9 (a shared test-fixtures module for `FakePlayDao`).

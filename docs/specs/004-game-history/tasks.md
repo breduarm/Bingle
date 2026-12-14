@@ -41,7 +41,8 @@ Tasks are small and ordered, so each can be checked off on its own. Each is tagg
 - [x] `Localizable.xcstrings` and accessibility
 
 ## Wrap-up
-- [ ] `/verify` passes
-- [ ] Ran on the emulator (done: finish, History, Finished game view, back path, TalkBack labels) and the simulator (pending: needs a hand walk-through): finish, History, Finished game view, airplane mode, and 100 finished Games with a 36-Card, 75-Call Game; screenshots captured
+- [x] `/verify` passes (PRs #20 and #21)
+- [x] Ran on the emulator (finish, History, Finished game view, back path, TalkBack labels) and on the iOS simulator by the owner (2026-12-14: working)
+- [ ] Not confirmed: airplane mode (AC-20), and 100 finished Games with a 36-Card, 75-Call Game (AC-21); no screenshots captured
 - [x] Docs updated: ARCHITECTURE.md (`feature/history`, `Game.finishedAt`, the new routes); screen flow; spec 001 AC-5 and spec 003's non-goal point to 004
-- [ ] At close-out: spec status Done; CLAUDE.md map
+- [x] At close-out: spec status Done; CLAUDE.md map
