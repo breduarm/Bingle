@@ -118,6 +118,7 @@ A player has created tonight's Game (spec 001), but it holds no Cards, so there 
   - The title shows whether this is a new Card or an edit.
   - It has an optional label field, the 5×5 grid with B I N G O headers, a per-Cell "Make FREE" / "Make number" action, the live "Lucky numbers" tag, Save, Cancel/back, and Delete (existing Cards and Drafts only).
   - States: blank (center FREE), pre-filled, flagged Cells with an inline reason (out of range with the allowed range, duplicate, or "needs at least one number"), the leave prompts (AC-32, AC-34), the duplicate-Card warning (AC-29), the delete confirmation (AC-42), and a save/delete error.
+  - The whole Card shows above the keypad, with nothing under it: the grid shrinks to the height left, but never below 48dp per Cell. Only where even that can't fit (a very small phone, or very large text) does the content scroll, and then the focused Cell is kept in view. *(Added 2026-12-14 from client feedback: the iOS keypad covered the last rows.)*
 - **Speed at the table** ([Principle 1](../../PRINCIPLES.md)): a standard card needs no FREE action and no tap between Cells for most numbers (AC-16, AC-18). The label is optional and does not take the first focus.
 - **Flags must not rely on color alone**, because halls are dim and some players are colour-blind. Use an icon or text too. FREE must be visibly different from empty without relying on color.
 - **Accessibility** ([compose standards](../../standards/compose.md)):

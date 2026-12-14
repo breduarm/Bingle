@@ -3,10 +3,12 @@ package com.beam.bingle.ui.cards
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +35,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_cancel
@@ -80,6 +84,7 @@ import com.beam.bingle.feature.cards.presentation.EditorError
 import com.beam.bingle.feature.cards.presentation.KeypadMode
 import com.beam.bingle.ui.designsystem.BingleAlert
 import com.beam.bingle.ui.designsystem.BingleAlertAction
+import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
@@ -153,33 +158,52 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
         when {
             state.isLoading -> Box(modifier)
             state.error == EditorError.LoadFailed -> CenteredMessage(stringResource(Res.string.editor_error_load), modifier)
-            else -> Column(
-                // Scrolls on a small screen; the keypad stays pinned below (plan risks).
-                modifier.verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
-            ) {
-                LabelField(
-                    state,
-                    onEvent,
-                    // "Done" leaves the label, so the keypad comes back.
-                    onDone = { focusManager.clearFocus() },
-                    modifier = Modifier.fillMaxWidth().onFocusChanged { isLabelFocused = it.isFocused },
-                )
-                if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
-                CardGrid(
-                    state.cells,
-                    onEvent = { event ->
-                        focusManager.clearFocus() // leave the label, show the keypad
-                        onEvent(event)
-                    },
-                )
-                FlagReasons(state.cells)
-                EditorMessage(state.error)
+            // The keypad is the bottom bar, so this height is what is left above it.
+            else -> BoxWithConstraints(modifier) {
+                val gridWidth = cardGridWidth(maxWidth, maxHeight, state.isLuckyNumbers)
+                Column(
+                    // Scrolls on a small screen; the keypad stays pinned below (plan risks).
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
+                ) {
+                    LabelField(
+                        state,
+                        onEvent,
+                        // "Done" leaves the label, so the keypad comes back.
+                        onDone = { focusManager.clearFocus() },
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { isLabelFocused = it.isFocused },
+                    )
+                    if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
+                    CardGrid(
+                        state.cells,
+                        onEvent = { event ->
+                            focusManager.clearFocus() // leave the label, show the keypad
+                            onEvent(event)
+                        },
+                        modifier = Modifier.width(gridWidth).align(Alignment.CenterHorizontally),
+                    )
+                    FlagReasons(state.cells)
+                    EditorMessage(state.error)
+                }
             }
         }
     }
 
     EditorDialogs(state.dialog, onEvent)
+}
+
+/**
+ * The whole Card fits above the keypad, so the user never scrolls to reach the last row. The grid shrinks to the
+ * height left over, but a Cell never goes under the 48dp touch target: on a very small screen the content scrolls,
+ * and the focused Cell is kept in view.
+ */
+private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, isLuckyNumbers: Boolean): Dp {
+    val columns = CardLayout.SIZE_PER_SIDE
+    val gaps = BingleSizes.cellGap * (columns - 1)
+    // Padding, the label with its counter, the column headers and the gaps around them (measured on a 360dp phone).
+    val reserved = 160.dp + if (isLuckyNumbers) 40.dp else 0.dp
+    val cell = maxOf(BingleSizes.minTouchTarget, (maxHeight - reserved - gaps) / columns)
+    return minOf(maxWidth - BingleSpacing.medium * 2, cell * columns + gaps)
 }
 
 @Composable

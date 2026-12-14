@@ -65,27 +65,55 @@ struct CardEditorContent: View {
         } else if isLoadFailed {
             ContentUnavailableView("editor_error_load", systemImage: "exclamationmark.triangle")
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    labelField
-                    if state.isLuckyNumbers {
-                        BingleTag(text: "card_tag_lucky")
+            // The keypad is a safe-area inset, so this height is what is left above it.
+            GeometryReader { proxy in
+                ScrollViewReader { scroller in
+                    ScrollView {
+                        editorBody(gridWidth: gridWidth(fitting: proxy.size))
                     }
-                    CardGridView(cells: state.cells, send: { event in
-                        labelFocused = false // leave the label, show the keypad
-                        send(event)
-                    })
-                    flagReasons
-                    message
-                    if state.canDelete {
-                        Button("action_delete", role: .destructive) { send(CardEditorEventDelete.shared) }
-                            .disabled(state.isSaving)
+                    // On a small screen part of the grid may scroll away: keep the Cell being typed in on screen.
+                    .onChange(of: state.focusedIndex?.intValue) { _, focused in
+                        guard let focused else { return }
+                        withAnimation { scroller.scrollTo(focused) }
                     }
                 }
-                .padding()
             }
             .disabled(state.isSaving)
         }
+    }
+
+    /// The whole Card fits above the keypad, so the user never scrolls to reach the last row. The grid shrinks
+    /// to the height left over, but a Cell never goes under 48pt: on a very small screen the content scrolls.
+    private func gridWidth(fitting size: CGSize) -> CGFloat {
+        let columns: CGFloat = 5
+        let spacing: CGFloat = 4
+        // Padding, the label with its counter, the column headers and the gaps around them (measured on iOS 26).
+        let reserved: CGFloat = 160 + (state.isLuckyNumbers ? 36 : 0)
+        let cellByHeight = (size.height - reserved - spacing * (columns - 1)) / columns
+        let cell = max(48, cellByHeight)
+        return min(size.width - 32, cell * columns + spacing * (columns - 1))
+    }
+
+    private func editorBody(gridWidth: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            labelField
+            if state.isLuckyNumbers {
+                BingleTag(text: "card_tag_lucky")
+            }
+            CardGridView(cells: state.cells, send: { event in
+                labelFocused = false // leave the label, show the keypad
+                send(event)
+            })
+            .frame(width: gridWidth)
+            .frame(maxWidth: .infinity)
+            flagReasons
+            message
+            if state.canDelete {
+                Button("action_delete", role: .destructive) { send(CardEditorEventDelete.shared) }
+                    .disabled(state.isSaving)
+            }
+        }
+        .padding()
     }
 
     @ViewBuilder

@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -91,8 +95,12 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
     val description = cellDescription(cell)
     val makeFree = stringResource(Res.string.editor_make_free)
     val makeNumber = stringResource(Res.string.editor_make_number)
+    // On a small screen part of the grid may scroll away: keep the Cell being typed in on screen.
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(cell.isFocused) { if (cell.isFocused) bringIntoView.bringIntoView() }
     Box(
         modifier
+            .bringIntoViewRequester(bringIntoView)
             .heightIn(min = BingleSizes.minTouchTarget)
             .aspectRatio(1f)
             .background(if (cell.isFree) colors.surfaceVariant else colors.surface, MaterialTheme.shapes.small)
