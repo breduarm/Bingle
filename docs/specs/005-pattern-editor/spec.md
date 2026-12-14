@@ -1,6 +1,6 @@
 # Spec 005: Pattern editor
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Home, AC-5: the Settings entry point), [spec 002](../002-cards-manual/spec.md) (editor leave prompts AC-32 to AC-36, delete AC-42, duplicate warning AC-29), [spec 003](../003-play/spec.md) (Pattern picker AC-4 to AC-9, wins AC-24 to AC-32), [spec 004](../004-game-history/spec.md) (finished Games keep their Patterns as they were), [screen flow](../../references/ui/screen-flow.md) (Settings, Patterns, Pattern editor, "new pattern" from the Pattern picker), [bingo rules: custom patterns](../../references/bingo-rules-us-75.md#custom-patterns), [glossary: Pattern, Pattern editor, Bingo, Standard card, Lucky-numbers card](../../GLOSSARY.md), [tech debt #10](../../exec-plans/tech-debt-tracker.md) (shared Pattern name display), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 10
 

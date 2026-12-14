@@ -59,5 +59,5 @@ Tasks are small and ordered, so each can be checked off on its own. Each is tagg
 
 ## Wrap-up
 - [x] `/verify` passes
-- [ ] *(Partly done 2026-12-14 by the agent: library, editor, taken name, same shape, leave prompt, picker round trip on both platforms, delete while a Game uses it on Android. Left for the owner: edit while a Game with Calls uses it, a finished Game after an edit, airplane mode, 50 custom Patterns.)* Ran on the emulator and the simulator: library, editor, picker round trip, edit and delete while a Game uses the Pattern, a finished Game after an edit; airplane mode (AC-32); 50 custom Patterns (AC-33); screenshots captured
+- [x] Ran on the emulator and the simulator: library, editor, taken name, same shape, leave prompt, picker round trip, delete while active (agent); edit while a Game with Calls uses it, a finished Game after an edit, airplane mode (AC-32) and 50 custom Patterns (AC-33) checked by the owner (2026-12-14)
 - [x] Docs updated: ARCHITECTURE.md (`feature/patterns`, schema v4, soft delete and the copy at finish), screen flow, spec 001 AC-5 and spec 003's non-goal point to 005, tech debt #10 paid, CLAUDE.md map

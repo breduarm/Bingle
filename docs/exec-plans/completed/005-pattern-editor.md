@@ -9,6 +9,8 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - [x] 2026-12-14: 5b code and tests done (`feature/patterns`, wired into `sharedLogic`, `PatternsViewModelStore`)
 - [x] 2026-12-14: 5b reviewed (code-reviewer), fixes applied, `/verify` passed (1094 tests, iOS app build); PR opened
 - [x] 2026-12-14: 5c screens on both platforms and tech debt #10; run on the Android emulator and the iOS simulator (library, editor, taken name, same shape, leave prompt, picker round trip, delete while active)
+- [x] 2026-12-14: PR 5c (#26) reviewed and merged. The owner checked the remaining items: edit while a Game with Calls uses the Pattern, a finished Game after an edit, airplane mode, 50 custom Patterns.
+- [x] 2026-12-14: spec 005 closed out (spec Done, this exec plan archived).
 
 ## Decision log
 - 2026-12-14: custom Patterns are soft-deleted rows; a finished Game copies the custom Patterns it refers to at finish (plan: Approach). Chosen over Pattern versioning, which would have to re-point active Games and their wins on every edit.
@@ -33,4 +35,4 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - None yet.
 
 ## Next session should start by
-- Checking PR 5c is merged, then the owner's remaining manual checks (airplane mode, 50 custom Patterns, editing a Pattern a Game with Calls uses), then marking spec 005 Done and archiving this exec plan.
+- Nothing: spec 005 is done.
