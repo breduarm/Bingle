@@ -17,7 +17,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 - Adding, editing, or deleting Cards, and the card list in Game detail: spec 002. The "Add card" entry point in Game detail is not shown until 002 ships.
 - Playing a Game (Calls, marking, Patterns, Bingo): spec 003. The "Play" entry point in Game detail is not shown until 003 ships. The pattern picker and custom patterns: specs 003 and 005.
 - Finishing a Game, History, and the finished-game view: spec 004. In 001 every Game is active. The History entry point on Home is hidden until 004 ships.
-- The Settings screen: spec 005. The Settings entry point on Home is hidden until 005 ships. Sign-in and sync: spec 007.
+- The Settings screen: spec 005, whose AC-1 adds the Settings entry point on Home. Sign-in and sync: spec 007.
 - Import of Sheets: spec 006.
 - Editing or deleting a Game. Deferred to a later spec; tracked in the [tech debt tracker](../../exec-plans/tech-debt-tracker.md).
 - A separate "place" field. In the MVP the place, if any, is part of the nickname (e.g. "Friday at St. Mary's").
@@ -34,7 +34,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 - **AC-2:** Given one or more active Games exist, when Home is shown, then each Game is listed as one row showing its nickname and its date.
 - **AC-3:** Given several active Games, when Home is shown, then they are ordered by Game date, newest date first; Games with the same date are ordered by creation, the most recently created first.
 - **AC-4:** Given Home is shown, then it has a "Create game" action that opens Create game, whether or not Games exist.
-- **AC-5:** Given only spec 001 is shipped (specs 004 and 005 are not), when Home is shown, then it shows no History entry point and no Settings entry point. Each appears when its spec ships. *(History shipped with spec 004, whose AC-8 replaces the History part of this criterion.)*
+- **AC-5:** Given only spec 001 is shipped (specs 004 and 005 are not), when Home is shown, then it shows no History entry point and no Settings entry point. Each appears when its spec ships. *(History shipped with spec 004, whose AC-8 replaces the History part of this criterion. Settings shipped with spec 005, whose AC-1 replaces the Settings part.)*
 - **AC-6:** Given the app is closed and relaunched, when Home is shown, then every Game created before is still listed with the same nickname and date.
 - **AC-7:** Given the device has no network connection and the user is not signed in, when the user creates, lists, or opens Games, then every action in this spec works as it does online.
 
@@ -65,7 +65,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 - **Process death during Create game:** whether unsaved input is restored is not required by this spec.
 
 ## UX notes
-- **Home:** states are empty (AC-1) and list (AC-2, AC-3). Loading from the device should be near-instant; if a loading state is shown it must not flash for a fast load. Entry points in 001: Create game and a tap on a Game row. History and Settings are hidden until 004 and 005 (AC-5).
+- **Home:** states are empty (AC-1) and list (AC-2, AC-3). Loading from the device should be near-instant; if a loading state is shown it must not flash for a fast load. Entry points in 001: Create game and a tap on a Game row. History and Settings came with 004 and 005 (AC-5).
 - **Create game:** date field with the platform-native date picker, a nickname text field, Confirm, and Cancel/back. The nickname field gets focus on open, so the fastest path is: open, type, confirm ([Principle 1](../../PRINCIPLES.md)). Error states for an empty nickname (AC-11), a nickname over 40 characters (AC-19), and a save failure.
 - **Game detail:** header with nickname and date, and an empty Cards state. No "Add card" or "Play" until 002 and 003 (AC-18).
 - Dates are shown in the device locale (for example, "Dec 12, 2026" in en-US). UI string keys use the glossary term "game", never "match" or "session".

@@ -47,6 +47,7 @@ import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource

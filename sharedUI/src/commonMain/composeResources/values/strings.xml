@@ -178,4 +178,52 @@
     <string name="finished_card_won">Won: %1$s</string>
     <string name="finished_not_played">Not played</string>
     <string name="finished_draft_description">%1$s, incomplete, not played</string>
+    <!-- Spec 005: Settings, the Pattern library and the Pattern editor -->
+    <string name="home_settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_patterns">Patterns</string>
+    <string name="settings_patterns_body">Built-in patterns and your own</string>
+    <string name="patterns_title">Patterns</string>
+    <string name="patterns_section_builtin">Built-in</string>
+    <string name="patterns_section_custom">My patterns</string>
+    <string name="patterns_tag_builtin">Built-in</string>
+    <string name="patterns_empty_title">No patterns of your own yet</string>
+    <string name="patterns_empty_body">Draw the shape the caller announces, give it a name, and play it in any game.</string>
+    <string name="patterns_new">New pattern</string>
+    <string name="patterns_error">Couldn't load your patterns.</string>
+    <plurals name="pattern_cell_count">
+        <item quantity="one">%1$d cell</item>
+        <item quantity="other">%1$d cells</item>
+    </plurals>
+    <string name="pattern_editor_title_new">New pattern</string>
+    <string name="pattern_editor_title_edit">Edit pattern</string>
+    <string name="pattern_editor_name_label">Name</string>
+    <string name="pattern_editor_name_placeholder">e.g. Letter T</string>
+    <string name="pattern_editor_clear">Clear</string>
+    <string name="pattern_editor_free">FREE</string>
+    <string name="pattern_cell_description">%1$s, row %2$d</string>
+    <string name="pattern_cell_free_description">Free space</string>
+    <string name="pattern_grid_description">Pattern grid</string>
+    <string name="pattern_editor_more">More options</string>
+    <string name="pattern_error_name_empty">Give the pattern a name.</string>
+    <string name="pattern_error_name_too_long">Use at most %1$d characters.</string>
+    <string name="pattern_error_name_taken">Another pattern already has this name.</string>
+    <string name="pattern_error_needs_cell">Tap at least one cell besides FREE.</string>
+    <string name="pattern_error_load">Couldn't open this pattern.</string>
+    <string name="pattern_error_not_found">This pattern no longer exists.</string>
+    <string name="pattern_error_save">Couldn't save the pattern. Try again.</string>
+    <string name="pattern_error_delete">Couldn't delete the pattern. Try again.</string>
+    <string name="pattern_same_shape_title">Same shape as %1$s</string>
+    <string name="pattern_same_shape_body">Another pattern already has exactly these cells. Save this one anyway?</string>
+    <string name="pattern_leave_valid_title">Save this pattern?</string>
+    <string name="pattern_leave_valid_body">You have unsaved changes.</string>
+    <string name="pattern_leave_invalid_title">Discard this pattern?</string>
+    <string name="pattern_leave_invalid_body">It can't be saved yet: it needs a name no other pattern has, and a cell besides FREE.</string>
+    <string name="pattern_delete_title">Delete this pattern?</string>
+    <string name="pattern_delete_body">This can't be undone. Wins it already has are kept.</string>
+    <plurals name="pattern_delete_body_in_use">
+        <item quantity="one">It's being played in %1$d game and will be removed from it. This can't be undone. Wins it already has are kept.</item>
+        <item quantity="other">It's being played in %1$d games and will be removed from them. This can't be undone. Wins it already has are kept.</item>
+    </plurals>
+    <string name="picker_new_pattern">New pattern</string>
 </resources>

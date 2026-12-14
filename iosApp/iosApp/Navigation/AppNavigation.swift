@@ -7,6 +7,10 @@ struct AppNavigation: View {
         case play(gameId: String)
         case history
         case finishedGame(gameId: String)
+        case settings
+        case patterns
+        /// `patternId` is nil for a new Pattern.
+        case patternEditor(patternId: String?)
     }
 
     @State private var path: [Route] = []
@@ -23,9 +27,14 @@ struct AppNavigation: View {
                     guard path.last != .gameDetail(gameId: gameId) else { return }
                     path.append(.gameDetail(gameId: gameId))
                 },
+                // Only from Home itself: a quick History-then-Settings tap pushes one screen.
                 onOpenHistory: {
-                    guard path.last != .history else { return }
+                    guard path.isEmpty else { return }
                     path.append(.history)
+                },
+                onOpenSettings: {
+                    guard path.isEmpty else { return }
+                    path.append(.settings)
                 }
             )
             .navigationDestination(for: Route.self) { route in
@@ -58,6 +67,23 @@ struct AppNavigation: View {
                     })
                 case .finishedGame(let gameId):
                     FinishedGameView(gameId: gameId)
+                case .settings:
+                    SettingsView(onOpenPatterns: {
+                        guard path.last != .patterns else { return }
+                        path.append(.patterns)
+                    })
+                case .patterns:
+                    PatternLibraryView(
+                        onNewPattern: { openPatternEditor(nil) },
+                        onOpenPattern: { patternId in openPatternEditor(patternId) }
+                    )
+                case .patternEditor(let patternId):
+                    // Saved, deleted or left: back to the library. Pops only the editor, once.
+                    let close = {
+                        guard path.last == .patternEditor(patternId: patternId) else { return }
+                        path.removeLast()
+                    }
+                    PatternEditorView(patternId: patternId, onSaved: { _ in close() }, onClose: close)
                 }
             }
         }
@@ -73,6 +99,12 @@ struct AppNavigation: View {
                 )
             }
         }
+    }
+
+    private func openPatternEditor(_ patternId: String?) {
+        // Only from the library, once: two quick taps on different rows can't push two editors.
+        guard path.last == .patterns else { return }
+        path.append(.patternEditor(patternId: patternId))
     }
 
     private func openCreatedGame() {

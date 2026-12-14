@@ -1,10 +1,12 @@
 import SwiftUI
 import Shared
 
-/// Choose one or more active Patterns (spec 003 AC-4 to AC-9). "New pattern" arrives with spec 005.
+/// Choose one or more active Patterns (spec 003 AC-4 to AC-9), or draw a new one (spec 005 AC-28).
 struct PatternPickerView: View {
     let picker: PatternPickerUi
     let send: (PlayEvent) -> Void
+    /// The editor covers the sheet, so the picker and its selection stay underneath (AC-28).
+    @State private var isCreatingPattern = false
 
     var body: some View {
         NavigationStack {
@@ -15,6 +17,11 @@ struct PatternPickerView: View {
                     }
                 } footer: {
                     Text("picker_body")
+                }
+                Section {
+                    Button("picker_new_pattern") { isCreatingPattern = true }
+                        .frame(minHeight: 48)
+                        .disabled(!picker.canCreate)
                 }
             }
             .navigationTitle(Text("picker_title"))
@@ -37,6 +44,19 @@ struct PatternPickerView: View {
                 .background(.bar)
             }
         }
+        .fullScreenCover(isPresented: $isCreatingPattern) {
+            NavigationStack {
+                PatternEditorView(
+                    patternId: nil,
+                    // Back to the picker with the new Pattern selected (AC-28).
+                    onSaved: { patternId in
+                        isCreatingPattern = false
+                        send(PlayEventPatternCreated(patternId: patternId))
+                    },
+                    onClose: { isCreatingPattern = false }
+                )
+            }
+        }
     }
 }
 
@@ -53,10 +73,10 @@ private struct PatternOptionRow: View {
                     .accessibilityHidden(true)
                 PatternPreview(cells: Set(option.preview.map { $0.int32Value }))
                     .accessibilityHidden(true)
-                Text(verbatim: PlayText.patternName(option.name)).font(.headline)
+                Text(verbatim: BingleText.patternName(option.name)).font(.headline)
                 Spacer()
                 if option.isWon {
-                    PlayTag(text: String(localized: "play_pattern_won"), emphasized: true)
+                    BingleTextTag(text: String(localized: "play_pattern_won"), emphasized: true)
                 }
             }
             .frame(minHeight: 48)
@@ -65,39 +85,5 @@ private struct PatternOptionRow: View {
         .foregroundStyle(.primary)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(option.isSelected ? .isSelected : [])
-    }
-}
-
-/// The shape on a small 5×5 grid: filled squares for the cells in it.
-private struct PatternPreview: View {
-    let cells: Set<Int32>
-
-    var body: some View {
-        Grid(horizontalSpacing: 1, verticalSpacing: 1) {
-            ForEach(0..<5, id: \.self) { row in
-                GridRow {
-                    ForEach(0..<5, id: \.self) { column in
-                        Rectangle()
-                            .fill(cells.contains(Int32(row * 5 + column)) ? Color.accentColor : BingleColors.cellBackground)
-                            .frame(width: 10, height: 10)
-                            .overlay(Rectangle().stroke(BingleColors.cellBorder, lineWidth: 1))
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// A small text tag for text that is not a catalog key (a Call, a won Pattern).
-struct PlayTag: View {
-    let text: String
-    var emphasized = false
-
-    var body: some View {
-        Text(verbatim: text)
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 2)
-            .background(emphasized ? BingleColors.wonTagBackground : BingleColors.tagBackground, in: RoundedRectangle(cornerRadius: 6))
     }
 }

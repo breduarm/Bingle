@@ -18,7 +18,7 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 
 ## Non-goals (out of scope)
 - Finishing a Game, History, and the finished-game view: spec 004. In 003 a Game stays active. *(Shipped in spec 004: "Finish game" is in Play's top-bar menu.)*
-- Creating, editing, or deleting custom Patterns, and the Settings and Patterns screens: spec 005. 003 lists only the built-in Patterns. The Pattern picker shows custom Patterns once 005 ships, and its "New pattern" entry point stays hidden until then.
+- Creating, editing, or deleting custom Patterns, and the Settings and Patterns screens: spec 005. 003 lists only the built-in Patterns. Spec 005 adds custom Patterns to the Pattern picker and its "New pattern" entry point (005 AC-27, AC-28).
 - Importing Cards: spec 006.
 - More than one round per Game ([rounds and active patterns](../../references/bingo-rules-us-75.md#rounds-and-active-patterns-mvp)).
 - Marking Cells by hand. A Cell is marked only because its number was called. A player who wants to follow along by tapping uses the paper Card.
@@ -106,7 +106,7 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
   - The number entry and keypad stay on screen while the Cards scroll, so the user never scrolls to reach them.
   - The Cards of the Game as compact 5×5 grids, with their label or "Card N", in the same order as in Game detail. Marked Cells must differ from unmarked ones without relying on color alone (e.g. a filled dauber dot).
   - States: Pattern picker first (AC-4), playing, "Not on any card", out-of-range and already-called messages, all Patterns won, all 75 called, incomplete-Cards notice, save error.
-- **Pattern picker:** the built-in Patterns with a name and a small shape preview, multi-select, at least one required, and a "Won" mark on won Patterns. "New pattern" is hidden until spec 005.
+- **Pattern picker:** the built-in Patterns with a name and a small shape preview, multi-select, at least one required, and a "Won" mark on won Patterns. "New pattern" came with spec 005 (AC-28).
 - **Bingo! dialog:** must be impossible to miss in a noisy hall: large text, the Card's name, the Pattern, and the Card with the winning Cells shown. It must not take input from the number keypad by accident, so a fast typist does not dismiss it by mistake.
 - **Speed at the table** ([Principle 1](../../PRINCIPLES.md)): a Call is the digits plus one confirm. No other tap is needed between Calls.
 - **Accessibility** ([compose standards](../../standards/compose.md)): each Cell is read with its column, row, number or FREE, and "marked" or "not marked". The Bingo! dialog is announced. Touch targets are at least 48dp.

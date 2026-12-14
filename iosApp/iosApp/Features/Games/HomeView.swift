@@ -6,19 +6,27 @@ struct HomeView: View {
     let onCreateGame: () -> Void
     let onOpenGame: (String) -> Void
     let onOpenHistory: () -> Void
+    let onOpenSettings: () -> Void
 
     var body: some View {
-        HomeContent(state: model.state, onCreateGame: onCreateGame, onOpenGame: onOpenGame, onOpenHistory: onOpenHistory)
+        HomeContent(
+            state: model.state,
+            onCreateGame: onCreateGame,
+            onOpenGame: onOpenGame,
+            onOpenHistory: onOpenHistory,
+            onOpenSettings: onOpenSettings
+        )
             .task { await model.observe() }
     }
 }
 
-/// Stateless and previewable. History is always offered (spec 004 AC-8, AC-9); Settings stays hidden until spec 005.
+/// Stateless and previewable. History (spec 004 AC-8, AC-9) and Settings (spec 005 AC-1) are always offered.
 struct HomeContent: View {
     let state: HomeUiState
     let onCreateGame: () -> Void
     let onOpenGame: (String) -> Void
     let onOpenHistory: () -> Void
+    let onOpenSettings: () -> Void
 
     var body: some View {
         content
@@ -26,6 +34,9 @@ struct HomeContent: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("home_history", action: onOpenHistory)
+                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("home_settings", action: onOpenSettings)
                 }
                 // AC-4: the action stays available once Games exist, and after a read error.
                 if showsToolbarAction {
@@ -89,19 +100,20 @@ struct HomeContent: View {
             ]),
             onCreateGame: {},
             onOpenGame: { _ in },
-            onOpenHistory: {}
+            onOpenHistory: {},
+            onOpenSettings: {}
         )
     }
 }
 
 #Preview("Error") {
     NavigationStack {
-        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {})
+        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {})
     }
 }
 
 #Preview("Empty") {
     NavigationStack {
-        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {})
+        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {})
     }
 }

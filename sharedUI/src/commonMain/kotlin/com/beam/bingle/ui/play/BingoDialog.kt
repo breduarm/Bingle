@@ -32,6 +32,7 @@ import com.beam.bingle.feature.play.presentation.BingoUi
 import com.beam.bingle.feature.play.presentation.PlayEvent
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
+import com.beam.bingle.ui.designsystem.patternName
 import org.jetbrains.compose.resources.stringResource
 
 /**

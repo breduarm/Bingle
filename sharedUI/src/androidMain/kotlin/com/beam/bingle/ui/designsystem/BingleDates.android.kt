@@ -1,4 +1,4 @@
-package com.beam.bingle.ui.games
+package com.beam.bingle.ui.designsystem
 
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime

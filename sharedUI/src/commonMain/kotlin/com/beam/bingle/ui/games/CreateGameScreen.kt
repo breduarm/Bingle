@@ -57,6 +57,7 @@ import com.beam.bingle.feature.games.presentation.CreateGameUiState
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
+import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel

@@ -196,10 +196,10 @@ private struct PatternsHeader: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(state.activePatterns, id: \.id) { chip in
-                        let name = PlayText.patternName(chip.name)
+                        let name = BingleText.patternName(chip.name)
                         let status = String(localized: chip.isWon ? "play_pattern_won" : "play_pattern_open")
                         // Won is said in words, never by color alone.
-                        PlayTag(text: chip.isWon ? String(localized: "play_pattern_chip_won \(name) \(status)") : name, emphasized: chip.isWon)
+                        BingleTextTag(text: chip.isWon ? String(localized: "play_pattern_chip_won \(name) \(status)") : name, emphasized: chip.isWon)
                             .accessibilityLabel(Text("play_pattern_chip_description \(name) \(status)"))
                     }
                 }
@@ -242,7 +242,7 @@ private struct CallsHeader: View {
                 if !state.recentCalls.isEmpty {
                     let recent = state.recentCalls.map(PlayText.call)
                     HStack(spacing: 8) {
-                        ForEach(recent, id: \.self) { PlayTag(text: $0) }
+                        ForEach(recent, id: \.self) { BingleTextTag(text: $0) }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text("play_recent_calls_description \(recent.joined(separator: ", "))"))

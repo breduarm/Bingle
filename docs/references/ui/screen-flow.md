@@ -7,7 +7,7 @@ Agreed 2026-12-12.
 ## Screens
 | Spec | Feature | Screen | Purpose |
 |---|---|---|---|
-| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (hidden until 005 ships; see spec 001 AC-5). |
+| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (since spec 005, AC-1). |
 | 001 | Games | Create game | Pick a date and a nickname. |
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. |
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
@@ -45,7 +45,7 @@ flowchart TD
     Settings -- logout --> Settings
     Settings --> Patterns[Patterns<br/>built-in + custom]
     Patterns --> PatternEditor[Pattern editor<br/>tap cells on 5×5 · name]
-    PatternEditor -- save --> Patterns
+    PatternEditor -- save, delete or leave --> Patterns
 
     Detail --> AddCard{Add card}
     AddCard -- enter manually --> Editor[Card editor<br/>5×5 grid · live validation]
@@ -62,6 +62,7 @@ flowchart TD
     Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom]
     Pattern --> Play
     Pattern -- new pattern --> PatternEditor
+    PatternEditor -- save: back selected, or cancel --> Pattern
     Play -- win detected --> Win[Bingo! dialog]
     Win -- keep playing for remaining patterns --> Play
     Play -- back --> Detail

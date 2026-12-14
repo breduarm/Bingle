@@ -11,8 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -80,6 +78,8 @@ import com.beam.bingle.feature.cards.presentation.CellUi
 import com.beam.bingle.feature.cards.presentation.EditorDialog
 import com.beam.bingle.feature.cards.presentation.EditorError
 import com.beam.bingle.feature.cards.presentation.KeypadMode
+import com.beam.bingle.ui.designsystem.BingleAlert
+import com.beam.bingle.ui.designsystem.BingleAlertAction
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
@@ -253,75 +253,49 @@ private fun EditorMessage(error: EditorError?) {
 
 @Composable
 private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> Unit) {
-    val keepEditing = AlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(CardEditorEvent.KeepEditing) }
-    val discard = AlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(CardEditorEvent.Discard) }
+    val keepEditing = BingleAlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(CardEditorEvent.KeepEditing) }
+    val discard = BingleAlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(CardEditorEvent.Discard) }
     when (dialog) {
         null -> Unit
-        EditorDialog.LeaveInvalid -> EditorAlert(
+        EditorDialog.LeaveInvalid -> BingleAlert(
             title = stringResource(Res.string.editor_leave_invalid_title),
             body = stringResource(Res.string.editor_leave_invalid_body),
             actions = listOf(
-                AlertAction(stringResource(Res.string.action_save_as_draft)) { onEvent(CardEditorEvent.SaveAsDraft) },
+                BingleAlertAction(stringResource(Res.string.action_save_as_draft)) { onEvent(CardEditorEvent.SaveAsDraft) },
                 discard,
                 keepEditing,
             ),
             onDismiss = keepEditing.onClick,
         )
-        EditorDialog.LeaveValid -> EditorAlert(
+        EditorDialog.LeaveValid -> BingleAlert(
             title = stringResource(Res.string.editor_leave_valid_title),
             body = stringResource(Res.string.editor_leave_valid_body),
             actions = listOf(
-                AlertAction(stringResource(Res.string.action_save)) { onEvent(CardEditorEvent.Save) },
+                BingleAlertAction(stringResource(Res.string.action_save)) { onEvent(CardEditorEvent.Save) },
                 discard,
                 keepEditing,
             ),
             onDismiss = keepEditing.onClick,
         )
-        EditorDialog.DuplicateCard -> EditorAlert(
+        EditorDialog.DuplicateCard -> BingleAlert(
             title = stringResource(Res.string.editor_duplicate_title),
             body = stringResource(Res.string.editor_duplicate_body),
             actions = listOf(
-                AlertAction(stringResource(Res.string.action_save_anyway)) { onEvent(CardEditorEvent.SaveAnyway) },
+                BingleAlertAction(stringResource(Res.string.action_save_anyway)) { onEvent(CardEditorEvent.SaveAnyway) },
                 keepEditing,
             ),
             onDismiss = keepEditing.onClick,
         )
-        EditorDialog.ConfirmDelete -> EditorAlert(
+        EditorDialog.ConfirmDelete -> BingleAlert(
             title = stringResource(Res.string.editor_delete_title),
             body = stringResource(Res.string.editor_delete_body),
             actions = listOf(
-                AlertAction(stringResource(Res.string.action_delete), destructive = true) { onEvent(CardEditorEvent.ConfirmDelete) },
-                AlertAction(stringResource(Res.string.action_cancel)) { onEvent(CardEditorEvent.KeepEditing) },
+                BingleAlertAction(stringResource(Res.string.action_delete), destructive = true) { onEvent(CardEditorEvent.ConfirmDelete) },
+                BingleAlertAction(stringResource(Res.string.action_cancel)) { onEvent(CardEditorEvent.KeepEditing) },
             ),
             onDismiss = { onEvent(CardEditorEvent.KeepEditing) },
         )
     }
-}
-
-private class AlertAction(val label: String, val destructive: Boolean = false, val onClick: () -> Unit)
-
-/** The buttons are stacked, end-aligned, so three of them still fit with large text. The first one is the main action. */
-@Composable
-private fun EditorAlert(title: String, body: String, actions: List<AlertAction>, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                actions.forEach { action ->
-                    TextButton(
-                        onClick = action.onClick,
-                        colors = if (action.destructive) {
-                            ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                        } else {
-                            ButtonDefaults.textButtonColors()
-                        },
-                    ) { Text(action.label) }
-                }
-            }
-        },
-    )
 }
 
 // Previews. The states are built by hand: the rules that produce them live in the ViewModel.
