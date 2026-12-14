@@ -3,6 +3,7 @@ package com.beam.bingle.feature.games.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.games.domain.CreateGameUseCase
 import com.beam.bingle.feature.games.domain.FakeGameRepository
 import com.beam.bingle.feature.games.domain.Nickname

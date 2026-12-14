@@ -1,0 +1,631 @@
+package com.beam.bingle.feature.play.presentation
+
+import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.BuiltInPattern
+import com.beam.bingle.core.model.BuiltInPattern.BLACKOUT
+import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
+import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
+import com.beam.bingle.core.model.BuiltInPattern.X
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.testing.MainDispatcherTest
+import com.beam.bingle.feature.play.GAME
+import com.beam.bingle.feature.play.domain.BuiltInPatternCatalog
+import com.beam.bingle.feature.play.domain.EnterCallUseCase
+import com.beam.bingle.feature.play.domain.FakePlayRepository
+import com.beam.bingle.feature.play.domain.ObservePlayUseCase
+import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
+import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
+import com.beam.bingle.feature.play.domain.UndoCallUseCase
+import com.beam.bingle.feature.play.row
+import com.beam.bingle.feature.play.standardRows
+import com.beam.bingle.feature.play.testCard
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class PlayViewModelTest : MainDispatcherTest() {
+    /** Standard: B 14 3 11 1 7 · I 16–20 · N 31 32 F 33 34 · G 46–50 · O 61–65. */
+    private val a = testCard("a", createdAt = 1)
+
+    /** Standard, sharing I, N and G with [a]; labelled. */
+    private val b = testCard(
+        "b",
+        listOf(2, 16, 31, 46, 66),
+        listOf(4, 17, 32, 47, 67),
+        listOf(5, 18, "F", 48, 68),
+        listOf(6, 19, 33, 49, 69),
+        listOf(8, 20, 34, 50, 70),
+        label = "Blue 42",
+        createdAt = 3,
+    )
+
+    private val draft = testCard("d", *standardRows().also { it[0] = listOf(null, 16, 31, 46, 61) }, createdAt = 2)
+
+    private val repository = FakePlayRepository(a, draft, b)
+
+    /** Both diagonals of [a], ending with 7: card a completes X (and Single line) on 7. */
+    private val xCalls = listOf(14, 17, 49, 65, 61, 47, 19, 7)
+
+    private fun viewModel(): PlayViewModel {
+        val observe = ObservePlayUseCase(repository, BuiltInPatternCatalog())
+        return PlayViewModel(
+            GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
+            SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository),
+        )
+    }
+
+    /** A Game already playing [patterns], with [calls] made. */
+    private fun playing(vararg patterns: BuiltInPattern = arrayOf(SINGLE_LINE), calls: List<Int> = emptyList(), wins: List<Win> = emptyList()) {
+        repository.state.value = repository.state.value.copy(activePatterns = patterns.map { it.id }.toSet(), calls = calls, wins = wins)
+    }
+
+    private fun PlayViewModel.call(number: Int) {
+        number.toString().forEach { onEvent(PlayEvent.Digit(it.digitToInt())) }
+        onEvent(PlayEvent.ConfirmCall)
+    }
+
+    private val PlayViewModel.state get() = uiState.value
+
+    private fun win(card: BingoCard, pattern: BuiltInPattern, call: Int) = Win(card.id, pattern.id, call)
+
+    // AC-4, AC-5
+
+    @Test
+    fun `first open shows the picker and no entry`() = runTest {
+        val vm = viewModel()
+
+        val picker = assertNotNull(vm.state.picker)
+        assertEquals(listOf("single_line", "four_corners", "x", "blackout"), picker.options.map { it.id })
+        assertTrue(picker.options.none { it.isSelected })
+        assertFalse(vm.state.isEntryEnabled)
+    }
+
+    @Test
+    fun `the picker shows each pattern's name and preview`() = runTest {
+        val option = assertNotNull(viewModel().state.picker).options.first { it.id == "four_corners" }
+
+        assertEquals(PatternName.BuiltIn(FOUR_CORNERS), option.name)
+        assertEquals(listOf(0, 4, 20, 24), option.preview)
+    }
+
+    @Test
+    fun `picker needs at least one pattern`() = runTest {
+        val vm = viewModel()
+
+        assertFalse(assertNotNull(vm.state.picker).canConfirm)
+        vm.onEvent(PlayEvent.ConfirmPicker)
+        assertNotNull(vm.state.picker)
+        assertEquals(0, repository.writeCount)
+
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        vm.onEvent(PlayEvent.TogglePattern("blackout"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+
+        assertNull(vm.state.picker)
+        assertEquals(setOf(X.id, BLACKOUT.id), repository.state.value.activePatterns)
+        assertTrue(vm.state.isEntryEnabled)
+    }
+
+    @Test
+    fun `dismissing the picker without a pattern asks to choose`() = runTest {
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        assertTrue(vm.state.needsPatterns)
+        assertFalse(vm.state.isEntryEnabled)
+    }
+
+    // AC-6, AC-7, AC-8, AC-9
+
+    @Test
+    fun `picker shows the current selection and won patterns`() = runTest {
+        playing(BLACKOUT, X, calls = xCalls, wins = listOf(win(a, X, 7)))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenPicker)
+
+        val options = assertNotNull(vm.state.picker).options.associateBy { it.id }
+        assertEquals(setOf("blackout", "x"), options.values.filter { it.isSelected }.map { it.id }.toSet())
+        assertTrue(options.getValue("x").isWon)
+        assertFalse(options.getValue("blackout").isWon)
+    }
+
+    @Test
+    fun `chips show won or open`() = runTest {
+        playing(BLACKOUT, X, calls = xCalls, wins = listOf(win(a, X, 7)))
+
+        val chips = viewModel().state.activePatterns
+
+        assertEquals(listOf("x" to true, "blackout" to false), chips.map { it.id to it.isWon })
+    }
+
+    @Test
+    fun `re-adding a pattern makes it active`() = runTest {
+        playing(SINGLE_LINE, BLACKOUT)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("blackout"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+        assertEquals(listOf("single_line"), vm.state.activePatterns.map { it.id })
+
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("blackout"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+
+        assertEquals(listOf("single_line", "blackout"), vm.state.activePatterns.map { it.id })
+    }
+
+    @Test
+    fun `removing a won pattern keeps it won`() = runTest {
+        playing(BLACKOUT, X, calls = xCalls, wins = listOf(win(a, X, 7)))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+        vm.onEvent(PlayEvent.OpenPicker)
+
+        assertEquals(listOf(win(a, X, 7)), repository.state.value.wins)
+        assertTrue(assertNotNull(vm.state.picker).options.first { it.id == "x" }.isWon)
+    }
+
+    // AC-10 to AC-15
+
+    @Test
+    fun `confirm records the call and clears the entry`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.Digit(0))
+        vm.onEvent(PlayEvent.Digit(7))
+        assertEquals("07", vm.state.entry)
+        vm.onEvent(PlayEvent.ConfirmCall)
+
+        assertEquals(listOf(7), repository.state.value.calls)
+        assertEquals("", vm.state.entry)
+    }
+
+    @Test
+    fun `out of range keeps the digits`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.call(76)
+
+        assertEquals(PlayMessage.OutOfRange, vm.state.message)
+        assertEquals("76", vm.state.entry)
+        assertTrue(repository.state.value.calls.isEmpty())
+    }
+
+    @Test
+    fun `already called clears the entry and records nothing`() = runTest {
+        playing(calls = listOf(7))
+        val vm = viewModel()
+
+        vm.call(7)
+
+        assertEquals(PlayMessage.AlreadyCalled(CallUi(7, "B")), vm.state.message)
+        assertEquals("", vm.state.entry)
+        assertEquals(listOf(7), repository.state.value.calls)
+    }
+
+    @Test
+    fun `entry is disabled when all are called and undo works`() = runTest {
+        // Single line is already won early (by a on 14), so nothing is announced on open or after undo.
+        playing(calls = listOf(14) + (1..75).filter { it != 14 }, wins = listOf(win(a, SINGLE_LINE, 14)))
+        val vm = viewModel()
+        assertNull(vm.state.bingo)
+
+        assertTrue(vm.state.allNumbersCalled)
+        assertFalse(vm.state.isEntryEnabled)
+        vm.onEvent(PlayEvent.Digit(7))
+        assertEquals("", vm.state.entry)
+
+        vm.onEvent(PlayEvent.Undo)
+
+        assertEquals(74, repository.state.value.calls.size)
+        assertFalse(vm.state.allNumbersCalled)
+        assertTrue(vm.state.isEntryEnabled)
+        assertNull(vm.state.bingo)
+    }
+
+    @Test
+    fun `double confirm records one call`() = runTest {
+        playing()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.Digit(5))
+        vm.onEvent(PlayEvent.Digit(2))
+        vm.onEvent(PlayEvent.ConfirmCall)
+        vm.onEvent(PlayEvent.ConfirmCall)
+        gate.complete(Unit)
+
+        assertEquals(listOf(52), repository.state.value.calls)
+        assertNull(vm.state.message)
+    }
+
+    // AC-16 to AC-20
+
+    @Test
+    fun `a call marks every card holding it`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.call(16)
+
+        val marked = vm.state.cards.associate { card -> card.id to card.cells.filter { it.isMarked && !it.isFree }.map { it.number } }
+        assertEquals(mapOf("a" to listOf(16), "b" to listOf(16)), marked)
+        assertEquals(LatestCallUi(CallUi(16, "I"), markedCards = 2), vm.state.latestCall)
+    }
+
+    @Test
+    fun `a call on no card is recorded and says so`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.call(75)
+
+        assertEquals(LatestCallUi(CallUi(75, "O"), markedCards = 0), vm.state.latestCall)
+        assertEquals(1, vm.state.callCount)
+    }
+
+    @Test
+    fun `the free center of a standard card is marked from the start`() = runTest {
+        playing()
+
+        val center = viewModel().state.cards.first().cells[12]
+
+        assertTrue(center.isFree && center.isMarked)
+        assertEquals("N" to 3, center.column to center.row)
+    }
+
+    @Test
+    fun `drafts are not shown and are counted`() = runTest {
+        playing()
+
+        val state = viewModel().state
+
+        assertEquals(listOf("a", "b"), state.cards.map { it.id })
+        assertEquals(1, state.incompleteCards)
+    }
+
+    // AC-21 to AC-23
+
+    @Test
+    fun `recent calls newest first with the count`() = runTest {
+        playing(calls = listOf(1, 16, 31, 46, 61, 2))
+
+        val state = viewModel().state
+
+        assertEquals(CallUi(2, "B"), state.latestCall?.call)
+        assertEquals(listOf(61, 46, 31, 16), state.recentCalls.map { it.number })
+        assertEquals(6, state.callCount)
+    }
+
+    @Test
+    fun `all calls in order`() = runTest {
+        playing(calls = listOf(1, 16, 31, 46, 61, 2))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.ShowAllCalls)
+        assertEquals(listOf(2, 61, 46, 31, 16, 1), vm.state.allCalls?.map { it.number })
+        vm.onEvent(PlayEvent.HideAllCalls)
+        assertNull(vm.state.allCalls)
+    }
+
+    @Test
+    fun `undo unmarks and removes the win and reopens the pattern`() = runTest {
+        playing(calls = (a.row(0) - 61).toList())
+        val vm = viewModel()
+        vm.call(61)
+        assertNotNull(vm.state.bingo)
+        vm.onEvent(PlayEvent.DismissBingo)
+
+        vm.onEvent(PlayEvent.Undo)
+
+        assertEquals(PlayMessage.Undid(CallUi(61, "O")), vm.state.message)
+        assertTrue(repository.state.value.wins.isEmpty())
+        assertFalse(vm.state.activePatterns.single().isWon)
+        assertFalse(vm.state.cards.first().cells[4].isMarked)
+    }
+
+    @Test
+    fun `undo repeats back to no calls`() = runTest {
+        playing(calls = listOf(52, 7))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.Undo)
+        vm.onEvent(PlayEvent.Undo)
+
+        assertTrue(repository.state.value.calls.isEmpty())
+        assertFalse(vm.state.canUndo)
+        vm.onEvent(PlayEvent.Undo)
+        assertEquals(2, repository.writeCount)
+    }
+
+    // AC-24 to AC-28
+
+    @Test
+    fun `bingo lists every win with card name and winning cells`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        val vm = viewModel()
+
+        vm.call(20)
+
+        val wins = assertNotNull(vm.state.bingo).wins
+        assertEquals(listOf("a" to null, "b" to "Blue 42"), wins.map { it.card.id to it.card.label })
+        // "Card N" counts the Draft, as in Game detail: a is 1 and b is 3.
+        assertEquals(listOf(1, 3), wins.map { it.card.number })
+        assertEquals(listOf(1, 6, 11, 16, 21), wins.first().winningCells)
+        assertTrue(wins.all { it.patternName == PatternName.BuiltIn(SINGLE_LINE) })
+    }
+
+    @Test
+    fun `keypad is ignored while bingo is shown`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        val vm = viewModel()
+        vm.call(20)
+
+        vm.onEvent(PlayEvent.Digit(5))
+        vm.onEvent(PlayEvent.ConfirmCall)
+        vm.onEvent(PlayEvent.Undo)
+
+        assertEquals("", vm.state.entry)
+        assertFalse(vm.state.isEntryEnabled)
+        assertEquals(5, repository.state.value.calls.size)
+    }
+
+    @Test
+    fun `keep playing closes and keeps the wins`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        val vm = viewModel()
+        vm.call(20)
+
+        vm.onEvent(PlayEvent.DismissBingo)
+
+        assertNull(vm.state.bingo)
+        assertTrue(vm.state.isEntryEnabled)
+        assertEquals(2, repository.state.value.wins.size)
+    }
+
+    @Test
+    fun `all patterns won says so and still takes calls`() = runTest {
+        playing(X, calls = xCalls, wins = listOf(win(a, X, 7)))
+        val vm = viewModel()
+
+        assertTrue(vm.state.allPatternsWon)
+        vm.call(52)
+
+        assertEquals(xCalls + 52, repository.state.value.calls)
+    }
+
+    // AC-29 to AC-32
+
+    @Test
+    fun `confirming the picker announces a card that already completes`() = runTest {
+        playing(BLACKOUT, calls = a.row(0).toList() + 75)
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("single_line"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+
+        assertEquals(listOf(win(a, SINGLE_LINE, 75)), repository.state.value.wins)
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    @Test
+    fun `opening play announces an edited card that now completes`() = runTest {
+        playing(calls = listOf(2, 21, 36, 51, 66, 9))
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(2, 21, 36, 51, 66) }))
+
+        val vm = viewModel()
+
+        assertEquals(listOf(win(a, SINGLE_LINE, 9)), repository.state.value.wins)
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    @Test
+    fun `an edited card that no longer completes loses its win silently`() = runTest {
+        playing(calls = a.row(0).toList(), wins = listOf(win(a, SINGLE_LINE, 61)))
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(9, 16, 31, 46, 61) }))
+
+        val vm = viewModel()
+
+        assertTrue(repository.state.value.wins.isEmpty())
+        assertNull(vm.state.bingo)
+    }
+
+    @Test
+    fun `deleting a card drops only its win from an open dialog`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        val vm = viewModel()
+        vm.call(20)
+
+        repository.cards = listOf(b)
+
+        assertEquals(listOf("b"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    // AC-33, AC-34
+
+    @Test
+    fun `reopening restores state without the picker`() = runTest {
+        playing(X, calls = xCalls + 52, wins = listOf(win(a, X, 7)))
+
+        val state = viewModel().state
+
+        assertNull(state.picker)
+        assertNull(state.bingo)
+        assertEquals(listOf(52, 7, 19, 47, 61), (listOfNotNull(state.latestCall?.call) + state.recentCalls).map { it.number })
+        assertEquals(listOf("x" to true), state.activePatterns.map { it.id to it.isWon })
+    }
+
+    // Errors
+
+    @Test
+    fun `a failed call keeps the digits and shows the error`() = runTest {
+        playing()
+        val vm = viewModel()
+        repository.failWrites = true
+
+        vm.call(52)
+
+        assertTrue(vm.state.saveFailed)
+        assertEquals("52", vm.state.entry)
+        assertTrue(repository.state.value.calls.isEmpty())
+        vm.onEvent(PlayEvent.DismissMessage)
+        assertFalse(vm.state.saveFailed)
+    }
+
+    @Test
+    fun `a failed undo keeps the call`() = runTest {
+        playing(calls = listOf(7))
+        val vm = viewModel()
+        repository.failWrites = true
+
+        vm.onEvent(PlayEvent.Undo)
+
+        assertTrue(vm.state.saveFailed)
+        assertEquals(listOf(7), repository.state.value.calls)
+        assertNull(vm.state.message)
+    }
+
+    @Test
+    fun `a failed pattern change keeps the picker open`() = runTest {
+        val vm = viewModel()
+        repository.failWrites = true
+
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+
+        assertTrue(vm.state.saveFailed)
+        assertEquals(listOf("x"), vm.state.picker?.options?.filter { it.isSelected }?.map { it.id })
+        assertTrue(repository.state.value.activePatterns.isEmpty())
+    }
+
+    @Test
+    fun `a read failure shows the load error`() = runTest {
+        repository.observeFailure = IllegalStateException("disk")
+
+        val state = viewModel().state
+
+        assertTrue(state.loadFailed)
+        assertFalse(state.isLoading)
+    }
+
+    // Review fixes
+
+    @Test
+    fun `marks follow the card's current cells`() = runTest {
+        playing(calls = listOf(14, 9))
+        val vm = viewModel()
+        assertTrue(vm.state.cards.first().cells[0].isMarked)
+
+        // Card a is edited: 14 becomes 9 (called), and 3 becomes 12 (not called).
+        repository.cards = listOf(testCard("a", *standardRows().also {
+            it[0] = listOf(9, 16, 31, 46, 61)
+            it[1] = listOf(12, 17, 32, 47, 62)
+        }))
+
+        val cells = vm.state.cards.single().cells
+        assertEquals(9 to true, cells[0].number to cells[0].isMarked)
+        assertEquals(12 to false, cells[5].number to cells[5].isMarked)
+    }
+
+    @Test
+    fun `undo waits while a call is saving`() = runTest {
+        playing(calls = listOf(7))
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel()
+        repository.writeGate = gate
+
+        vm.call(52)
+        assertFalse(vm.state.canUndo)
+        vm.onEvent(PlayEvent.Undo)
+        gate.complete(Unit)
+
+        assertEquals(listOf(7, 52), repository.state.value.calls)
+        assertNull(vm.state.message)
+    }
+
+    @Test
+    fun `a double undo removes one call`() = runTest {
+        playing(calls = listOf(7, 52))
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel()
+        repository.writeGate = gate
+
+        vm.onEvent(PlayEvent.Undo)
+        vm.onEvent(PlayEvent.Undo)
+        gate.complete(Unit)
+
+        assertEquals(listOf(7), repository.state.value.calls)
+    }
+
+    @Test
+    fun `digits typed while a call is saving are kept`() = runTest {
+        playing()
+        val gate = CompletableDeferred<Unit>()
+        val vm = viewModel()
+        repository.writeGate = gate
+        repository.failWrites = true
+
+        vm.call(52)
+        assertTrue(vm.state.isEntryEnabled)
+        vm.onEvent(PlayEvent.Digit(5))
+        gate.complete(Unit)
+
+        // The failed 52 does not overwrite the next number being typed.
+        assertTrue(vm.state.saveFailed)
+        assertEquals("5", vm.state.entry)
+    }
+
+    @Test
+    fun `a failed read during a call shows the error instead of crashing`() = runTest {
+        playing()
+        val vm = viewModel()
+        repository.observeFailure = IllegalStateException("disk")
+
+        vm.call(52)
+
+        assertTrue(vm.state.saveFailed)
+        assertEquals("52", vm.state.entry)
+        assertTrue(repository.state.value.calls.isEmpty())
+    }
+
+    @Test
+    fun `a failed read during a pattern change shows the error`() = runTest {
+        val vm = viewModel()
+        repository.observeFailure = IllegalStateException("disk")
+
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        vm.onEvent(PlayEvent.ConfirmPicker)
+
+        assertTrue(vm.state.saveFailed)
+        assertNotNull(vm.state.picker)
+    }
+
+    @Test
+    fun `only unknown active patterns ask to choose`() = runTest {
+        repository.state.value = repository.state.value.copy(activePatterns = setOf(PatternId("deleted")))
+
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        assertTrue(vm.state.needsPatterns)
+        assertFalse(vm.state.isEntryEnabled)
+        assertTrue(vm.state.activePatterns.isEmpty())
+    }
+}

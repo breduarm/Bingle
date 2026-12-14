@@ -147,6 +147,16 @@ PlayEvent: Digit(d) · Backspace · ConfirmCall · Undo · OpenPicker · ToggleP
 - **First open (AC-4):** no active Patterns → `picker` opens, and `isEntryEnabled` stays false. If the user dismisses the picker without choosing, Play shows `ChoosePatterns` and a way to reopen the picker.
 - **"Card N"** is the Card's position among *all* the Game's Cards, Drafts included, so it matches Game detail (AC-26).
 - **Strings:** the shared state carries data (numbers, ids, `PatternName`), and each platform formats it with its own strings, as in 002.
+- **As built (3b):** the interface fills gaps in the sketch, with no change in behavior. The reasons are in the exec plan's decision log.
+  - `PlayDao` gained `observePlayChanges` + `loadPlay`. `DefaultPlayRepository.observeSnapshot` re-reads the whole snapshot in one transaction on each change, so a Call is never seen without its wins.
+  - `PlayViewModel` reads a fresh snapshot inside its lock before every write and reconcile.
+  - The win-belongs-to-the-Game check is in the use cases, which hold the snapshot, not in the repository.
+  - `PlayDao`'s single-row helpers are `protected`, not `internal`, so wiring tests in other modules can subclass it.
+  - `PlayUiState` replaces `PlayError` and the extra messages with flags (`loadFailed`, `saveFailed`, `needsPatterns`, `allPatternsWon`, `allNumbersCalled`); `PlayMessage` keeps the transient ones (`OutOfRange`, `AlreadyCalled`, `Undid`).
+  - `PlayEntryUiState` is `Loading | Disabled | Enabled(callCount) | Error`; `Enabled(0)` is "Play".
+  - Calls are `CallUi(number, letter)` rather than Strings. `PlayCellUi(number, isFree, isMarked, column, row)` carries the column and row for accessibility. `WinUi(card, patternName, winningCells)` holds the whole `PlayCardUi`.
+  - The keypad keeps taking digits while a Call saves; only a second confirm waits. Undo waits for a Call or an Undo in progress.
+  - AC-33 has no test of its own: `PlayEvent` has no leave event, so there is nothing to prompt.
 
 ## Data
 ```kotlin
@@ -259,6 +269,7 @@ data class WinEntity(val gameId: String, val cardId: String, val patternId: Stri
 
 ## Risks & open questions
 - **Re-announce after undo:** a win from activating a Pattern (AC-29) takes the latest Call. If that Call is undone, the win goes with it (AC-22), and reconcile may announce the same Card again with the Call before. That is rare, and correct under the spec's rules.
+- **Two Play screens for one Game at once:** the lock is per ViewModel. Navigation only ever shows one Play screen, and the iOS store keys it by Game. If both ever ran, a duplicate win would fail its write and show a save error; nothing wrong would be stored. Accepted.
 - **A dialog lost to process death:** wins are stored, but an open Bingo! dialog is not. After a relaunch the Pattern shows as "Won", and the dialog does not reappear.
 - **Room composite foreign key** from `wins` to `calls (gameId, number)`: the primary key of `calls` is exactly those columns, which SQLite requires. `PlayDaoTest` checks the cascade on both platforms in 3a.
 - **Screen height:** the Play screen holds the header, latest Call, a Cards area and the pinned keypad. On API 26 and an iPhone SE the Cards area may show about one Card at a time. It scrolls, and the keypad stays put. Checked by hand.

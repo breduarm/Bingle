@@ -1,13 +1,20 @@
 package com.beam.bingle.core.database
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.runTest
 
 class PlayDaoTest : DatabaseTest() {
     private val cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65"
@@ -146,5 +153,38 @@ class PlayDaoTest : DatabaseTest() {
         } finally {
             second.close()
         }
+    }
+
+    @Test
+    fun `load play reads cards calls patterns and wins together`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.setActivePatterns("g1", listOf("x"), emptyList())
+        dao.recordCall("g1", 7, listOf(win("a", "x", 7)))
+        dao.recordCall("g2", 9, emptyList())
+
+        val rows = dao.loadPlay("g1")
+
+        assertEquals(listOf("a", "b"), rows.cards.map { it.id })
+        assertEquals(listOf(CallEntity("g1", 7, seq = 1)), rows.calls)
+        assertEquals(listOf("x"), rows.activePatternIds)
+        assertEquals(listOf(win("a", "x", 7)), rows.wins)
+    }
+
+    @Test
+    fun `play changes emit for a card edit that keeps every count`() = withDatabase { db ->
+        coroutineScope { assertEmitsOnCardEdit(db) }
+    }
+
+    private suspend fun CoroutineScope.assertEmitsOnCardEdit(db: BingleDatabase) {
+        val dao = db.playDao()
+        val first = CompletableDeferred<Unit>()
+        val emissions = async(Dispatchers.Default) {
+            dao.observePlayChanges("g1").onEach { first.complete(Unit) }.take(2).toList()
+        }
+        first.await()
+
+        db.cardDao().upsert(CardEntity(id = "a", gameId = "g1", label = "edited", cells = cells, createdAtEpochMs = 0))
+
+        assertEquals(2, emissions.await().size)
     }
 }

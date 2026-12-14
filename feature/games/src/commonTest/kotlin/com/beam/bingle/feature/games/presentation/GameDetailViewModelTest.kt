@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.games.domain.CreateGameResult
 import com.beam.bingle.feature.games.domain.CreateGameUseCase
 import com.beam.bingle.feature.games.domain.FakeGameRepository

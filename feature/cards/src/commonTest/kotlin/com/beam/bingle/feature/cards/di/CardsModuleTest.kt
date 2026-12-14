@@ -6,6 +6,7 @@ import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.cards.data.FakeCardDao
 import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
 import com.beam.bingle.feature.cards.domain.LoadCardUseCase
@@ -13,7 +14,6 @@ import com.beam.bingle.feature.cards.domain.ObserveCardsUseCase
 import com.beam.bingle.feature.cards.domain.SaveCardUseCase
 import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
-import com.beam.bingle.feature.cards.presentation.MainDispatcherTest
 import org.koin.core.parameter.parametersOf
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module

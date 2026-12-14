@@ -10,6 +10,7 @@ import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
 import com.beam.bingle.feature.cards.domain.FakeCardRepository
 import com.beam.bingle.feature.cards.domain.LoadCardUseCase

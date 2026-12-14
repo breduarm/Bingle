@@ -3,6 +3,7 @@ package com.beam.bingle.feature.cards.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.cards.domain.FakeCardRepository
 import com.beam.bingle.feature.cards.domain.ObserveCardsUseCase
 import com.beam.bingle.feature.cards.standardLayout
