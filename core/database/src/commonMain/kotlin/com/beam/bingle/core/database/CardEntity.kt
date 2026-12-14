@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
  * One Card of a Game. A Card is always read and written whole, so its Cells share one column.
  *
  * @property cells 25 comma-separated tokens, row-major: "" empty, "F" FREE, digits for a number
- *   (any 0–99, so a Draft keeps out-of-range values exactly as typed). `feature/cards` owns the encoding.
+ *   (any 0–99, so a Draft keeps out-of-range values exactly as typed). `CardMapper.kt` owns the encoding.
  * @property createdAtEpochMs when the Card was first saved; orders the list and is kept on edit.
  */
 @Entity(

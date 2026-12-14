@@ -14,7 +14,7 @@ class MigrationTest : DatabaseTest() {
     @Test
     fun `1 to 2 keeps games and adds cards`() = runTest {
         val name = "migration-1-2-test.db"
-        writeVersion1Database(name)
+        writeDatabase(name, VERSION_1_SQL)
 
         // Room migrates on open and fails if the result doesn't match schema 2 exactly.
         val db = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
@@ -24,6 +24,29 @@ class MigrationTest : DatabaseTest() {
             val card = CardEntity(id = "card-1", gameId = "game-1", label = null, cells = ",".repeat(24), createdAtEpochMs = 2)
             db.cardDao().upsert(card)
             assertEquals(listOf(card), db.cardDao().observeByGame("game-1").first())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `2 to 3 keeps games and cards and adds play tables`() = runTest {
+        val name = "migration-2-3-test.db"
+        writeDatabase(name, VERSION_2_SQL)
+
+        // Room migrates on open and fails if the result doesn't match schema 3 exactly.
+        val db = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
+        try {
+            assertEquals("Friday", db.gameDao().observeById("game-1").first()?.nickname)
+            assertEquals(listOf("card-1"), db.cardDao().observeByGame("game-1").first().map { it.id })
+            assertEquals("Sheet 2", db.cardDao().getById("card-1")?.label)
+
+            val dao = db.playDao()
+            dao.setActivePatterns("game-1", listOf("blackout"), newWins = emptyList())
+            dao.recordCall("game-1", 14, wins = listOf(WinEntity("game-1", "card-1", "blackout", 14)))
+            assertEquals(listOf(CallEntity("game-1", 14, seq = 1)), dao.observeCalls("game-1").first())
+            assertEquals(listOf("blackout"), dao.observeActivePatternIds("game-1").first())
+            assertEquals(1, dao.observeWins("game-1").first().size)
         } finally {
             db.close()
         }

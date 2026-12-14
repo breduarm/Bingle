@@ -24,12 +24,12 @@ actual fun fileDatabaseBuilder(name: String, deleteFirst: Boolean): RoomDatabase
 }
 
 @OptIn(ExperimentalForeignApi::class)
-actual fun writeVersion1Database(name: String) {
+actual fun writeDatabase(name: String, statements: List<String>) {
     val path = NSTemporaryDirectory() + name
     listOf(path, "$path-wal", "$path-shm").forEach { NSFileManager.defaultManager.removeItemAtPath(it, error = null) }
     val connection = BundledSQLiteDriver().open(path)
     try {
-        VERSION_1_SQL.forEach { connection.execSQL(it) }
+        statements.forEach { connection.execSQL(it) }
     } finally {
         connection.close()
     }

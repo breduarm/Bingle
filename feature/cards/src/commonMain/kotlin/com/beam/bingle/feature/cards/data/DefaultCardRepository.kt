@@ -3,6 +3,8 @@ package com.beam.bingle.feature.cards.data
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.database.CardDao
+import com.beam.bingle.core.database.toCard
+import com.beam.bingle.core.database.toEntity
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
