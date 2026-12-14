@@ -109,9 +109,13 @@ sealed interface PatternEditorEvent { ToggleCell(i); Clear; NameChanged(s); Save
 sealed interface PatternEditorEffect { Saved(patternId); Closed }       // Saved drives AC-28; Closed after discard/delete/leave
 class PatternEditorViewModel(patternId: PatternId?, builtInNames: List<String>) : ViewModel
 ```
+- **As built (5b):** the shapes above were a sketch; the reasons for each difference are in the exec plan's decision log.
+  - `PatternRepository` exposes `observeCustom`, `customPatterns`, `getCustom`, `save(...): PatternSaveOutcome`, `activeGameCount` and `delete(...): AppResult<Boolean>`; `ObservePatternLibraryUseCase` adds the built-ins.
+  - The pure name and shape check is `PatternCheck.of(...)`; `SavePatternUseCase` has one `invoke`.
+  - The editor's state has one `dialog` (`SameShape`, `LeaveSavable`, `LeaveUnsavable`, `ConfirmDelete(activeGameCount?)`) and an `error` (`LOAD_FAILED`, `NOT_FOUND`, `SAVE_FAILED`, `DELETE_FAILED`). There is no `CancelDelete` or `DismissError`: `KeepEditing` closes any dialog, and an error clears when the input changes, as in the Card editor.
 - **Built-in names in the app's language (AC-14):** they're platform strings, so the screen passes them to `PatternEditorViewModel` as a Koin parameter. Kotlin then checks them like any other name. There's no logic on the platform side: it only reads its own resources.
 - **Ids:** custom Patterns get a `UuidIdGenerator` id. That can't clash with the built-ins' word ids.
-- **Double save (AC-17):** the ViewModel ignores Save while `isSaving`. The first save of a new Pattern fixes its id, so a retry updates the same row.
+- **Double save (AC-17):** the ViewModel ignores Save while `isSaving`. *(As built: a new id is made per save attempt; a failed save stores nothing, so a retry can't leave a duplicate.)*
 - **Name uniqueness** is checked twice. The domain checks it to show the error. `PatternDao.save` checks it again in its transaction, against live Patterns only, so a deleted Pattern's name can be reused. SQLite's `NOCASE` covers ASCII only, so it isn't used.
 
 ## Data

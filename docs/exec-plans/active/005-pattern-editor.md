@@ -6,7 +6,8 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - [x] 2026-12-14: spec approved (all open questions as proposed); plan approved, with the 3 → 4 migration
 - [x] 2026-12-14: 5a code and tests done (storage v4, `PatternDao`, finish copy, `DefaultPatternCatalog`, `PatternCreated`, History reads copies); build, all tests and the iOS app build pass
 - [x] 2026-12-14: 5a reviewed (code-reviewer), fixes applied, `/verify` passed (930 tests, iOS app build); PR opened
-- [ ] 5b: `feature/patterns` (next)
+- [x] 2026-12-14: 5b code and tests done (`feature/patterns`, wired into `sharedLogic`, `PatternsViewModelStore`)
+- [x] 2026-12-14: 5b reviewed (code-reviewer), fixes applied, `/verify` passed (1094 tests, iOS app build); PR opened
 - [ ] 5c: screens on both platforms, tech debt #10
 
 ## Decision log
@@ -18,8 +19,14 @@ Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-ed
 - 2026-12-14: `DefaultPatternCatalog` uses `NameOrder` directly instead of an injected comparator (plan sketch). It's a pure, stateless comparator, and `NameOrderTest` covers it on both platforms; the catalog test only uses names whose order every locale agrees on.
 - 2026-12-14 (review): `PlayEvent.PatternCreated` waits for Play's first load, opens a closed picker only when no Bingo! dialog or finish prompt is up, and is ignored while the selection saves. The screen must not send `DismissPicker` while the editor is over the picker (5c).
 
+- 2026-12-14 (5b): the library and editor use the real `DefaultPatternRepository` over `FakePatternDao` in their tests, so the DAO's name and delete rules run there too; no separate fake repository.
+- 2026-12-14 (5b): a name over 30 characters can be typed and is refused on Save (AC-13), unlike the Card label, whose input stops at its limit; `nameLength` lets the screen show a counter.
+- 2026-12-14 (5b, after review): the leave prompt is decided at once, like the Card editor's: the editor keeps the live custom Patterns (observed) and runs the pure `PatternCheck.of`; if they couldn't be read it offers Save, which reports its own error. The delete prompt opens at once and fills in the active Game count when read (null if that fails). This removes two races where an async read could act on stale input or reopen a dialog after close.
+- 2026-12-14 (5b, after review): a save that finds the Pattern deleted meanwhile shows `SAVE_FAILED`, as the Card editor does; `NOT_FOUND` only means the Pattern couldn't be opened.
+- 2026-12-14 (5b): the plan's interface sketch differs from the code in names and shape only; plan.md has an "As built (5b)" note.
+
 ## Surprises / blockers
 - None yet.
 
 ## Next session should start by
-- Checking PR 5a is merged, then branching `feat/005-patterns-module` from main and starting 5b: `SavePatternUseCaseTest` first (name rules with `graphemeLength` live in `feature/patterns`).
+- Checking PR 5b is merged, then branching `feat/005-pattern-screens` from main for 5c: tech debt #10 (move the shared helpers) first, then Android, then iOS.

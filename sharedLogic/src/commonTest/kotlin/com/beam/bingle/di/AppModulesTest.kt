@@ -13,6 +13,7 @@ import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.feature.cards.di.cardsModule
 import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
@@ -22,6 +23,10 @@ import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.feature.history.di.historyModule
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel
 import com.beam.bingle.feature.history.presentation.HistoryViewModel
+import com.beam.bingle.feature.patterns.di.patternsModule
+import com.beam.bingle.feature.patterns.presentation.BuiltInPatternNames
+import com.beam.bingle.feature.patterns.presentation.PatternEditorViewModel
+import com.beam.bingle.feature.patterns.presentation.PatternLibraryViewModel
 import com.beam.bingle.feature.play.di.playModule
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
@@ -106,6 +111,9 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<PlayViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<HistoryViewModel>())
         assertNotNull(koin.get<FinishedGameViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<PatternLibraryViewModel>())
+        assertNotNull(koin.get<PatternEditorViewModel> { parametersOf(BuiltInPatternNames(emptyList())) })
+        assertNotNull(koin.get<PatternEditorViewModel> { parametersOf(BuiltInPatternNames(emptyList()), PatternId("p")) })
         koin.close()
     }
 
@@ -122,5 +130,10 @@ class AppModulesTest : KoinTest {
     @Test
     fun `the history feature is part of the app graph`() {
         assertTrue(historyModule in appModules)
+    }
+
+    @Test
+    fun `the patterns feature is part of the app graph`() {
+        assertTrue(patternsModule in appModules)
     }
 }

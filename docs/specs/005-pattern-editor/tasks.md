@@ -30,13 +30,13 @@ Tasks are small and ordered, so each can be checked off on its own. Each is tagg
 - [x] `/verify`, then open PR 5a
 
 ## 5b: `feature/patterns` (PR 2)
-- [ ] New `feature/patterns` module (`bingle.kmp.feature`), `settings.gradle.kts`
-- [ ] `SavePatternUseCaseTest` first, then `SavePatternUseCase` and the other use cases (AC-11 to AC-17, AC-24)
-- [ ] `PatternRepository` and `DefaultPatternRepository`, with tests (AC-3, AC-14, AC-22, AC-24)
-- [ ] `PatternLibraryViewModelTest` first, then `PatternLibraryViewModel` (AC-3, AC-4, AC-6, errors)
-- [ ] `PatternEditorViewModelTest` first, then `PatternEditorViewModel`: toggle, clear, name, save, same shape, leave prompts, delete, errors, double save (AC-7 to AC-24)
-- [ ] `patternsModule`, `PatternsModuleTest`; `appModules` and `AppModulesTest`; `sharedLogic` exports `feature:patterns`; iosMain `PatternsViewModelStore`
-- [ ] `/verify`, then open PR 5b
+- [x] New `feature/patterns` module (`bingle.kmp.feature`), `settings.gradle.kts`
+- [x] `PatternNameRulesTest` and `SavePatternUseCaseTest` first, then `PatternNameRules`, `SavePatternUseCase` and the other use cases (AC-11 to AC-17, AC-24)
+- [x] `PatternRepository` and `DefaultPatternRepository`, with tests (AC-3, AC-14, AC-22, AC-24)
+- [x] `PatternLibraryViewModelTest` first, then `PatternLibraryViewModel` (AC-3, AC-4, AC-6, errors)
+- [x] `PatternEditorViewModelTest` first, then `PatternEditorViewModel`: toggle, clear, name, save, same shape, leave prompts, delete, errors, double save (AC-7 to AC-24)
+- [x] `patternsModule`, `PatternsModuleTest`; `appModules` and `AppModulesTest`; `sharedLogic` exports `feature:patterns`; iosMain `PatternsViewModelStore`
+- [x] `/verify`, then open PR 5b
 
 ## 5c: Screens (PR 3)
 ### Shared helpers (tech debt #10)
