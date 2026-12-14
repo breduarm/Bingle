@@ -11,7 +11,8 @@ Spec: ../../specs/003-play/spec.md · Plan: ../../specs/003-play/plan.md · Bran
 - [x] 2026-12-13: PR #16 (3b) merged
 - [x] 2026-12-13: step 3c on `feat/003-play-ui`. Android `ui/play` (Play, call keypad, card grid, Pattern picker and All calls sheets, Bingo! dialog), the `Play(gameId)` route and Game detail's Play/Resume entry point; iOS `Features/Play` with the same screens, `.play(gameId)` and `onPlay`; strings on both platforms. `./gradlew build allTests` passes and the iOS app builds with no warnings. On the Android emulator: picker first, calls, "Not on any card", already called, Bingo! with the winning line outlined, back ignored on Bingo!, Keep playing, Undo removes the win, All calls newest first, Resume with the count
 - [x] 2026-12-13: 3c code review: no blockers. Fixed: separate iOS "All calls" and "Patterns" buttons, VoiceOver announcements for Calls and messages, Dynamic Type for the large call and BINGO!, the iOS Play models created once (a throwaway `PlayViewModel` would reconcile wins), Bingo! shown on iOS only after a sheet closes (AC-29), TalkBack pane title on Bingo!, the message live region always composed, close buttons on the iOS sheets, the localized "Won" chip, a `primaryButton` size token, and more previews
-- [ ] next: iOS walk-through on the simulator (owner), PR 3c review; after merge, spec 003 → Done and this plan → `completed/`
+- [x] 2026-12-13: PR #17 (3c) merged; spec 003 Done, plan archived
+- [ ] open: the iOS walk-through (AC-29 Bingo! after the picker, VoiceOver) and the 36-Card and small-screen runs are not confirmed
 
 ## Decision log
 - 2026-12-13: new `feature/play` module. Game detail composes its Play entry point in the app layer from `PlayEntryViewModel`, keeping `feature → core` only.
@@ -44,5 +45,4 @@ Spec: ../../specs/003-play/spec.md · Plan: ../../specs/003-play/plan.md · Bran
 - None yet.
 
 ## Next session should start by
-- If PR 3c is merged: set spec 003 to `Done`, drop "in progress" for `feature/play` in CLAUDE.md and ARCHITECTURE.md, and move this plan to `docs/exec-plans/completed/`.
-- Still open from the wrap-up list: the 36-Card and small-screen run (iPhone SE, `Small_Phone_API_34`).
+- Spec 004 (game-history: finish a game, list finished games, read-only finished-game view). It has no spec yet, so draft one with the `spec-writer` subagent first. The screen flow already places "Finish game" as an action on Play.

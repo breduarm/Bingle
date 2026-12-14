@@ -1,6 +1,6 @@
 # Spec 003: Play
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Game detail, AC-18), [spec 002](../002-cards-manual/spec.md) (card list, Drafts, forward notes for 003), [screen flow](../../references/ui/screen-flow.md) (Play, Pattern picker, Bingo!), [bingo rules](../../references/bingo-rules-us-75.md) (calls, win patterns, rounds and active patterns, custom patterns), [glossary: Call, Daub / Mark, Pattern, Bingo, Draft, Standard card, Lucky-numbers card](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 3
 
