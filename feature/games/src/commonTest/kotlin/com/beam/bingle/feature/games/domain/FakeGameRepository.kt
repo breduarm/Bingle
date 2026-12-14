@@ -6,9 +6,11 @@ import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 /** In-memory [GameRepository]. Orders like the real one (date desc, then createdAt desc) unless [sortLikeDao] is false. */
 internal class FakeGameRepository : GameRepository {
@@ -30,10 +32,27 @@ internal class FakeGameRepository : GameRepository {
     var createCalls = 0
         private set
 
+    /** When set, [observeGame] waits for it before its first value, so a load can be "in progress". */
+    var observeGate: CompletableDeferred<Unit>? = null
+
+    /** When true, [update] fails with a storage error and changes nothing. */
+    var failOnUpdate = false
+
+    /** When set, [update] suspends until the test completes it, so a save can be "in progress". */
+    var updateGate: CompletableDeferred<Unit>? = null
+
+    /** Every call to [update], including failed ones. */
+    var updateCalls = 0
+        private set
+
     val saved: List<Game> get() = games.value
 
     fun add(vararg game: Game) {
         games.value = games.value + game
+    }
+
+    fun remove(id: GameId) {
+        games.value = games.value.filterNot { it.id == id }
     }
 
     override fun observeActiveGames(): Flow<List<Game>> = readFailure?.let { failure -> flow { throw failure } }
@@ -42,7 +61,10 @@ internal class FakeGameRepository : GameRepository {
         }
 
     override fun observeGame(id: GameId): Flow<Game?> = readFailure?.let { failure -> flow { throw failure } }
-        ?: games.map { list -> list.firstOrNull { it.id == id } }
+        ?: flow {
+            observeGate?.await()
+            emitAll(games.map { list -> list.firstOrNull { it.id == id } })
+        }
 
     override suspend fun create(game: Game): AppResult<Unit> {
         createCalls++
@@ -50,5 +72,14 @@ internal class FakeGameRepository : GameRepository {
         if (failOnCreate) return AppResult.Failure(AppError.Storage)
         games.value = games.value + game
         return AppResult.Success(Unit)
+    }
+
+    override suspend fun update(id: GameId, nickname: String, date: LocalDate): AppResult<Boolean> {
+        updateCalls++
+        updateGate?.await()
+        if (failOnUpdate) return AppResult.Failure(AppError.Storage)
+        if (games.value.none { it.id == id }) return AppResult.Success(false)
+        games.value = games.value.map { if (it.id == id) it.copy(nickname = nickname, date = date) else it }
+        return AppResult.Success(true)
     }
 }

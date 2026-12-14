@@ -19,7 +19,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 - Finishing a Game, History, and the finished-game view: spec 004. In 001 every Game is active. The History entry point on Home is hidden until 004 ships.
 - The Settings screen: spec 005, whose AC-1 adds the Settings entry point on Home. Sign-in and sync: spec 007.
 - Import of Sheets: spec 006.
-- Editing or deleting a Game. Deferred to a later spec; tracked in the [tech debt tracker](../../exec-plans/tech-debt-tracker.md).
+- Editing or deleting a Game. Deferred to a later spec; tracked in the [tech debt tracker](../../exec-plans/tech-debt-tracker.md). *(Editing the nickname and date: [spec 008](../008-game-card-adjustments/spec.md). Deleting: spec 009.)*
 - A separate "place" field. In the MVP the place, if any, is part of the nickname (e.g. "Friday at St. Mary's").
 
 ## User stories

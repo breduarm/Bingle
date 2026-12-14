@@ -11,16 +11,24 @@ import com.beam.bingle.feature.games.domain.GameRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
 
 internal class DefaultGameRepository(private val dao: GameDao) : GameRepository {
     override fun observeActiveGames(): Flow<List<Game>> = dao.observeActive().map { rows -> rows.map { it.toGame() } }
 
     override fun observeGame(id: GameId): Flow<Game?> = dao.observeById(id.value).map { it?.toGame() }
 
-    override suspend fun create(game: Game): AppResult<Unit> =
+    override suspend fun create(game: Game): AppResult<Unit> = storing {
+        dao.insert(game.toEntity())
+    }
+
+    override suspend fun update(id: GameId, nickname: String, date: LocalDate): AppResult<Boolean> = storing {
+        dao.update(id.value, nickname, date.toString()) > 0
+    }
+
+    private inline fun <T> storing(write: () -> T): AppResult<T> =
         try {
-            dao.insert(game.toEntity())
-            AppResult.Success(Unit)
+            AppResult.Success(write())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

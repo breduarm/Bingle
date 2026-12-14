@@ -118,4 +118,35 @@ class GameDaoTest : DatabaseTest() {
             reopened.close()
         }
     }
+
+    // Spec 008 AC-3, AC-4a
+    @Test
+    fun `update changes only the nickname and date`() = withDatabase { dao ->
+        dao.insert(game("a", date = "2026-12-12", createdAt = 1, finishedAt = 9))
+        dao.insert(game("b", date = "2026-12-12", createdAt = 2))
+
+        val changed = dao.update("a", nickname = "Renamed", date = "2026-11-30")
+
+        assertEquals(1, changed)
+        assertEquals(
+            GameEntity(id = "a", nickname = "Renamed", date = "2026-11-30", createdAtEpochMs = 1, finishedAtEpochMs = 9),
+            dao.getById("a"),
+        )
+        assertEquals("Game b", dao.getById("b")?.nickname)
+    }
+
+    @Test
+    fun `update of a missing game changes nothing`() = withDatabase { dao ->
+        assertEquals(0, dao.update("missing", nickname = "X", date = "2026-12-12"))
+    }
+
+    @Test
+    fun `active games follow an edited date`() = withDatabase { dao ->
+        dao.insert(game("a", date = "2026-12-01", createdAt = 1))
+        dao.insert(game("b", date = "2026-12-10", createdAt = 2))
+
+        dao.update("a", nickname = "Game a", date = "2026-12-20")
+
+        assertEquals(listOf("a", "b"), dao.observeActive().first().map { it.id })
+    }
 }

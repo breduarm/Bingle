@@ -3,24 +3,43 @@ import Shared
 
 struct FinishedGameView: View {
     @State private var model: FinishedGameModel
+    /// "Edit game" is shown (spec 008 AC-2), as a sheet like Create game.
+    @State private var isEditingGame = false
+    private let gameId: String
 
     init(gameId: String) {
+        self.gameId = gameId
         _model = State(initialValue: FinishedGameModel(gameId: gameId))
     }
 
     var body: some View {
-        FinishedGameContent(state: model.state)
+        FinishedGameContent(state: model.state, onEditGame: { isEditingGame = true })
             .task { await model.observe() }
+            .sheet(isPresented: $isEditingGame) {
+                NavigationStack {
+                    EditGameView(gameId: gameId, onClose: { isEditingGame = false })
+                }
+            }
     }
 }
 
 /// A finished Game, read-only (spec 004 AC-14 to AC-18): Play with the input removed. Nothing here can
-/// change the Game, so there is no keypad, Undo, or edit action. Stateless and previewable.
+/// change its play, so there is no keypad or Undo; only the nickname and date can be edited (spec 008 AC-2).
+/// Stateless and previewable.
 struct FinishedGameContent: View {
     let state: FinishedGameUiState
+    let onEditGame: () -> Void
 
     var body: some View {
-        content.navigationBarTitleDisplayMode(.inline)
+        content
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if case .content = onEnum(of: state) {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("action_edit_game", action: onEditGame)
+                    }
+                }
+            }
     }
 
     @ViewBuilder
@@ -206,17 +225,17 @@ private enum FinishedPreviews {
 }
 
 #Preview("Content") {
-    NavigationStack { FinishedGameContent(state: FinishedPreviews.content) }
+    NavigationStack { FinishedGameContent(state: FinishedPreviews.content, onEditGame: {}) }
 }
 
 #Preview("Error") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateError.shared) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateError.shared, onEditGame: {}) }
 }
 
 #Preview("Not found") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateNotFound.shared) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateNotFound.shared, onEditGame: {}) }
 }
 
 #Preview("Loading") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateLoading.shared) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateLoading.shared, onEditGame: {}) }
 }

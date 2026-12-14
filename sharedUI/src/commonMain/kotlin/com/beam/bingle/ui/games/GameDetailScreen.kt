@@ -15,6 +15,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
+import bingle.sharedui.generated.resources.action_edit_game
 import bingle.sharedui.generated.resources.action_play
 import bingle.sharedui.generated.resources.action_resume
 import bingle.sharedui.generated.resources.detail_cards_title
@@ -60,6 +62,7 @@ fun GameDetailRoute(
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onPlay: () -> Unit,
+    onEditGame: () -> Unit,
     onFinished: () -> Unit,
     viewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
     cardsViewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
@@ -73,7 +76,7 @@ fun GameDetailRoute(
     LaunchedEffect(state) {
         if (state == GameDetailUiState.Finished) currentOnFinished()
     }
-    GameDetailScreen(state, cards, playEntry, onAddCard = onAddCard, onOpenCard = onOpenCard, onPlay = onPlay)
+    GameDetailScreen(state, cards, playEntry, onAddCard = onAddCard, onOpenCard = onOpenCard, onPlay = onPlay, onEditGame = onEditGame)
 }
 
 /**
@@ -89,10 +92,21 @@ fun GameDetailScreen(
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onPlay: () -> Unit,
+    onEditGame: () -> Unit,
 ) {
     Scaffold(
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty.
-        topBar = { TopAppBar(title = {}) },
+        topBar = {
+            TopAppBar(
+                title = {},
+                actions = {
+                    // Spec 008 AC-1: the nickname and date can be fixed.
+                    if (state is GameDetailUiState.Content) {
+                        TextButton(onClick = onEditGame) { Text(stringResource(Res.string.action_edit_game)) }
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             // Offered for every Game, with or without Cards (spec 002 AC-1, AC-2).
             if (state is GameDetailUiState.Content) {
@@ -185,35 +199,36 @@ private fun GameDetailScreenPreview() = BingleTheme {
         onAddCard = {},
         onOpenCard = {},
         onPlay = {},
+        onEditGame = {},
     )
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNoCardsPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Empty, PlayEntryUiState.Disabled, onAddCard = {}, onOpenCard = {}, onPlay = {})
+    GameDetailScreen(previewGame, CardListUiState.Empty, PlayEntryUiState.Disabled, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenCardsErrorPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Error, PlayEntryUiState.Error, onAddCard = {}, onOpenCard = {}, onPlay = {})
+    GameDetailScreen(previewGame, CardListUiState.Error, PlayEntryUiState.Error, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenLoadingPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
+    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenErrorPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
+    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNotFoundPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {})
+    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
 }

@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.history.domain
 
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import kotlinx.coroutines.flow.Flow
 
@@ -11,4 +12,7 @@ internal interface HistoryRepository {
 
     /** The finished Game with [id], or null when there is none or it is still active. */
     suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?>
+
+    /** The Game row alone, kept current: a finished Game's nickname and date can be edited (spec 008). Fails like the flows above. */
+    fun observeGame(id: GameId): Flow<Game?>
 }

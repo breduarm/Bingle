@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.games.CreateGameRoute
+import com.beam.bingle.ui.games.EditGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
 import com.beam.bingle.ui.games.HomeRoute
 import com.beam.bingle.ui.history.FinishedGameRoute
@@ -31,6 +32,10 @@ internal data object CreateGame
 
 @Serializable
 internal data class GameDetail(val gameId: String)
+
+/** "Edit game" for an active or finished Game (spec 008). */
+@Serializable
+internal data class EditGame(val gameId: String)
 
 @Serializable
 internal data class Play(val gameId: String)
@@ -93,6 +98,7 @@ fun BingleNavHost() {
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
+                onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) },
                 // A finished Game never shows here (spec 004 AC-7). Pops only this entry, once.
                 onFinished = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
             )
@@ -117,7 +123,17 @@ fun BingleNavHost() {
         composable<History> { entry ->
             HistoryRoute(onOpenGame = { gameId -> if (entry.isResumed()) navController.navigate(FinishedGame(gameId)) })
         }
-        composable<FinishedGame> { entry -> FinishedGameRoute(gameId = entry.toRoute<FinishedGame>().gameId) }
+        composable<FinishedGame> { entry ->
+            val gameId = entry.toRoute<FinishedGame>().gameId
+            FinishedGameRoute(gameId = gameId, onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) })
+        }
+        composable<EditGame> { entry ->
+            // Pops only the editor, once: a repeated close can never pop the screen below.
+            EditGameRoute(
+                gameId = entry.toRoute<EditGame>().gameId,
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
         composable<Settings> { entry ->
             SettingsScreen(onOpenPatterns = { if (entry.isResumed()) navController.navigate(Patterns) })
         }

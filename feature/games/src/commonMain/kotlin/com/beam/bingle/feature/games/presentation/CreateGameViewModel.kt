@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.beam.bingle.feature.games.domain.CreateGameResult
 import com.beam.bingle.feature.games.domain.CreateGameUseCase
 import com.beam.bingle.feature.games.domain.Nickname
-import com.beam.bingle.feature.games.domain.NicknameError
 import com.beam.bingle.feature.games.domain.TodayProvider
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -32,7 +31,7 @@ class CreateGameViewModel internal constructor(
             is CreateGameEvent.NicknameChanged -> state.update {
                 it.copy(nickname = event.nickname, nicknameLength = Nickname.length(event.nickname), error = null)
             }
-            is CreateGameEvent.DateChanged -> state.update { it.copy(date = event.date) }
+            is CreateGameEvent.DateChanged -> state.update { it.copy(date = event.date, error = null) }
             CreateGameEvent.Confirm -> confirm()
             // Ignored while saving: the save can't be taken back, and it ends in navigation (AC-14).
             CreateGameEvent.Cancel -> if (!state.value.isSaving) effectChannel.trySend(CreateGameEffect.Close)
@@ -55,10 +54,5 @@ class CreateGameViewModel internal constructor(
                 }
             }
         }
-    }
-
-    private fun NicknameError.toUiError(): CreateGameError = when (this) {
-        NicknameError.Blank -> CreateGameError.NicknameRequired
-        NicknameError.TooLong -> CreateGameError.NicknameTooLong
     }
 }

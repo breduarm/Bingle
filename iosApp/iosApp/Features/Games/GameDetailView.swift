@@ -7,6 +7,8 @@ struct GameDetailView: View {
     @State private var playEntry: PlayEntryModel
     /// The Card editor being shown, if any. A full-screen cover, so no swipe can skip the leave prompt.
     @State private var editing: EditorTarget?
+    /// "Edit game" is shown (spec 008 AC-1), as a sheet like Create game.
+    @State private var isEditingGame = false
     private let gameId: String
     private let onPlay: () -> Void
     private let onFinished: () -> Void
@@ -29,13 +31,19 @@ struct GameDetailView: View {
             // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
             onAddCard: { openEditor(cardId: nil) },
             onOpenCard: { cardId in openEditor(cardId: cardId) },
-            onPlay: onPlay
+            onPlay: onPlay,
+            onEditGame: { isEditingGame = true }
         )
         .task { await model.observe() }
         .task { await cards.observe() }
         .task { await playEntry.observe() }
         .onChange(of: isFinished, initial: true) { _, finished in
             if finished { onFinished() }
+        }
+        .sheet(isPresented: $isEditingGame) {
+            NavigationStack {
+                EditGameView(gameId: gameId, onClose: { isEditingGame = false })
+            }
         }
         .fullScreenCover(item: $editing) { target in
             CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
@@ -68,6 +76,7 @@ struct GameDetailContent: View {
     let onAddCard: () -> Void
     let onOpenCard: (String) -> Void
     let onPlay: () -> Void
+    let onEditGame: () -> Void
 
     var body: some View {
         content
@@ -75,6 +84,10 @@ struct GameDetailContent: View {
             .toolbar {
                 // Offered for every Game, with or without Cards (spec 002 AC-1, AC-2).
                 if case .content = onEnum(of: state) {
+                    // Spec 008 AC-1: the nickname and date can be fixed.
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("action_edit_game", action: onEditGame)
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         Button("action_add_card", action: onAddCard)
                     }
@@ -159,7 +172,8 @@ private struct PlayEntryRow: View {
             playEntry: PlayEntryUiStateEnabled(callCount: 12),
             onAddCard: {},
             onOpenCard: { _ in },
-            onPlay: {}
+            onPlay: {},
+            onEditGame: {}
         )
     }
 }
@@ -172,13 +186,14 @@ private struct PlayEntryRow: View {
             playEntry: PlayEntryUiStateDisabled.shared,
             onAddCard: {},
             onOpenCard: { _ in },
-            onPlay: {}
+            onPlay: {},
+            onEditGame: {}
         )
     }
 }
 
 #Preview("Not found") {
     NavigationStack {
-        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {})
+        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {})
     }
 }

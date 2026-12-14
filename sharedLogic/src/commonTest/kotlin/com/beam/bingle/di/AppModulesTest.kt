@@ -83,6 +83,7 @@ class AppModulesTest : KoinTest {
                     override suspend fun getById(id: String): GameEntity? = null
                     override fun observeFinished(): Flow<List<FinishedGameRow>> = flowOf(emptyList())
                     override suspend fun insert(game: GameEntity) = Unit
+                    override suspend fun update(id: String, nickname: String, date: String): Int = 0
                 }
             }
             single<CardDao> {

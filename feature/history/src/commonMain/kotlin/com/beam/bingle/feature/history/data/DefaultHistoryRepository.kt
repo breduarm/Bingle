@@ -9,6 +9,7 @@ import com.beam.bingle.core.database.toCard
 import com.beam.bingle.core.database.toGame
 import com.beam.bingle.core.database.toWinPattern
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
@@ -23,6 +24,8 @@ import kotlinx.coroutines.flow.map
 internal class DefaultHistoryRepository(private val gameDao: GameDao, private val playDao: PlayDao) : HistoryRepository {
     override fun observeFinishedGames(): Flow<List<FinishedGameSummary>> =
         gameDao.observeFinished().map { rows -> rows.map { FinishedGameSummary(it.game.toGame(), it.winCount) } }
+
+    override fun observeGame(id: GameId): Flow<Game?> = gameDao.observeById(id.value).map { it?.toGame() }
 
     override suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?> =
         try {

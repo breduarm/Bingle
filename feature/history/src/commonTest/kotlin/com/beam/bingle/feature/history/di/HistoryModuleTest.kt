@@ -6,7 +6,7 @@ import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.FakeGameDao
-import com.beam.bingle.feature.history.domain.LoadFinishedGameUseCase
+import com.beam.bingle.feature.history.domain.ObserveFinishedGameUseCase
 import com.beam.bingle.feature.history.domain.ObserveFinishedGamesUseCase
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel
 import com.beam.bingle.feature.history.presentation.HistoryViewModel
@@ -28,7 +28,7 @@ class HistoryModuleTest : MainDispatcherTest() {
         val koin = koinApplication { modules(appGraph, historyModule) }.koin
 
         assertNotNull(koin.get<ObserveFinishedGamesUseCase>())
-        assertNotNull(koin.get<LoadFinishedGameUseCase>())
+        assertNotNull(koin.get<ObserveFinishedGameUseCase>())
         assertNotNull(koin.get<HistoryViewModel>())
         assertNotNull(koin.get<FinishedGameViewModel> { parametersOf(GameId("g1")) })
         koin.close()

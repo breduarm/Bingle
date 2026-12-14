@@ -26,4 +26,9 @@ class FakeGameDao : GameDao {
     override suspend fun insert(game: GameEntity) {
         rows.value = rows.value + FinishedGameRow(game, 0)
     }
+    override suspend fun update(id: String, nickname: String, date: String): Int {
+        if (rows.value.none { it.game.id == id }) return 0
+        rows.value = rows.value.map { if (it.game.id == id) it.copy(game = it.game.copy(nickname = nickname, date = date)) else it }
+        return 1
+    }
 }
