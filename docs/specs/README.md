@@ -18,7 +18,7 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | [002](002-cards-manual/spec.md) | cards-manual: type a card into a blank 5×5 card editor with live validation; edit and delete cards | Done | 001 |
 | [003](003-play/spec.md) | play: enter a called number, auto-mark all cards, detect bingo | Done | 002 |
 | [004](004-game-history/spec.md) | game-history: finish a game; list finished games; read-only finished-game view | Done | 003 |
-| [005](005-pattern-editor/spec.md) | pattern-editor: settings entry, pattern library; create, edit, and delete custom patterns | In progress | 003 |
+| [005](005-pattern-editor/spec.md) | pattern-editor: settings entry, pattern library; create, edit, and delete custom patterns | Done | 003 |
 | 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
 | 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
 
