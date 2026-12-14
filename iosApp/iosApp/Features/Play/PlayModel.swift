@@ -21,6 +21,16 @@ final class PlayModel {
         }
     }
 
+    /// Calls `onFinished` once the Game is finished (spec 004 AC-4).
+    func observeEffects(onFinished: () -> Void) async {
+        for await effect in viewModel.effects {
+            switch onEnum(of: effect) {
+            case .finished:
+                onFinished()
+            }
+        }
+    }
+
     func send(_ event: PlayEvent) {
         viewModel.onEvent(event: event)
     }

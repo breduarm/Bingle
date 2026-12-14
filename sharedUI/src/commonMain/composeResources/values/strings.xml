@@ -143,4 +143,39 @@
     <string name="bingo_win">%1$s · %2$s</string>
     <string name="bingo_announcement">Bingo! %1$s</string>
     <string name="bingo_keep_playing">Keep playing</string>
+
+    <string name="play_more">More options</string>
+    <string name="finish_action">Finish game</string>
+    <string name="finish_title">Finish this game?</string>
+    <string name="finish_body">%1$s, %2$s. A finished game moves to History and can't be changed.</string>
+    <plurals name="finish_win_count">
+        <item quantity="one">%1$d bingo</item>
+        <item quantity="other">%1$d bingos</item>
+    </plurals>
+    <string name="finish_confirm">Finish</string>
+    <string name="finish_cancel">Cancel</string>
+
+    <string name="home_history">History</string>
+    <string name="history_title">History</string>
+    <string name="history_empty_title">No finished games yet</string>
+    <string name="history_empty_body">When you finish a game from Play, it appears here.</string>
+    <string name="history_error">Couldn't load your finished games.</string>
+    <string name="history_no_bingo">No bingo</string>
+    <string name="finished_error">Couldn't load this game.</string>
+    <string name="finished_not_found">This game isn't in History.</string>
+    <string name="finished_played_on">Played %1$s</string>
+    <string name="finished_finished_on">Finished %1$s</string>
+    <string name="finished_wins">Wins</string>
+    <string name="finished_no_bingo">No bingo in this game</string>
+    <string name="finished_win">%1$s · %2$s · %3$s</string>
+    <string name="finished_win_description">%1$s, %2$s, winning call %3$s %4$d</string>
+    <string name="finished_patterns">Patterns</string>
+    <string name="finished_pattern_not_won">Not won</string>
+    <string name="finished_calls">Calls</string>
+    <string name="finished_call">%1$d. %2$s-%3$d</string>
+    <string name="finished_call_description">%1$s %2$d, call %3$d of %4$d</string>
+    <string name="finished_cards">Cards</string>
+    <string name="finished_card_won">Won: %1$s</string>
+    <string name="finished_not_played">Not played</string>
+    <string name="finished_draft_description">%1$s, incomplete, not played</string>
 </resources>

@@ -40,3 +40,20 @@ extension Kotlinx_datetimeLocalDate {
         )
     }
 }
+
+extension Kotlinx_datetimeLocalDateTime {
+    /// The date and time in the user's locale, e.g. "Dec 14, 2026 at 9:30 PM" in en-US (spec 004 AC-14).
+    /// The shared state already converted it to the device's time zone, so it is rebuilt here as is.
+    var formattedMediumShort: String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let utcMidnight = Date(timeIntervalSince1970: TimeInterval(date.toEpochDays()) * 86_400)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        var components = utc.dateComponents([.year, .month, .day], from: utcMidnight)
+        components.hour = Int(hour)
+        components.minute = Int(minute)
+        let instant = calendar.date(from: components) ?? date.localMidnight
+        return instant.formatted(date: .abbreviated, time: .shortened)
+    }
+}

@@ -34,7 +34,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 - **AC-2:** Given one or more active Games exist, when Home is shown, then each Game is listed as one row showing its nickname and its date.
 - **AC-3:** Given several active Games, when Home is shown, then they are ordered by Game date, newest date first; Games with the same date are ordered by creation, the most recently created first.
 - **AC-4:** Given Home is shown, then it has a "Create game" action that opens Create game, whether or not Games exist.
-- **AC-5:** Given only spec 001 is shipped (specs 004 and 005 are not), when Home is shown, then it shows no History entry point and no Settings entry point. Each appears when its spec ships.
+- **AC-5:** Given only spec 001 is shipped (specs 004 and 005 are not), when Home is shown, then it shows no History entry point and no Settings entry point. Each appears when its spec ships. *(History shipped with spec 004, whose AC-8 replaces the History part of this criterion.)*
 - **AC-6:** Given the app is closed and relaunched, when Home is shown, then every Game created before is still listed with the same nickname and date.
 - **AC-7:** Given the device has no network connection and the user is not signed in, when the user creates, lists, or opens Games, then every action in this spec works as it does online.
 

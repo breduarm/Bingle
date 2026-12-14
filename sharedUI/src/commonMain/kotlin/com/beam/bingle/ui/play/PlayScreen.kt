@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -22,7 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,6 +46,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_ok
+import bingle.sharedui.generated.resources.finish_action
+import bingle.sharedui.generated.resources.finish_body
+import bingle.sharedui.generated.resources.finish_cancel
+import bingle.sharedui.generated.resources.finish_confirm
+import bingle.sharedui.generated.resources.finish_title
+import bingle.sharedui.generated.resources.finish_win_count
 import bingle.sharedui.generated.resources.play_all_calls
 import bingle.sharedui.generated.resources.play_all_numbers_called
 import bingle.sharedui.generated.resources.play_all_patterns_won
@@ -53,6 +67,7 @@ import bingle.sharedui.generated.resources.play_marked_cards
 import bingle.sharedui.generated.resources.play_message_already_called
 import bingle.sharedui.generated.resources.play_message_out_of_range
 import bingle.sharedui.generated.resources.play_message_undid
+import bingle.sharedui.generated.resources.play_more
 import bingle.sharedui.generated.resources.play_no_calls
 import bingle.sharedui.generated.resources.play_not_on_any_card
 import bingle.sharedui.generated.resources.play_pattern_chip_description
@@ -69,12 +84,14 @@ import com.beam.bingle.feature.games.presentation.GameDetailUiState
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.play.presentation.BingoUi
 import com.beam.bingle.feature.play.presentation.CallUi
+import com.beam.bingle.feature.play.presentation.FinishPromptUi
 import com.beam.bingle.feature.play.presentation.LatestCallUi
 import com.beam.bingle.feature.play.presentation.PatternChipUi
 import com.beam.bingle.feature.play.presentation.PatternOptionUi
 import com.beam.bingle.feature.play.presentation.PatternPickerUi
 import com.beam.bingle.feature.play.presentation.PlayCardUi
 import com.beam.bingle.feature.play.presentation.PlayCellUi
+import com.beam.bingle.feature.play.presentation.PlayEffect
 import com.beam.bingle.feature.play.presentation.PlayEvent
 import com.beam.bingle.feature.play.presentation.PlayMessage
 import com.beam.bingle.feature.play.presentation.PlayUiState
@@ -97,12 +114,26 @@ import org.koin.core.parameter.parametersOf
 @Composable
 fun PlayRoute(
     gameId: String,
+    onFinished: () -> Unit,
     viewModel: PlayViewModel = koinViewModel(key = "play:$gameId") { parametersOf(GameId(gameId)) },
     gameViewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val game by gameViewModel.uiState.collectAsStateWithLifecycle()
-    PlayScreen(title = (game as? GameDetailUiState.Content)?.nickname, state = state, onEvent = viewModel::onEvent)
+    // Keep the nickname once the Game is finished, while Play leaves (spec 004 AC-4).
+    var title by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(game) {
+        (game as? GameDetailUiState.Content)?.let { title = it.nickname }
+    }
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                PlayEffect.Finished -> currentOnFinished()
+            }
+        }
+    }
+    PlayScreen(title = title, state = state, onEvent = viewModel::onEvent)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,6 +150,8 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit)
                         TextButton(onClick = { onEvent(PlayEvent.OpenPicker) }, enabled = state.bingo == null) {
                             Text(stringResource(Res.string.play_patterns))
                         }
+                        // Away from the keypad, Call and Undo, so it can't be hit between Calls (spec 004 AC-1, AC-2).
+                        if (state.callCount > 0) FinishMenu(enabled = state.canFinish, onEvent = onEvent)
                     }
                 },
             )
@@ -145,6 +178,57 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit)
     state.picker?.let { PatternPickerSheet(it, onEvent) }
     state.allCalls?.let { AllCallsSheet(it, onEvent) }
     state.bingo?.let { BingoDialog(it, onEvent) }
+    state.finishPrompt?.let { FinishDialog(it, isFinishing = state.isFinishing, onEvent = onEvent) }
+}
+
+/** No icon library yet: a "⋮" text glyph, read as "More options". */
+@Composable
+private fun FinishMenu(enabled: Boolean, onEvent: (PlayEvent) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val more = stringResource(Res.string.play_more)
+    Box {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = more }) {
+            Text("⋮", style = MaterialTheme.typography.titleLarge, modifier = Modifier.clearAndSetSemantics {})
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.finish_action)) },
+                enabled = enabled,
+                onClick = {
+                    expanded = false
+                    onEvent(PlayEvent.OpenFinish)
+                },
+            )
+        }
+    }
+}
+
+/** "Finish this game? 20 calls, 2 bingos. …" (spec 004 AC-3). Confirm is disabled while it saves (AC-5). */
+@Composable
+internal fun FinishDialog(prompt: FinishPromptUi, isFinishing: Boolean, onEvent: (PlayEvent) -> Unit) {
+    AlertDialog(
+        onDismissRequest = { if (!isFinishing) onEvent(PlayEvent.CancelFinish) },
+        title = { Text(stringResource(Res.string.finish_title)) },
+        text = {
+            Text(
+                stringResource(
+                    Res.string.finish_body,
+                    pluralStringResource(Res.plurals.play_call_count, prompt.callCount, prompt.callCount),
+                    pluralStringResource(Res.plurals.finish_win_count, prompt.winCount, prompt.winCount),
+                ),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onEvent(PlayEvent.ConfirmFinish) }, enabled = !isFinishing) {
+                Text(stringResource(Res.string.finish_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onEvent(PlayEvent.CancelFinish) }, enabled = !isFinishing) {
+                Text(stringResource(Res.string.finish_cancel))
+            }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -409,6 +493,12 @@ private fun BingoPreview() = BingleTheme {
         ),
         onEvent = {},
     )
+}
+
+@Preview
+@Composable
+private fun FinishDialogPreview() = BingleTheme {
+    FinishDialog(FinishPromptUi(callCount = 20, winCount = 2), isFinishing = false, onEvent = {})
 }
 
 @Preview
