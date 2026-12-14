@@ -7,7 +7,9 @@ import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.play.numbers
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
@@ -222,5 +224,20 @@ class PlayRulesTest {
 
         assertTrue(PlayRules.isWon(s, X.id))
         assertFalse(PlayRules.isWon(s, SINGLE_LINE.id))
+    }
+
+    // Spec 005: a custom Pattern's shape changed (AC-23)
+
+    @Test
+    fun `a changed shape removes wins that no longer hold and adds new ones`() {
+        val id = PatternId("p")
+        fun custom(shape: Set<Int>) = WinPattern(id, PatternName.Custom("Row"), listOf(shape))
+        // Card a's top row is called; card b's second row (4 17 32 47 67) is called too.
+        val s = PlaySnapshot(listOf(a, b), a.row(0).toList() + listOf(4, 17, 32, 47, 67), setOf(id), listOf(Win(a.id, id, 61)))
+
+        val changes = PlayRules.reconcile(s, patterns + custom(setOf(5, 6, 7, 8, 9)))
+
+        assertEquals(listOf(Win(a.id, id, 61)), changes.remove)
+        assertEquals(listOf(Win(b.id, id, 67)), changes.add)
     }
 }

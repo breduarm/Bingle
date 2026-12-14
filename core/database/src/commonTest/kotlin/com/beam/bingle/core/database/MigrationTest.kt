@@ -51,4 +51,27 @@ class MigrationTest : DatabaseTest() {
             db.close()
         }
     }
+
+    @Test
+    fun `3 to 4 keeps games cards calls and wins and adds pattern tables`() = runTest {
+        val name = "migration-3-4-test.db"
+        writeDatabase(name, VERSION_3_SQL)
+
+        // Room migrates on open and fails if the result doesn't match schema 4 exactly.
+        val db = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
+        try {
+            assertEquals("Friday", db.gameDao().observeById("game-1").first()?.nickname)
+            assertEquals("Sheet 2", db.cardDao().getById("card-1")?.label)
+            val play = db.playDao().loadPlay("game-1")
+            assertEquals(listOf(CallEntity("game-1", 14, seq = 1)), play.calls)
+            assertEquals(listOf("blackout"), play.activePatternIds)
+            assertEquals(listOf(WinEntity("game-1", "card-1", "blackout", 14)), play.wins)
+
+            val pattern = CustomPatternEntity(id = "p1", name = "Letter T", cells = "0,1,2,3,4,7,12,17,22", createdAtEpochMs = 3)
+            db.patternDao().save(pattern)
+            assertEquals(listOf(pattern), db.patternDao().observeLive().first())
+        } finally {
+            db.close()
+        }
+    }
 }

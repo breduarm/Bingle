@@ -26,7 +26,7 @@ Three PRs:
 ## Modules touched
 | Module | Change | Step |
 |---|---|---|
-| `core/common` | `String.collationKey()`-style `expect` comparator for locale-aware, case-insensitive ordering (`Collator` on Android, `localizedCaseInsensitiveCompare` on iOS), tested like `graphemeLength` | 5a |
+| `core/common` | `NameOrder`, an `expect`-backed comparator for locale-aware, case-insensitive ordering (`Collator` on Android, `localizedCaseInsensitiveCompare` on iOS), tested like `graphemeLength` | 5a |
 | `core/model` | `PatternRules` (pure): name trim, the 30-character limit, a case-insensitive name key, "at least one Cell besides the center", same-shape lookup | 5a |
 | `core/database` | `CustomPatternEntity`, `FinishedGamePatternEntity`, `PatternDao`, the Pattern ↔ entity mapping (`PatternMapper.kt`, shape encoded like Cells), the copy in `PlayDao.finishGame`, and `PlayDao.loadFinishedPatterns`. **Version 3 → 4, auto-migration (two new tables)** | 5a |
 | `core/database-testing` | `FakePatternDao` (shared by play, patterns and sharedLogic tests) | 5a |
@@ -43,17 +43,16 @@ Three PRs:
 ```kotlin
 // core/model
 public object PatternRules {
-    public const val NAME_MAX: Int = 30
-    public fun trimName(raw: String): String
+    public const val NAME_MAX_LENGTH: Int = 30
     /** Case-insensitive identity of a name (AC-14). */
     public fun nameKey(name: String): String
-    public fun nameProblem(trimmed: String, takenKeys: Set<String>): PatternNameProblem?   // Empty, TooLong, Taken
     /** True when [shape] has a Cell besides the center (AC-11). */
     public fun hasCellBesidesCenter(shape: Set<Int>): Boolean
-    /** The first Pattern with a shape of exactly these Cells (AC-15). */
-    public fun sameShapeAs(shape: Set<Int>, patterns: List<WinPattern>): WinPattern?
+    /** The first Pattern, other than [except], with a shape of exactly these Cells (AC-15). */
+    public fun sameShapeAs(shape: Set<Int>, patterns: List<WinPattern>, except: PatternId? = null): WinPattern?
 }
-public enum class PatternNameProblem { EMPTY, TOO_LONG, TAKEN }
+// feature/patterns (as built, see the exec plan): trimming and PatternNameProblem { EMPTY, TOO_LONG, TAKEN },
+// because counting user-visible characters needs core/common's graphemeLength.
 
 // core/database
 @Entity(tableName = "custom_patterns")
@@ -65,8 +64,8 @@ public data class FinishedGamePatternEntity(val gameId: String, val patternId: S
     /** Live custom Patterns (not deleted). Order is applied in Kotlin (locale collation). */
     public abstract fun observeLive(): Flow<List<CustomPatternEntity>>
     public abstract suspend fun getLive(id: String): CustomPatternEntity?
-    /** Inserts or updates; refuses a name another live Pattern has (checked in the transaction, AC-14). */
-    @Transaction public open suspend fun save(pattern: CustomPatternEntity, nameKey: (String) -> String)
+    /** Inserts or updates (keeping the creation time); refuses a deleted id, and a name another live Pattern has (AC-14). */
+    @Transaction public open suspend fun save(pattern: CustomPatternEntity)   // PatternDeletedException, PatternNameTakenException
     /** Unfinished Games where it is active (the delete prompt, AC-24). */
     public abstract suspend fun countActiveGamesUsing(id: String): Int
     /** Soft delete; removes it from every unfinished Game's active Patterns; keeps wins (AC-24, AC-25). */
@@ -80,7 +79,7 @@ public fun CustomPatternEntity.toWinPattern(): WinPattern   // PatternName.Custo
 public fun FinishedGamePatternEntity.toWinPattern(): WinPattern
 
 // feature/play
-internal class DefaultPatternCatalog(patternDao: PatternDao, compare: Comparator<String>) : PatternCatalog
+internal class DefaultPatternCatalog(patternDao: PatternDao) : PatternCatalog   // sorts with core/common's NameOrder
 // PlayEvent: + PatternCreated(patternId)   — selects it in the open picker once the catalog has it (AC-28)
 // PatternPickerUi: + canCreate = true
 
@@ -148,7 +147,7 @@ class PatternEditorViewModel(patternId: PatternId?, builtInNames: List<String>) 
 | AC | Test |
 |---|---|
 | AC-1, AC-2 | UI: Home → Settings → Patterns → back (manual run, previews) |
-| AC-3 | `PatternLibraryViewModelTest`: `built-ins first in fixed order then custom by name`; `DefaultPatternCatalogTest`: `custom patterns sorted with the locale comparator`; `CollationTest` (core/common, both platforms): `orders ignoring case` |
+| AC-3 | `PatternLibraryViewModelTest`: `built-ins first in fixed order then custom by name`; `DefaultPatternCatalogTest`: `custom patterns sorted with the locale comparator`; `NameOrderTest` (core/common, both platforms): `ignores case` |
 | AC-4 | `PatternLibraryViewModelTest`: `no custom patterns is an empty custom section` |
 | AC-5, AC-7 | UI (manual run); `PatternEditorViewModelTest`: `opening an existing pattern shows its name and shape` |
 | AC-6 | `PatternLibraryViewModelTest`: `built-in rows are marked built-in`; `PatternEditorViewModelTest`: `a built-in id is not found` |

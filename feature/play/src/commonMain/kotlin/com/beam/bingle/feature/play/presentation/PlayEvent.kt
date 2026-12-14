@@ -20,6 +20,14 @@ sealed interface PlayEvent {
 
     data object DismissPicker : PlayEvent
 
+    /**
+     * A Pattern was just made from the picker's "New pattern" (spec 005 AC-28): it is selected in the picker, with
+     * the other selections kept, as soon as the catalog has it. Nothing is saved until the picker is confirmed.
+     * The screen must not send [DismissPicker] while the Pattern editor is shown over the picker, or the
+     * selection is lost. If the picker is closed anyway (e.g. Play was recreated), it opens with the active Patterns.
+     */
+    data class PatternCreated(val patternId: String) : PlayEvent
+
     data object ShowAllCalls : PlayEvent
 
     data object HideAllCalls : PlayEvent

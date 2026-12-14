@@ -4,6 +4,7 @@ import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.database.CallEntity
 import com.beam.bingle.core.database.CardEntity
+import com.beam.bingle.core.database.FinishedGamePatternEntity
 import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PlayRows
@@ -12,7 +13,9 @@ import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -67,6 +70,20 @@ class DefaultHistoryRepositoryTest {
         assertEquals(listOf(52, 7), finished.calls)
         assertEquals(setOf(PatternId("x")), finished.activePatterns)
         assertEquals(listOf(Win(CardId("a"), PatternId("x"), 7)), finished.wins)
+    }
+
+    @Test
+    fun `loads the custom patterns copied at the finish`() = runTest {
+        gameDao.rows.value = listOf(FinishedGameRow(game("g1", 900), 1))
+        playDao.rows = PlayRows(emptyList(), listOf(CallEntity("g1", 7, 1)), listOf("p1"), emptyList(), isFinished = true)
+        playDao.finishedPatterns = listOf(
+            FinishedGamePatternEntity("g1", "p1", "Stamp", "0,1,5,6"),
+            FinishedGamePatternEntity("g1", "bad", "Bad", "0,x"),
+        )
+
+        val finished = assertNotNullSuccess(repository.loadFinishedGame(GameId("g1")))
+
+        assertEquals(listOf(WinPattern(PatternId("p1"), PatternName.Custom("Stamp"), listOf(setOf(0, 1, 5, 6)))), finished.customPatterns)
     }
 
     @Test

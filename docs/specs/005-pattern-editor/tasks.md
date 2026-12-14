@@ -4,30 +4,30 @@ Tasks are small and ordered, so each can be checked off on its own. Each is tagg
 
 ## 5a: Storage, Play and History (PR 1)
 ### Rules and helpers
-- [ ] `CollationTest` first, then the `expect`/`actual` locale comparator in `core/common` (AC-3)
-- [ ] `PatternRulesTest` first, then `PatternRules` and `PatternNameProblem` in `core/model` (AC-11 to AC-15)
-- [ ] `WinRulesTest`: custom-shape cases for the center on standard and lucky Cards (AC-29)
+- [x] `NameOrderTest` first, then `NameOrder`, the `expect`/`actual` locale comparator in `core/common` (AC-3)
+- [x] `PatternRulesTest` first, then `PatternRules` in `core/model`: name key, shape rules (AC-11, AC-14, AC-15). The name length, empty and taken checks move to 5b (see the exec plan)
+- [x] `WinRulesTest`: custom-shape cases for the center on standard and lucky Cards (AC-29)
 
 ### Storage (migration approved before starting)
-- [ ] `PatternMapperTest` first: shape encoding, entity ↔ `WinPattern` (AC-22, AC-26)
-- [ ] `CustomPatternEntity`, `FinishedGamePatternEntity`, `PatternMapper.kt`
-- [ ] `PatternDaoTest` first: save/update, live names ignoring case, reuse of a deleted name, soft delete clears unfinished Games only and keeps wins, active Game count, reopen (AC-14, AC-16, AC-22, AC-24, AC-25, AC-31)
-- [ ] `PatternDao`; `BingleDatabase` version 4 with `AutoMigration(3, 4)`; schema `4.json`
-- [ ] `MigrationTest`: 3 → 4 keeps Games, Cards, Calls and wins
-- [ ] `PlayDaoTest` first: finish copies referred custom Patterns; a later edit or delete leaves the copy (AC-26)
-- [ ] `PlayDao.finishGame` copy, `loadFinishedPatterns`
-- [ ] `FakePatternDao` in `core/database-testing`; `FakePlayDao` gains `loadFinishedPatterns`
+- [x] `PatternMapperTest` first: shape encoding, entity ↔ `WinPattern` (AC-22, AC-26)
+- [x] `CustomPatternEntity`, `FinishedGamePatternEntity`, `PatternMapper.kt`
+- [x] `PatternDaoTest` first: save/update, live names ignoring case, reuse of a deleted name, soft delete clears unfinished Games only and keeps wins, active Game count, reopen (AC-14, AC-16, AC-22, AC-24, AC-25, AC-31)
+- [x] `PatternDao`; `BingleDatabase` version 4 with `AutoMigration(3, 4)`; schema `4.json`
+- [x] `MigrationTest`: 3 → 4 keeps Games, Cards, Calls and wins
+- [x] `PlayDaoTest` first: finish copies referred custom Patterns; a later edit or delete leaves the copy (AC-26)
+- [x] `PlayDao.finishGame` copy, `loadFinishedPatterns`
+- [x] `FakePatternDao` in `core/database-testing`; `FakePlayDao` gains `loadFinishedPatterns`
 
 ### Play
-- [ ] `DefaultPatternCatalogTest` first, then `DefaultPatternCatalog` replacing `BuiltInPatternCatalog`; bind `PatternDao` (AC-3, AC-22, AC-27)
-- [ ] `PlayRulesTest`: a changed shape re-checks wins (AC-23)
-- [ ] `PlayViewModelTest` first: catalog change reconciles; custom Patterns in the picker; `PatternCreated` selects it, also when it arrives later; no active Pattern left opens the picker (AC-23, AC-25, AC-27, AC-28)
-- [ ] `PlayEvent.PatternCreated`, `PatternPickerUi.canCreate`
+- [x] `DefaultPatternCatalogTest` first, then `DefaultPatternCatalog` replacing `BuiltInPatternCatalog`; bind `PatternDao` (AC-3, AC-22, AC-27)
+- [x] `PlayRulesTest`: a changed shape re-checks wins (AC-23)
+- [x] `PlayViewModelTest` first: catalog change reconciles; custom Patterns in the picker; `PatternCreated` selects it, also when it arrives later; no active Pattern left opens the picker (AC-23, AC-25, AC-27, AC-28)
+- [x] `PlayEvent.PatternCreated`, `PatternPickerUi.canCreate`
 
 ### History
-- [ ] `FinishedGameMapperTest` first: custom wins and active Patterns from the copy (AC-26)
-- [ ] `FinishedGame.customPatterns`, `DefaultHistoryRepository` reads the copy, mapper resolves it
-- [ ] `/verify`, then open PR 5a
+- [x] `FinishedGameMapperTest` first: custom wins and active Patterns from the copy (AC-26)
+- [x] `FinishedGame.customPatterns`, `DefaultHistoryRepository` reads the copy, mapper resolves it
+- [x] `/verify`, then open PR 5a
 
 ## 5b: `feature/patterns` (PR 2)
 - [ ] New `feature/patterns` module (`bingle.kmp.feature`), `settings.gradle.kts`

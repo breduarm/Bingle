@@ -62,6 +62,10 @@ class PlayViewModel internal constructor(
         val isCalling: Boolean = false,
         val isUndoing: Boolean = false,
         val pickerSelection: Set<PatternId>? = null,
+        /** A Pattern made from the picker's "New pattern", not selected yet: Play or the catalog hasn't got it (spec 005 AC-28). */
+        val pendingCreated: PatternId? = null,
+        /** [pendingCreated] may still open the picker (it was closed, e.g. Play was recreated while the editor was open). */
+        val pendingOpensPicker: Boolean = false,
         val isSavingPatterns: Boolean = false,
         val pickerOpenedOnce: Boolean = false,
         val showAllCalls: Boolean = false,
@@ -94,8 +98,10 @@ class PlayViewModel internal constructor(
                     data.value = fresh
                     if (fresh.snapshot.isFinished) {
                         sendFinishedOnce()
+                        resolvePendingCreated(fresh)
                     } else {
                         openPickerOnFirstLoad(fresh)
+                        resolvePendingCreated(fresh)
                         reconcile()
                     }
                 }
@@ -111,7 +117,10 @@ class PlayViewModel internal constructor(
             PlayEvent.OpenPicker -> openPicker()
             is PlayEvent.TogglePattern -> togglePattern(PatternId(event.patternId))
             PlayEvent.ConfirmPicker -> confirmPicker()
-            PlayEvent.DismissPicker -> local.update { if (it.isSavingPatterns) it else it.copy(pickerSelection = null) }
+            PlayEvent.DismissPicker -> local.update {
+                if (it.isSavingPatterns) it else it.copy(pickerSelection = null, pendingCreated = null, pendingOpensPicker = false)
+            }
+            is PlayEvent.PatternCreated -> patternCreated(PatternId(event.patternId))
             PlayEvent.ShowAllCalls -> local.update { it.copy(showAllCalls = true) }
             PlayEvent.HideAllCalls -> local.update { it.copy(showAllCalls = false) }
             PlayEvent.DismissBingo -> local.update { it.copy(bingo = emptyList()) }
@@ -217,6 +226,36 @@ class PlayViewModel internal constructor(
         local.update { it.copy(pickerSelection = d.snapshot.activePatterns intersect known) }
     }
 
+    /**
+     * Selects [id] in the picker (spec 005 AC-28), keeping the picker's other selections. If the picker is closed,
+     * it opens with the active Patterns, unless the Bingo! dialog or the finish prompt is up. Ignored while the
+     * selection is saving. Resolved once Play has loaded and the catalog has the Pattern.
+     */
+    private fun patternCreated(id: PatternId) {
+        local.update { if (it.isSavingPatterns) it else it.copy(pendingCreated = id, pendingOpensPicker = true) }
+        data.value?.let(::resolvePendingCreated)
+    }
+
+    private fun resolvePendingCreated(d: PlayData) {
+        local.update { l ->
+            val id = l.pendingCreated ?: return@update l
+            if (d.snapshot.isFinished) return@update l.copy(pendingCreated = null, pendingOpensPicker = false)
+            if (l.isSavingPatterns) return@update l
+            val known = d.patterns.map { it.id }.toSet()
+            val selection = l.pickerSelection ?: when {
+                // The picker was dismissed meanwhile, or another dialog is up: drop it.
+                !l.pendingOpensPicker || l.bingo.isNotEmpty() || l.finishPromptOpen ->
+                    return@update l.copy(pendingCreated = null, pendingOpensPicker = false)
+                else -> d.snapshot.activePatterns intersect known
+            }
+            if (id in known) {
+                l.copy(pickerSelection = selection + id, pendingCreated = null, pendingOpensPicker = false)
+            } else {
+                l.copy(pickerSelection = selection, pendingOpensPicker = false)
+            }
+        }
+    }
+
     private fun togglePattern(id: PatternId) {
         local.update { l ->
             val selection = l.pickerSelection ?: return@update l
@@ -234,7 +273,13 @@ class PlayViewModel internal constructor(
             val result = writes.withLock { freshData()?.let { setActivePatterns(gameId, it, selection) } }
             local.update {
                 when (result) {
-                    is AppResult.Success -> it.copy(isSavingPatterns = false, pickerSelection = null, bingo = it.bingo + result.value)
+                    is AppResult.Success -> it.copy(
+                        isSavingPatterns = false,
+                        pickerSelection = null,
+                        pendingCreated = null,
+                        pendingOpensPicker = false,
+                        bingo = it.bingo + result.value,
+                    )
                     is AppResult.Failure, null -> it.copy(isSavingPatterns = false, saveFailed = true)
                 }
             }
@@ -299,6 +344,7 @@ class PlayViewModel internal constructor(
                         PatternOptionUi(it.id.value, it.name, it.preview.sorted(), it.id in selection, PlayRules.isWon(s, it.id))
                     },
                     canConfirm = selection.isNotEmpty() && !l.isSavingPatterns,
+                    canCreate = !l.isSavingPatterns,
                 )
             },
             needsPatterns = known.isEmpty() && l.pickerSelection == null,

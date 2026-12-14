@@ -53,8 +53,11 @@ data class LatestCallUi(val call: CallUi, val markedCards: Int)
 
 data class PatternChipUi(val id: String, val name: PatternName, val isWon: Boolean)
 
-/** @property canConfirm at least one Pattern is selected (AC-5). */
-data class PatternPickerUi(val options: List<PatternOptionUi>, val canConfirm: Boolean)
+/**
+ * @property canConfirm at least one Pattern is selected (AC-5).
+ * @property canCreate "New pattern" is offered (spec 005 AC-28): not while the selection is saving.
+ */
+data class PatternPickerUi(val options: List<PatternOptionUi>, val canConfirm: Boolean, val canCreate: Boolean = true)
 
 /** @property preview the cell indices of the shape to draw on a 5×5 grid, row-major. */
 data class PatternOptionUi(

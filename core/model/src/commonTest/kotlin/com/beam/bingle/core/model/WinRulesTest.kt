@@ -118,4 +118,28 @@ class WinRulesTest {
         assertNull(WinRules.completedShape(full, singleLine, middleRow))
         assertEquals((0..4).map { index(2, it) }.toSet(), WinRules.completedShape(full, singleLine, middleRow + 35))
     }
+
+    // A custom Pattern (spec 005 AC-29) follows the same rules: one shape, the center allowed in it.
+
+    @Test
+    fun `custom shape with the center counts free as marked on a standard card`() {
+        val corner = WinPattern(PatternId("p"), PatternName.Custom("Corner and center"), listOf(setOf(index(0, 0), CardLayout.CENTER)))
+
+        assertEquals(setOf(index(0, 0), CardLayout.CENTER), WinRules.completedShape(standard, corner, called = setOf(14)))
+    }
+
+    @Test
+    fun `custom shape with the center needs its number on a lucky card`() {
+        val center = WinPattern(PatternId("p"), PatternName.Custom("Center"), listOf(setOf(index(1, 1), CardLayout.CENTER)))
+
+        assertNull(WinRules.completedShape(lucky, center, called = setOf(17)))
+        assertEquals(setOf(index(1, 1), CardLayout.CENTER), WinRules.completedShape(lucky, center, called = setOf(17, 35)))
+    }
+
+    @Test
+    fun `custom shape with a free cell never completes on a lucky card`() {
+        val topLeft = WinPattern(PatternId("p"), PatternName.Custom("Top left"), listOf(setOf(index(0, 0), index(0, 1))))
+
+        assertNull(WinRules.completedShape(lucky, topLeft, called = (1..75).toSet()))
+    }
 }

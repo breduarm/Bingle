@@ -1,5 +1,6 @@
 package com.beam.bingle.feature.history.presentation
 
+import com.beam.bingle.core.common.NameOrder
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout
@@ -7,6 +8,7 @@ import com.beam.bingle.core.model.Calls
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.model.WinRules
 import com.beam.bingle.feature.history.domain.FinishedGame
@@ -17,12 +19,20 @@ import kotlinx.datetime.toLocalDateTime
  * Builds the Finished game view from what was kept (spec 004 AC-14 to AC-18). Marks and winning cells
  * come from the shared [WinRules], so the view draws a Card exactly as Play did.
  *
- * Only built-in Patterns are known until spec 005; a win or an active Pattern with another id is left out.
- * A win whose Card or Call is not in the Game can't be shown either, so it is left out too (storage keeps them consistent).
+ * Patterns are the built-ins and the custom ones copied when the Game was finished (spec 005 AC-26), listed in that
+ * order, custom ones by name. A win or an active Pattern with another id can't be drawn, so it is left out, as is a
+ * win whose Card or Call is not in the Game (storage keeps them consistent).
  */
 internal object FinishedGameMapper {
     fun toContent(finished: FinishedGame, timeZone: TimeZone): FinishedGameUiState.Content {
         val game = finished.game
+        val patterns = BuiltInPattern.entries.map { it.pattern } +
+            finished.customPatterns.sortedWith(
+                compareBy<WinPattern, String>(NameOrder) { (it.name as? PatternName.Custom)?.text.orEmpty() }.thenBy { it.id.value },
+            )
+        val patternsById = patterns.associateBy { it.id }
+        val order = patterns.withIndex().associate { (i, pattern) -> pattern.id to i }
+        fun patternOf(id: PatternId): WinPattern? = patternsById[id]
         val finishedAt = requireNotNull(game.finishedAt) { "the game must be finished" }
         val position = finished.calls.withIndex().associate { (i, number) -> number to i + 1 }
         fun callUi(number: Int) = FinishedCallUi(position.getValue(number), number, Calls.columnOf(number).name)
@@ -39,7 +49,7 @@ internal object FinishedGameMapper {
             compareBy(
                 { (win) -> position.getValue(win.callNumber) },
                 { (_, card) -> numbers.getValue(card.id) },
-                { (_, _, pattern) -> builtInOrder(pattern.id) },
+                { (_, _, pattern) -> order.getValue(pattern.id) },
             ),
         )
 
@@ -51,7 +61,7 @@ internal object FinishedGameMapper {
                 FinishedWinUi(card.label, numbers.getValue(card.id), pattern.name, callUi(win.callNumber))
             },
             patterns = finished.activePatterns.mapNotNull(::patternOf)
-                .sortedBy { builtInOrder(it.id) }
+                .sortedBy { order.getValue(it.id) }
                 .map { pattern -> PatternResultUi(pattern.id.value, pattern.name, finished.wins.any { it.patternId == pattern.id }) },
             calls = finished.calls.map(::callUi),
             cards = finished.cards.map { card ->
@@ -72,10 +82,6 @@ internal object FinishedGameMapper {
             },
         )
     }
-
-    private fun patternOf(id: PatternId): WinPattern? = BuiltInPattern.of(id)?.pattern
-
-    private fun builtInOrder(id: PatternId): Int = BuiltInPattern.entries.indexOfFirst { it.id == id }
 
     /** A Draft gets no Calls, so nothing on it is marked: it was never played (spec 003). */
     private fun cellsUi(card: BingoCard, called: Set<Int>): List<FinishedCellUi> = card.layout.cells.mapIndexed { i, cell ->
