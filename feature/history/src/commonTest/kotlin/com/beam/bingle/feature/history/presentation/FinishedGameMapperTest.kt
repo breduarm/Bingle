@@ -10,6 +10,7 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.history.GAME
 import com.beam.bingle.feature.history.domain.FinishedGame
 import com.beam.bingle.feature.history.standardRows
@@ -41,7 +42,8 @@ class FinishedGameMapperTest {
         calls: List<Int> = this.calls,
         patterns: Set<PatternId> = setOf(X.id, SINGLE_LINE.id),
         wins: List<Win> = emptyList(),
-    ) = FinishedGame(game, cards, calls, patterns, wins)
+        customPatterns: List<WinPattern> = emptyList(),
+    ) = FinishedGame(game, cards, calls, patterns, wins, customPatterns)
 
     private fun content(f: FinishedGame = finished(), zone: TimeZone = TimeZone.UTC) = FinishedGameMapper.toContent(f, zone)
 
@@ -170,10 +172,49 @@ class FinishedGameMapperTest {
     }
 
     @Test
-    fun `unknown patterns are left out until spec 005`() {
+    fun `a pattern that is neither built-in nor copied is left out`() {
         val shown = content(finished(patterns = setOf(PatternId("custom-1"), X.id), wins = listOf(Win(a.id, PatternId("custom-1"), 64))))
 
         assertEquals(listOf("x"), shown.patterns.map { it.id })
         assertTrue(shown.wins.isEmpty())
+    }
+
+    // Spec 005 AC-26: custom Patterns come from the copy made when the Game was finished
+
+    private val row3 = setOf(15, 16, 17, 18, 19)
+    private fun custom(id: String, name: String, shape: Set<Int>) = WinPattern(PatternId(id), PatternName.Custom(name), listOf(shape))
+
+    @Test
+    fun `custom wins show the copied name and shape`() {
+        val stripe = custom("p1", "Stripe", row3)
+
+        val shown = content(finished(patterns = setOf(PatternId("p1")), wins = listOf(Win(a.id, PatternId("p1"), 64)), customPatterns = listOf(stripe)))
+
+        assertEquals(listOf(FinishedWinUi(null, 1, PatternName.Custom("Stripe"), FinishedCallUi(6, 64, "O"))), shown.wins)
+        assertEquals(listOf(CardWinUi(PatternName.Custom("Stripe"), row3.sorted())), shown.cards.first { it.id == "a" }.wins)
+        assertEquals(listOf(PatternResultUi("p1", PatternName.Custom("Stripe"), isWon = true)), shown.patterns)
+    }
+
+    @Test
+    fun `custom patterns follow the built-ins by name ignoring case`() {
+        val shown = content(
+            finished(
+                patterns = setOf(PatternId("b"), PatternId("a"), X.id),
+                customPatterns = listOf(custom("b", "Banana", setOf(0, 6)), custom("a", "apple", setOf(1, 2))),
+            ),
+        )
+
+        assertEquals(listOf("x", "a", "b"), shown.patterns.map { it.id })
+    }
+
+    @Test
+    fun `a won pattern deleted before the finish still shows its win`() {
+        // Not active any more (the delete removed it), but its win and its copy were kept.
+        val shown = content(
+            finished(patterns = setOf(X.id), wins = listOf(Win(a.id, PatternId("gone"), 64)), customPatterns = listOf(custom("gone", "Old row", row3))),
+        )
+
+        assertEquals(listOf(PatternName.Custom("Old row")), shown.wins.map { it.patternName })
+        assertEquals(listOf("x"), shown.patterns.map { it.id })
     }
 }

@@ -94,12 +94,19 @@ public abstract class PlayDao {
     /**
      * Finishes the Game at [atEpochMs] (spec 004 AC-4). Only an active Game with at least one Call can be
      * finished; returns false, changing nothing, otherwise, so a second confirm finishes once (AC-5).
+     * Copies the custom Patterns it refers to (active, or won), so it keeps them as they are now (spec 005 AC-26).
      */
     @Transaction
     public open suspend fun finishGame(gameId: String, atEpochMs: Long): Boolean {
         if (lastSeq(gameId) == null) return false
-        return markFinished(gameId, atEpochMs) == 1
+        if (markFinished(gameId, atEpochMs) != 1) return false
+        copyCustomPatterns(gameId)
+        return true
     }
+
+    /** A finished Game's custom Patterns, as they were when it was finished (spec 005 AC-26). */
+    @Query("SELECT * FROM finished_game_patterns WHERE gameId = :gameId ORDER BY patternId ASC")
+    public abstract suspend fun loadFinishedPatterns(gameId: String): List<FinishedGamePatternEntity>
 
     private suspend fun requireActive(gameId: String) {
         if (finishedAt(gameId) != null) throw GameFinishedException(gameId)
@@ -110,6 +117,14 @@ public abstract class PlayDao {
 
     @Query("UPDATE games SET finishedAtEpochMs = :atEpochMs WHERE id = :gameId AND finishedAtEpochMs IS NULL")
     protected abstract suspend fun markFinished(gameId: String, atEpochMs: Long): Int
+
+    // Deleted Patterns too: a win on one keeps its name and shape (spec 005 AC-25).
+    @Query(
+        "INSERT INTO finished_game_patterns (gameId, patternId, name, cells) " +
+            "SELECT :gameId, p.id, p.name, p.cells FROM custom_patterns p WHERE p.id IN " +
+            "(SELECT patternId FROM active_patterns WHERE gameId = :gameId UNION SELECT patternId FROM wins WHERE gameId = :gameId)",
+    )
+    protected abstract suspend fun copyCustomPatterns(gameId: String)
 
     @Query("SELECT * FROM cards WHERE gameId = :gameId ORDER BY createdAtEpochMs ASC, id ASC")
     protected abstract suspend fun cards(gameId: String): List<CardEntity>

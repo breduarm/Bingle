@@ -3,6 +3,7 @@ package com.beam.bingle.core.database.testing
 import com.beam.bingle.core.database.ActivePatternEntity
 import com.beam.bingle.core.database.CallEntity
 import com.beam.bingle.core.database.CardEntity
+import com.beam.bingle.core.database.FinishedGamePatternEntity
 import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.PlayRows
 import com.beam.bingle.core.database.WinEntity
@@ -32,6 +33,9 @@ public class FakePlayDao : PlayDao() {
     /** Each [finishGame]: the game id and the time. */
     public val finished: MutableList<Pair<String, Long>> = mutableListOf()
 
+    /** What [loadFinishedPatterns] returns: the copies whose game id matches. */
+    public var finishedPatterns: List<FinishedGamePatternEntity> = emptyList()
+
     private fun <T> answer(value: T): T {
         failure?.let { throw it }
         return value
@@ -52,6 +56,9 @@ public class FakePlayDao : PlayDao() {
         answer(finished.add(gameId to atEpochMs))
         return finishResult
     }
+    override suspend fun loadFinishedPatterns(gameId: String): List<FinishedGamePatternEntity> =
+        answer(finishedPatterns.filter { it.gameId == gameId })
+    override suspend fun copyCustomPatterns(gameId: String): Unit = Unit
     override suspend fun finishedAt(gameId: String): Long? = null
     override suspend fun markFinished(gameId: String, atEpochMs: Long): Int = 0
     override suspend fun cards(gameId: String): List<CardEntity> = emptyList()

@@ -295,4 +295,56 @@ class PlayDaoTest : DatabaseTest() {
 
         assertEquals(2, emissions.await().size)
     }
+
+    @Test
+    fun `finish copies the custom patterns the game refers to`() = withDatabase { db ->
+        val patterns = db.patternDao()
+        patterns.save(CustomPatternEntity("active", "Active one", "0,4", createdAtEpochMs = 1))
+        patterns.save(CustomPatternEntity("won", "Won one", "0,1", createdAtEpochMs = 1))
+        patterns.save(CustomPatternEntity("unused", "Unused", "2,3", createdAtEpochMs = 1))
+        val dao = db.playDao()
+        dao.recordCall("g1", 14, emptyList())
+        dao.setActivePatterns("g1", listOf("won", "x"), listOf(win("a", "won", 14)))
+        dao.setActivePatterns("g1", listOf("active", "x"), emptyList())
+
+        assertTrue(dao.finishGame("g1", atEpochMs = 9))
+
+        assertEquals(
+            listOf(
+                FinishedGamePatternEntity("g1", "active", "Active one", "0,4"),
+                FinishedGamePatternEntity("g1", "won", "Won one", "0,1"),
+            ),
+            dao.loadFinishedPatterns("g1"),
+        )
+        assertTrue(dao.loadFinishedPatterns("g2").isEmpty())
+    }
+
+    @Test
+    fun `a later edit or delete leaves the copy`() = withDatabase { db ->
+        val patterns = db.patternDao()
+        patterns.save(CustomPatternEntity("p", "Stamp", "0,1,5,6", createdAtEpochMs = 1))
+        val dao = db.playDao()
+        dao.recordCall("g1", 14, emptyList())
+        dao.setActivePatterns("g1", listOf("p"), emptyList())
+        dao.finishGame("g1", atEpochMs = 9)
+
+        patterns.save(CustomPatternEntity("p", "Big stamp", "0,1,2,5,6,7", createdAtEpochMs = 1))
+        patterns.delete("p", atEpochMs = 10)
+
+        assertEquals(listOf(FinishedGamePatternEntity("g1", "p", "Stamp", "0,1,5,6")), dao.loadFinishedPatterns("g1"))
+    }
+
+    @Test
+    fun `finish copies a pattern deleted while the game was played`() = withDatabase { db ->
+        val patterns = db.patternDao()
+        patterns.save(CustomPatternEntity("p", "Stamp", "0,1,5,6", createdAtEpochMs = 1))
+        val dao = db.playDao()
+        dao.recordCall("g1", 14, emptyList())
+        dao.setActivePatterns("g1", listOf("p"), listOf(win("a", "p", 14)))
+        patterns.delete("p", atEpochMs = 5)
+
+        dao.finishGame("g1", atEpochMs = 9)
+
+        assertEquals(listOf(FinishedGamePatternEntity("g1", "p", "Stamp", "0,1,5,6")), dao.loadFinishedPatterns("g1"))
+    }
 }

@@ -8,6 +8,7 @@ import com.beam.bingle.core.common.UuidIdGenerator
 import com.beam.bingle.core.database.BingleDatabase
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.GameDao
+import com.beam.bingle.core.database.PatternDao
 import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.build
 import com.beam.bingle.feature.cards.di.cardsModule
@@ -30,6 +31,7 @@ val coreModule: Module = module {
     single<GameDao> { get<BingleDatabase>().gameDao() }
     single<CardDao> { get<BingleDatabase>().cardDao() }
     single<PlayDao> { get<BingleDatabase>().playDao() }
+    single<PatternDao> { get<BingleDatabase>().patternDao() }
 }
 
 /** Binds the platform's `RoomDatabase.Builder<BingleDatabase>`. */

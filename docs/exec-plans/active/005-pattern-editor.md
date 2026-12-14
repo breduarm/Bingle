@@ -1,0 +1,25 @@
+# Exec plan 005: Pattern editor
+Spec: ../../specs/005-pattern-editor/spec.md · Plan: ../../specs/005-pattern-editor/plan.md · Branch: feat/005-pattern-editor (5a), then one branch per PR
+
+## Progress
+- [x] 2026-12-14: tech debt #9 paid first (`core/database-testing`, PR #23)
+- [x] 2026-12-14: spec approved (all open questions as proposed); plan approved, with the 3 → 4 migration
+- [x] 2026-12-14: 5a code and tests done (storage v4, `PatternDao`, finish copy, `DefaultPatternCatalog`, `PatternCreated`, History reads copies); build, all tests and the iOS app build pass
+- [x] 2026-12-14: 5a reviewed (code-reviewer), fixes applied, `/verify` passed (930 tests, iOS app build); PR opened
+- [ ] 5b: `feature/patterns` (next)
+- [ ] 5c: screens on both platforms, tech debt #10
+
+## Decision log
+- 2026-12-14: custom Patterns are soft-deleted rows; a finished Game copies the custom Patterns it refers to at finish (plan: Approach). Chosen over Pattern versioning, which would have to re-point active Games and their wins on every edit.
+
+- 2026-12-14: `core/model` can't count user-visible characters (`graphemeLength` is in `core/common`, and `core/model` depends on nothing). So `PatternRules` keeps only the name key, `NAME_MAX_LENGTH` and the shape rules; the empty / too long / taken checks (`PatternNameProblem`) go to `feature/patterns` in 5b, as Game nickname rules sit in `feature/games`. Same behavior as planned.
+- 2026-12-14: an unreadable custom Pattern row (or copy) is left out of the catalog and the Finished game view instead of failing them, as spec 004 does for wins it can't draw.
+- 2026-12-14: `PatternDao.save` refuses to save to a deleted Pattern's id (`PatternDeletedException`, checked before the name), so a stale editor can't bring a deleted Pattern back; an update keeps the stored creation time.
+- 2026-12-14: `DefaultPatternCatalog` uses `NameOrder` directly instead of an injected comparator (plan sketch). It's a pure, stateless comparator, and `NameOrderTest` covers it on both platforms; the catalog test only uses names whose order every locale agrees on.
+- 2026-12-14 (review): `PlayEvent.PatternCreated` waits for Play's first load, opens a closed picker only when no Bingo! dialog or finish prompt is up, and is ignored while the selection saves. The screen must not send `DismissPicker` while the editor is over the picker (5c).
+
+## Surprises / blockers
+- None yet.
+
+## Next session should start by
+- Checking PR 5a is merged, then branching `feat/005-patterns-module` from main and starting 5b: `SavePatternUseCaseTest` first (name rules with `graphemeLength` live in `feature/patterns`).

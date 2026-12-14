@@ -2,14 +2,17 @@ package com.beam.bingle.feature.history.data
 
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.database.FinishedGamePatternEntity
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.toCard
 import com.beam.bingle.core.database.toGame
+import com.beam.bingle.core.database.toWinPattern
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.history.domain.FinishedGame
 import com.beam.bingle.feature.history.domain.FinishedGameSummary
 import com.beam.bingle.feature.history.domain.HistoryRepository
@@ -34,6 +37,7 @@ internal class DefaultHistoryRepository(private val gameDao: GameDao, private va
                         calls = rows.calls.map { call -> call.number },
                         activePatterns = rows.activePatternIds.map(::PatternId).toSet(),
                         wins = rows.wins.map { w -> Win(CardId(w.cardId), PatternId(w.patternId), w.callNumber) },
+                        customPatterns = playDao.loadFinishedPatterns(id.value).mapNotNull { it.readable() },
                     )
                 },
             )
@@ -43,4 +47,12 @@ internal class DefaultHistoryRepository(private val gameDao: GameDao, private va
             // Not logged: there is no logger yet, and the message may contain user data (tech-debt #7).
             AppResult.Failure(AppError.Storage)
         }
+}
+
+// A copy the app didn't write can't be drawn; the view leaves its wins out rather than failing (as in spec 004).
+// Not logged: there is no logger yet (tech debt #7).
+private fun FinishedGamePatternEntity.readable(): WinPattern? = try {
+    toWinPattern()
+} catch (e: IllegalArgumentException) {
+    null
 }

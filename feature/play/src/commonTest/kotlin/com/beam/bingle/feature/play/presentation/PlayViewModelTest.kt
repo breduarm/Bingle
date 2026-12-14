@@ -10,14 +10,17 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.play.GAME
-import com.beam.bingle.feature.play.domain.BuiltInPatternCatalog
+import com.beam.bingle.feature.play.domain.FakePatternCatalog
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.FakePlayRepository
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
+import com.beam.bingle.feature.play.domain.PlaySnapshot
+import com.beam.bingle.feature.play.domain.PlayRepository
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.UndoCallUseCase
@@ -26,6 +29,12 @@ import com.beam.bingle.feature.play.standardRows
 import com.beam.bingle.feature.play.testCard
 import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,13 +63,14 @@ class PlayViewModelTest : MainDispatcherTest() {
     private val draft = testCard("d", *standardRows().also { it[0] = listOf(null, 16, 31, 46, 61) }, createdAt = 2)
 
     private val repository = FakePlayRepository(a, draft, b)
+    private val catalog = FakePatternCatalog()
     private val clock = FakeClock(Instant.fromEpochMilliseconds(5_000))
 
     /** Both diagonals of [a], ending with 7: card a completes X (and Single line) on 7. */
     private val xCalls = listOf(14, 17, 49, 65, 61, 47, 19, 7)
 
     private fun viewModel(): PlayViewModel {
-        val observe = ObservePlayUseCase(repository, BuiltInPatternCatalog())
+        val observe = ObservePlayUseCase(repository, catalog)
         return PlayViewModel(
             GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
@@ -831,4 +841,193 @@ class PlayViewModelTest : MainDispatcherTest() {
             expectNoEvents()
         }
     }
+
+    // Spec 005: custom Patterns
+
+    private fun custom(id: String, name: String, shape: Set<Int>) = WinPattern(PatternId(id), PatternName.Custom(name), listOf(shape))
+
+    private val topRow = setOf(0, 1, 2, 3, 4)
+    private val secondRow = setOf(5, 6, 7, 8, 9)
+
+    /** A Game playing the custom Pattern "p" only, with [calls] made. */
+    private fun playingCustom(calls: List<Int>, wins: List<Win> = emptyList()) {
+        repository.state.value = repository.state.value.copy(activePatterns = setOf(PatternId("p")), calls = calls, wins = wins)
+    }
+
+    @Test
+    fun `picker lists custom patterns after built-ins and offers new pattern`() = runTest {
+        catalog.custom.value = listOf(custom("p1", "Letter T", setOf(0, 1, 2, 3, 4, 7, 12, 17, 22)))
+
+        val picker = assertNotNull(viewModel().state.picker)
+
+        assertEquals(listOf("single_line", "four_corners", "x", "blackout", "p1"), picker.options.map { it.id })
+        assertEquals(PatternName.Custom("Letter T"), picker.options.last().name)
+        assertEquals(listOf(0, 1, 2, 3, 4, 7, 12, 17, 22), picker.options.last().preview)
+        assertTrue(picker.canCreate)
+    }
+
+    @Test
+    fun `a custom pattern wins like a built-in`() = runTest {
+        catalog.custom.value = listOf(custom("p", "Top row", topRow))
+        playingCustom(calls = listOf(14, 16, 31, 46))
+        val vm = viewModel()
+
+        vm.call(61)
+
+        assertEquals(listOf(Win(a.id, PatternId("p"), 61)), repository.state.value.wins)
+        val bingo = assertNotNull(vm.state.bingo).wins.single()
+        assertEquals(PatternName.Custom("Top row"), bingo.patternName)
+        assertEquals(topRow.toList(), bingo.winningCells)
+    }
+
+    @Test
+    fun `a changed shape that now completes is announced at once`() = runTest {
+        catalog.custom.value = listOf(custom("p", "Row", secondRow))
+        playingCustom(calls = a.row(0).toList())
+        val vm = viewModel()
+        assertNull(vm.state.bingo)
+
+        catalog.custom.value = listOf(custom("p", "Row", topRow))
+
+        assertEquals(listOf(Win(a.id, PatternId("p"), 61)), repository.state.value.wins)
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    @Test
+    fun `a changed shape that no longer completes loses its win silently`() = runTest {
+        catalog.custom.value = listOf(custom("p", "Row", topRow))
+        playingCustom(calls = a.row(0).toList(), wins = listOf(Win(a.id, PatternId("p"), 61)))
+        val vm = viewModel()
+
+        catalog.custom.value = listOf(custom("p", "Row", secondRow))
+
+        assertTrue(repository.state.value.wins.isEmpty())
+        assertNull(vm.state.bingo)
+        assertEquals(listOf("p" to false), vm.state.activePatterns.map { it.id to it.isWon })
+    }
+
+    @Test
+    fun `a game left with no active pattern opens the picker first`() = runTest {
+        // A deleted custom Pattern leaves the Game's active Patterns; its win stays (AC-25).
+        repository.state.value = repository.state.value.copy(calls = listOf(14), wins = listOf(Win(a.id, PatternId("gone"), 14)))
+
+        val vm = viewModel()
+
+        assertNotNull(vm.state.picker)
+        assertEquals(listOf(Win(a.id, PatternId("gone"), 14)), repository.state.value.wins)
+    }
+
+    @Test
+    fun `pattern created selects it in the open picker`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+
+        val selected = assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }
+        assertEquals(listOf("x", "p1"), selected)
+    }
+
+    @Test
+    fun `pattern created before the catalog has it is selected when it arrives`() = runTest {
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+        assertTrue(assertNotNull(vm.state.picker).options.none { it.isSelected })
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+
+        assertEquals(listOf("p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id })
+    }
+
+    @Test
+    fun `pattern created with the picker closed opens it with the active patterns`() = runTest {
+        playing(SINGLE_LINE)
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+        val vm = viewModel()
+        assertNull(vm.state.picker)
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+
+        assertEquals(listOf("single_line", "p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id })
+    }
+
+    @Test
+    fun `pattern created before play has loaded is selected once it loads`() = runTest {
+        playing(SINGLE_LINE)
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+        val gate = MutableStateFlow(false)
+        val observe = ObservePlayUseCase(GatedPlayRepository(repository, gate), catalog)
+        val vm = PlayViewModel(
+            GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
+            SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
+        )
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+        gate.value = true
+
+        assertEquals(listOf("single_line", "p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id })
+    }
+
+    @Test
+    fun `pattern created is dropped when the picker is dismissed before it arrives`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+
+        assertNull(vm.state.picker)
+    }
+
+    @Test
+    fun `pattern created does not open the picker over the bingo dialog`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+        val vm = viewModel()
+        vm.call(20)
+        assertNotNull(vm.state.bingo)
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+
+        assertNull(vm.state.picker)
+    }
+
+    @Test
+    fun `pattern created on a finished game is ignored`() = runTest {
+        playing(SINGLE_LINE, calls = listOf(14))
+        repository.state.value = repository.state.value.copy(isFinished = true)
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+
+        assertNull(vm.state.picker)
+    }
+
+    @Test
+    fun `pattern created while the selection is saving is ignored`() = runTest {
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        vm.onEvent(PlayEvent.ConfirmPicker)
+        catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
+
+        vm.onEvent(PlayEvent.PatternCreated("p1"))
+        gate.complete(Unit)
+
+        assertNull(vm.state.picker)
+        assertEquals(setOf(X.id), repository.state.value.activePatterns)
+    }
+}
+
+/** Holds back the snapshot until [open] is true, like a slow first read. */
+@OptIn(ExperimentalCoroutinesApi::class)
+private class GatedPlayRepository(
+    private val inner: FakePlayRepository,
+    private val open: MutableStateFlow<Boolean>,
+) : PlayRepository by inner {
+    override fun observeSnapshot(gameId: GameId): Flow<PlaySnapshot> =
+        open.filter { it }.take(1).flatMapLatest { inner.observeSnapshot(gameId) }
 }
