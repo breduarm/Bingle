@@ -4,9 +4,11 @@ import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.play.data.FakePlayDao
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
+import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayEntryUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
@@ -21,11 +23,13 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertNotNull
+import kotlin.time.Clock
 
 /** Resolves every binding from the real module, on both platforms (Koin's `verify()` is JVM-only). */
 class PlayModuleTest : MainDispatcherTest() {
     private val appGraph = module {
         single<PlayDao> { FakePlayDao() }
+        single<Clock> { FakeClock() }
         single<CardDao> {
             object : CardDao {
                 override fun observeByGame(gameId: String): Flow<List<CardEntity>> = flowOf(emptyList())
@@ -46,6 +50,7 @@ class PlayModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<UndoCallUseCase>())
         assertNotNull(koin.get<SetActivePatternsUseCase>())
         assertNotNull(koin.get<ReconcileWinsUseCase>())
+        assertNotNull(koin.get<FinishGameUseCase>())
         koin.close()
     }
 

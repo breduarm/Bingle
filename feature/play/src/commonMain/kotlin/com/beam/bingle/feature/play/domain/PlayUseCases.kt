@@ -7,6 +7,7 @@ import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlin.time.Clock
 
 /** A Game's snapshot together with the Patterns it can use. */
 internal data class PlayData(val snapshot: PlaySnapshot, val patterns: List<WinPattern>)
@@ -63,6 +64,8 @@ internal class SetActivePatternsUseCase(private val repository: PlayRepository) 
 /** Brings the wins in line with the Cards and active Patterns (AC-31, AC-32). Returns the added wins, to announce. */
 internal class ReconcileWinsUseCase(private val repository: PlayRepository) {
     suspend operator fun invoke(gameId: GameId, data: PlayData): AppResult<List<Win>> {
+        // A finished Game is kept exactly as it was (spec 004 AC-6).
+        if (data.snapshot.isFinished) return AppResult.Success(emptyList())
         val changes = PlayRules.reconcile(data.snapshot, data.patterns)
         if (changes.isEmpty) return AppResult.Success(emptyList())
         requireWinsOf(data.snapshot, changes.add)
@@ -71,6 +74,11 @@ internal class ReconcileWinsUseCase(private val repository: PlayRepository) {
             is AppResult.Failure -> result
         }
     }
+}
+
+/** Finishes the Game now (spec 004 AC-4). Success(true) when it was finished by this call. */
+internal class FinishGameUseCase(private val repository: PlayRepository, private val clock: Clock) {
+    suspend operator fun invoke(gameId: GameId): AppResult<Boolean> = repository.finishGame(gameId, clock.now())
 }
 
 /**

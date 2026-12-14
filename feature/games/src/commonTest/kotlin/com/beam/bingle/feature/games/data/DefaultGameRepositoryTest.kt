@@ -44,6 +44,15 @@ class DefaultGameRepositoryTest {
         assertNull(repository.observeGame(GameId("missing")).first())
     }
 
+    // Spec 004 AC-9, AC-14
+    @Test
+    fun `a finished game keeps its finish time and is not active`() = runTest {
+        dao.rows.value = listOf(GameEntity("g1", "Friday at St. Mary's", "2026-12-12", 1_765_000_000_000, finishedAtEpochMs = 1_765_000_900_000))
+
+        assertEquals(game.copy(finishedAt = Instant.fromEpochMilliseconds(1_765_000_900_000)), repository.observeGame(GameId("g1")).first())
+        assertEquals(emptyList(), repository.observeActiveGames().first())
+    }
+
     @Test
     fun `maps a storage exception to a storage error`() = runTest {
         dao.insertFailure = IllegalStateException("disk full")

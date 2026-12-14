@@ -13,6 +13,9 @@ import com.beam.bingle.core.model.PatternName
  * @property allCalls every Call, newest first, while that sheet is open; null otherwise.
  * @property incompleteCards Drafts, which are not shown and not checked (AC-19).
  * @property bingo the wins to announce; while set, the keypad and Undo are ignored (AC-27).
+ * @property canFinish "Finish game" is offered (spec 004 AC-1, AC-2): the Game has a Call, and nothing
+ *   else is in progress or open.
+ * @property finishPrompt the confirmation while it is open (AC-3); [isFinishing] while it saves.
  */
 data class PlayUiState(
     val isLoading: Boolean = true,
@@ -34,7 +37,13 @@ data class PlayUiState(
     val cards: List<PlayCardUi> = emptyList(),
     val incompleteCards: Int = 0,
     val bingo: BingoUi? = null,
+    val canFinish: Boolean = false,
+    val finishPrompt: FinishPromptUi? = null,
+    val isFinishing: Boolean = false,
 )
+
+/** The "Finish game" confirmation (spec 004 AC-3): e.g. "20 calls, 2 bingos". */
+data class FinishPromptUi(val callCount: Int, val winCount: Int)
 
 /** A Call with its letter, e.g. B and 7 for "B-7" (AC-17). */
 data class CallUi(val number: Int, val letter: String)

@@ -8,21 +8,22 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Calls, active Patterns and wins of a Game (spec 003). Every write that changes more than one row is one
+ * Calls, active Patterns and wins of a Game (spec 003), and finishing it (spec 004). Every write that changes more than one row is one
  * transaction. The single-row helpers are `protected`: only the DAO itself (and a test subclass) can
  * call them, so callers write through the transactions and can't break their invariants (e.g. a Call's
- * `seq`).
+ * `seq`). Every write to a finished Game throws [GameFinishedException] and stores nothing.
  */
 @Dao
 public abstract class PlayDao {
     /**
-     * Emits whenever the Game's Cards, Calls, active Patterns or wins change; the value itself means
+     * Emits whenever the Game's Cards, Calls, active Patterns or wins change, or it is finished; the value itself means
      * nothing. Pair it with [loadPlay], so every snapshot is read in one transaction and a Call is never
      * seen without its wins.
      */
     @Query(
         "SELECT (SELECT COUNT(*) FROM cards WHERE gameId = :gameId) + (SELECT COUNT(*) FROM calls WHERE gameId = :gameId) + " +
-            "(SELECT COUNT(*) FROM active_patterns WHERE gameId = :gameId) + (SELECT COUNT(*) FROM wins WHERE gameId = :gameId)",
+            "(SELECT COUNT(*) FROM active_patterns WHERE gameId = :gameId) + (SELECT COUNT(*) FROM wins WHERE gameId = :gameId) + " +
+            "(SELECT COUNT(*) FROM games WHERE id = :gameId AND finishedAtEpochMs IS NOT NULL)",
     )
     public abstract fun observePlayChanges(gameId: String): Flow<Int>
 
@@ -33,7 +34,12 @@ public abstract class PlayDao {
         calls = calls(gameId),
         activePatternIds = activePatternIds(gameId),
         wins = wins(gameId),
+        isFinished = finishedAt(gameId) != null,
     )
+
+    /** Whether the Game is finished (spec 004); false for a Game that doesn't exist. */
+    @Query("SELECT EXISTS(SELECT 1 FROM games WHERE id = :gameId AND finishedAtEpochMs IS NOT NULL)")
+    public abstract fun observeIsFinished(gameId: String): Flow<Boolean>
 
     /** In the order called. */
     @Query("SELECT * FROM calls WHERE gameId = :gameId ORDER BY seq ASC")
@@ -54,6 +60,7 @@ public abstract class PlayDao {
      */
     @Transaction
     public open suspend fun recordCall(gameId: String, number: Int, wins: List<WinEntity>) {
+        requireActive(gameId)
         insertCall(CallEntity(gameId = gameId, number = number, seq = (lastSeq(gameId) ?: 0) + 1))
         insertWins(wins)
     }
@@ -61,6 +68,7 @@ public abstract class PlayDao {
     /** Deletes the last Call, and with it (cascade) the wins it produced. Returns its number, or null if none. */
     @Transaction
     public open suspend fun undoLastCall(gameId: String): Int? {
+        requireActive(gameId)
         val last = lastCall(gameId) ?: return null
         deleteCall(last)
         return last.number
@@ -69,6 +77,7 @@ public abstract class PlayDao {
     /** Replaces the active Patterns, and stores the wins that activating them produced (AC-29). [newWins] must not exist yet. */
     @Transaction
     public open suspend fun setActivePatterns(gameId: String, patternIds: List<String>, newWins: List<WinEntity>) {
+        requireActive(gameId)
         clearActivePatterns(gameId)
         insertActivePatterns(patternIds.map { ActivePatternEntity(gameId, it) })
         insertWins(newWins)
@@ -77,9 +86,30 @@ public abstract class PlayDao {
     /** Adds and removes wins after a Card or Pattern change (AC-31, AC-32). */
     @Transaction
     public open suspend fun applyWinChanges(add: List<WinEntity>, remove: List<WinEntity>) {
+        (add + remove).map { it.gameId }.distinct().forEach { requireActive(it) }
         deleteWins(remove)
         insertWins(add)
     }
+
+    /**
+     * Finishes the Game at [atEpochMs] (spec 004 AC-4). Only an active Game with at least one Call can be
+     * finished; returns false, changing nothing, otherwise, so a second confirm finishes once (AC-5).
+     */
+    @Transaction
+    public open suspend fun finishGame(gameId: String, atEpochMs: Long): Boolean {
+        if (lastSeq(gameId) == null) return false
+        return markFinished(gameId, atEpochMs) == 1
+    }
+
+    private suspend fun requireActive(gameId: String) {
+        if (finishedAt(gameId) != null) throw GameFinishedException(gameId)
+    }
+
+    @Query("SELECT finishedAtEpochMs FROM games WHERE id = :gameId")
+    protected abstract suspend fun finishedAt(gameId: String): Long?
+
+    @Query("UPDATE games SET finishedAtEpochMs = :atEpochMs WHERE id = :gameId AND finishedAtEpochMs IS NULL")
+    protected abstract suspend fun markFinished(gameId: String, atEpochMs: Long): Int
 
     @Query("SELECT * FROM cards WHERE gameId = :gameId ORDER BY createdAtEpochMs ASC, id ASC")
     protected abstract suspend fun cards(gameId: String): List<CardEntity>

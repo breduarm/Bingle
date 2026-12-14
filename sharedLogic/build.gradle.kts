@@ -16,6 +16,7 @@ kotlin {
             export(project(":feature:games"))
             export(project(":feature:cards"))
             export(project(":feature:play"))
+            export(project(":feature:history"))
         }
     }
     sourceSets {
@@ -26,6 +27,7 @@ kotlin {
             api(project(":feature:games"))
             api(project(":feature:cards"))
             api(project(":feature:play"))
+            api(project(":feature:history"))
             api(libs.koin.core)
             implementation(libs.androidx.lifecycle.viewmodel)
         }

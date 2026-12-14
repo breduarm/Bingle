@@ -20,6 +20,9 @@ class FakePlayDao : PlayDao() {
     val changes = MutableStateFlow(0)
     var failure: Exception? = null
     var recorded = mutableListOf<Pair<Int, List<WinEntity>>>()
+    val isFinished = MutableStateFlow(false)
+    var finishResult = false
+    val finished = mutableListOf<Pair<String, Long>>()
 
     private fun <T> answer(value: T): T {
         failure?.let { throw it }
@@ -36,6 +39,13 @@ class FakePlayDao : PlayDao() {
         answer(recorded.add(number to wins))
     }
     override suspend fun undoLastCall(gameId: String): Int? = answer(null)
+    override fun observeIsFinished(gameId: String): Flow<Boolean> = isFinished
+    override suspend fun finishGame(gameId: String, atEpochMs: Long): Boolean {
+        answer(finished.add(gameId to atEpochMs))
+        return finishResult
+    }
+    override suspend fun finishedAt(gameId: String): Long? = null
+    override suspend fun markFinished(gameId: String, atEpochMs: Long): Int = 0
     override suspend fun cards(gameId: String): List<CardEntity> = emptyList()
     override suspend fun calls(gameId: String): List<CallEntity> = emptyList()
     override suspend fun activePatternIds(gameId: String): List<String> = emptyList()

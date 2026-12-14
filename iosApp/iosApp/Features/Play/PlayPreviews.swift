@@ -49,7 +49,10 @@ enum PlayPreviews {
             saveFailed: false,
             cards: cards,
             incompleteCards: incompleteCards,
-            bingo: nil
+            bingo: nil,
+            canFinish: callCount > 0,
+            finishPrompt: nil,
+            isFinishing: false
         )
     }
 

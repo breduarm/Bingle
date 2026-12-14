@@ -3,6 +3,8 @@ package com.beam.bingle.core.database
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -155,6 +157,32 @@ class PlayDaoTest : DatabaseTest() {
         }
     }
 
+    // Spec 004 AC-19
+    @Test
+    fun `a finished game reads back the same after reopening the database file`() = runTest {
+        val name = "finished-reopen-test.db"
+        val first = fileDatabaseBuilder(name, deleteFirst = true).build(Dispatchers.Default)
+        val before = try {
+            seed(first)
+            first.playDao().setActivePatterns("g1", listOf("x"), emptyList())
+            first.playDao().recordCall("g1", 7, listOf(win("a", "x", 7)))
+            first.playDao().finishGame("g1", atEpochMs = 1_000)
+            first.playDao().loadPlay("g1")
+        } finally {
+            first.close()
+        }
+
+        val second = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
+        try {
+            assertEquals(before, second.playDao().loadPlay("g1"))
+            val finished = second.gameDao().observeFinished().first()
+            assertEquals(listOf("g1" to 1), finished.map { it.game.id to it.winCount })
+            assertEquals(1_000, finished.single().game.finishedAtEpochMs)
+        } finally {
+            second.close()
+        }
+    }
+
     @Test
     fun `load play reads cards calls patterns and wins together`() = withDatabase { db ->
         val dao = db.playDao()
@@ -168,6 +196,86 @@ class PlayDaoTest : DatabaseTest() {
         assertEquals(listOf(CallEntity("g1", 7, seq = 1)), rows.calls)
         assertEquals(listOf("x"), rows.activePatternIds)
         assertEquals(listOf(win("a", "x", 7)), rows.wins)
+        assertFalse(rows.isFinished)
+    }
+
+    @Test
+    fun `finish game stores the finish time`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, emptyList())
+
+        assertTrue(dao.finishGame("g1", atEpochMs = 1_000))
+
+        assertEquals(1_000, db.gameDao().getById("g1")?.finishedAtEpochMs)
+        assertTrue(dao.loadPlay("g1").isFinished)
+        assertTrue(dao.observeIsFinished("g1").first())
+        assertFalse(dao.observeIsFinished("g2").first())
+        assertNull(db.gameDao().getById("g2")?.finishedAtEpochMs)
+    }
+
+    @Test
+    fun `finish game twice finishes once`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, emptyList())
+
+        assertTrue(dao.finishGame("g1", atEpochMs = 1_000))
+        assertFalse(dao.finishGame("g1", atEpochMs = 2_000))
+
+        assertEquals(1_000, db.gameDao().getById("g1")?.finishedAtEpochMs)
+    }
+
+    @Test
+    fun `finish game needs a call`() = withDatabase { db ->
+        assertFalse(db.playDao().finishGame("g1", atEpochMs = 1_000))
+        assertFalse(db.playDao().finishGame("missing", atEpochMs = 1_000))
+
+        assertNull(db.gameDao().getById("g1")?.finishedAtEpochMs)
+    }
+
+    @Test
+    fun `finish keeps cards calls patterns and wins`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.setActivePatterns("g1", listOf("x"), emptyList())
+        dao.recordCall("g1", 7, listOf(win("a", "x", 7)))
+        val before = dao.loadPlay("g1")
+
+        dao.finishGame("g1", atEpochMs = 1_000)
+
+        assertEquals(before.copy(isFinished = true), dao.loadPlay("g1"))
+    }
+
+    @Test
+    fun `play writes are refused once finished`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.setActivePatterns("g1", listOf("x"), emptyList())
+        dao.recordCall("g1", 7, emptyList())
+        dao.finishGame("g1", atEpochMs = 1_000)
+        val finished = dao.loadPlay("g1")
+
+        assertFailsWith<GameFinishedException> { dao.recordCall("g1", 52, emptyList()) }
+        assertFailsWith<GameFinishedException> { dao.undoLastCall("g1") }
+        assertFailsWith<GameFinishedException> { dao.setActivePatterns("g1", listOf("blackout"), emptyList()) }
+        assertFailsWith<GameFinishedException> { dao.applyWinChanges(add = listOf(win("a", "x", 7)), remove = emptyList()) }
+
+        assertEquals(finished, dao.loadPlay("g1"))
+        dao.recordCall("g2", 52, emptyList())
+    }
+
+    @Test
+    fun `play changes emit when the game is finished`() = withDatabase { db ->
+        db.playDao().recordCall("g1", 7, emptyList())
+        coroutineScope {
+            val dao = db.playDao()
+            val first = CompletableDeferred<Unit>()
+            val emissions = async(Dispatchers.Default) {
+                dao.observePlayChanges("g1").onEach { first.complete(Unit) }.take(2).toList()
+            }
+            first.await()
+
+            dao.finishGame("g1", atEpochMs = 1_000)
+
+            assertEquals(2, emissions.await().size)
+        }
     }
 
     @Test

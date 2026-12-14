@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.stateIn
 class GameDetailViewModel internal constructor(gameId: GameId, observeGame: ObserveGameUseCase) : ViewModel() {
     val uiState: StateFlow<GameDetailUiState> = observeGame(gameId)
         .map<_, GameDetailUiState> { game ->
-            if (game == null) GameDetailUiState.NotFound else GameDetailUiState.Content(game.nickname, game.date)
+            when {
+                game == null -> GameDetailUiState.NotFound
+                game.finishedAt != null -> GameDetailUiState.Finished
+                else -> GameDetailUiState.Content(game.nickname, game.date)
+            }
         }
         .catch { emit(GameDetailUiState.Error) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GameDetailUiState.Loading)

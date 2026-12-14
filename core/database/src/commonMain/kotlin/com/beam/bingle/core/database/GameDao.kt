@@ -13,6 +13,16 @@ public interface GameDao {
     @Query("SELECT * FROM games WHERE id = :id")
     public fun observeById(id: String): Flow<GameEntity?>
 
+    @Query("SELECT * FROM games WHERE id = :id")
+    public suspend fun getById(id: String): GameEntity?
+
+    /** Finished Games (spec 004), most recently finished first, each with its number of wins. */
+    @Query(
+        "SELECT g.*, (SELECT COUNT(*) FROM wins w WHERE w.gameId = g.id) AS winCount FROM games g " +
+            "WHERE g.finishedAtEpochMs IS NOT NULL ORDER BY g.finishedAtEpochMs DESC, g.createdAtEpochMs DESC",
+    )
+    public fun observeFinished(): Flow<List<FinishedGameRow>>
+
     @Insert
     public suspend fun insert(game: GameEntity)
 }

@@ -15,6 +15,7 @@ import com.beam.bingle.feature.play.GAME
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -22,6 +23,8 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class) // UnconfinedTestDispatcher
 class DefaultPlayRepositoryTest {
@@ -57,12 +60,31 @@ class DefaultPlayRepositoryTest {
         assertEquals(listOf(61 to listOf(WinEntity(GAME, "a", "x", 61))), dao.recorded)
     }
 
+    // Spec 004
+    @Test
+    fun `finishing passes the time and reports whether it finished`() = runTest {
+        dao.finishResult = true
+
+        assertEquals(AppResult.Success(true), repository.finishGame(game, Instant.fromEpochMilliseconds(1_000)))
+        assertEquals(listOf(GAME to 1_000L), dao.finished)
+    }
+
+    @Test
+    fun `the snapshot and the entry carry the finished state`() = runTest {
+        dao.rows = dao.rows.copy(isFinished = true)
+        dao.isFinished.value = true
+
+        assertTrue(repository.observeSnapshot(game).first().isFinished)
+        assertTrue(repository.observeEntry(game).first().isFinished)
+    }
+
     @Test
     fun `a storage exception becomes a storage error`() = runTest {
         dao.failure = IllegalStateException("disk full")
 
         assertEquals(AppResult.Failure(AppError.Storage), repository.recordCall(game, 7, emptyList()))
         assertEquals(AppResult.Failure(AppError.Storage), repository.undoLastCall(game))
+        assertEquals(AppResult.Failure(AppError.Storage), repository.finishGame(game, Instant.fromEpochMilliseconds(1)))
     }
 
     @Test

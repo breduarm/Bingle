@@ -27,6 +27,13 @@ sealed interface PlayEvent {
     /** "Keep playing" in the Bingo! dialog (AC-27). */
     data object DismissBingo : PlayEvent
 
+    /** "Finish game" (spec 004 AC-1): asks to confirm, with the counts (AC-3). */
+    data object OpenFinish : PlayEvent
+
+    data object ConfirmFinish : PlayEvent
+
+    data object CancelFinish : PlayEvent
+
     /** Clears [PlayUiState.message] and [PlayUiState.saveFailed]. */
     data object DismissMessage : PlayEvent
 }

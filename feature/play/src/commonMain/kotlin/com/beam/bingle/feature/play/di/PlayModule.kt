@@ -4,6 +4,7 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.play.data.DefaultPlayRepository
 import com.beam.bingle.feature.play.domain.BuiltInPatternCatalog
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
+import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayEntryUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.PatternCatalog
@@ -17,7 +18,7 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * Spec 003 (play). Needs `CardDao` and `PlayDao` from the app graph.
+ * Spec 003 (play) and finishing a Game (spec 004). Needs `CardDao`, `PlayDao` and `Clock` from the app graph.
  * Both ViewModels take a [GameId] parameter.
  */
 val playModule: Module = module {
@@ -29,6 +30,7 @@ val playModule: Module = module {
     factory { UndoCallUseCase(get()) }
     factory { SetActivePatternsUseCase(get()) }
     factory { ReconcileWinsUseCase(get()) }
+    factory { FinishGameUseCase(get(), get()) }
     factory { params -> PlayEntryViewModel(params.get<GameId>(), get()) }
-    factory { params -> PlayViewModel(params.get<GameId>(), get(), get(), get(), get(), get()) }
+    factory { params -> PlayViewModel(params.get<GameId>(), get(), get(), get(), get(), get(), get()) }
 }

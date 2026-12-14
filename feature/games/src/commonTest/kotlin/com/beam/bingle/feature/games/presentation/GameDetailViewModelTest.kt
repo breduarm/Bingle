@@ -13,6 +13,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Instant
 
 class GameDetailViewModelTest : MainDispatcherTest() {
     private val repository = FakeGameRepository()
@@ -46,6 +47,16 @@ class GameDetailViewModelTest : MainDispatcherTest() {
 
         GameDetailViewModel(GameId("a"), ObserveGameUseCase(repository)).uiState.test {
             assertEquals(GameDetailUiState.Error, expectMostRecentItem())
+        }
+    }
+
+    // Spec 004 AC-7
+    @Test
+    fun `a finished game is finished state`() = runTest {
+        repository.add(testGame("a").copy(finishedAt = Instant.fromEpochMilliseconds(9)))
+
+        GameDetailViewModel(GameId("a"), ObserveGameUseCase(repository)).uiState.test {
+            assertEquals(GameDetailUiState.Finished, expectMostRecentItem())
         }
     }
 
