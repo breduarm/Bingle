@@ -4,12 +4,16 @@ import Shared
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var cards: CardListModel
+    @State private var playEntry: PlayEntryModel
     /// The Card editor being shown, if any. A full-screen cover, so no swipe can skip the leave prompt.
     @State private var editing: EditorTarget?
     private let gameId: String
+    private let onPlay: () -> Void
 
-    init(gameId: String) {
+    init(gameId: String, onPlay: @escaping () -> Void) {
         self.gameId = gameId
+        self.onPlay = onPlay
+        _playEntry = State(initialValue: PlayEntryModel(gameId: gameId))
         _model = State(initialValue: GameDetailModel(gameId: gameId))
         _cards = State(initialValue: CardListModel(gameId: gameId))
     }
@@ -18,12 +22,15 @@ struct GameDetailView: View {
         GameDetailContent(
             state: model.state,
             cards: cards.state,
+            playEntry: playEntry.state,
             // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
             onAddCard: { openEditor(cardId: nil) },
-            onOpenCard: { cardId in openEditor(cardId: cardId) }
+            onOpenCard: { cardId in openEditor(cardId: cardId) },
+            onPlay: onPlay
         )
         .task { await model.observe() }
         .task { await cards.observe() }
+        .task { await playEntry.observe() }
         .fullScreenCover(item: $editing) { target in
             CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
         }
@@ -42,13 +49,15 @@ private struct EditorTarget: Identifiable {
     let cardId: String?
 }
 
-/// The Game header from `feature/games` and the cards section from `feature/cards`, composed here, so
-/// the features never depend on each other. No "Play" until spec 003.
+/// The Game header from `feature/games`, the Play entry point from `feature/play` and the cards section
+/// from `feature/cards`, composed here, so the features never depend on each other.
 struct GameDetailContent: View {
     let state: GameDetailUiState
     let cards: CardListUiState
+    let playEntry: PlayEntryUiState
     let onAddCard: () -> Void
     let onOpenCard: (String) -> Void
+    let onPlay: () -> Void
 
     var body: some View {
         content
@@ -82,10 +91,49 @@ struct GameDetailContent: View {
                         Text(game.date.formattedMedium)
                             .foregroundStyle(.secondary)
                     }
+                    PlayEntryRow(state: playEntry, onPlay: onPlay)
                 }
                 CardListSection(state: cards, onAddCard: onAddCard, onOpenCard: onOpenCard)
             }
         }
+    }
+}
+
+/// Play, or Resume with the number of Calls; disabled with a reason until a Card is complete (spec 003 AC-1 to AC-3).
+private struct PlayEntryRow: View {
+    let state: PlayEntryUiState
+    let onPlay: () -> Void
+
+    var body: some View {
+        switch onEnum(of: state) {
+        // Nothing while loading or when the play state can't be read; the cards section still works.
+        case .loading, .error:
+            EmptyView()
+        case .disabled:
+            VStack(alignment: .leading, spacing: 8) {
+                playButton(title: "action_play").disabled(true)
+                Text("detail_play_disabled")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        case .enabled(let enabled):
+            VStack(alignment: .leading, spacing: 8) {
+                playButton(title: enabled.callCount == 0 ? "action_play" : "action_resume")
+                if enabled.callCount > 0 {
+                    Text("detail_play_calls \(enabled.callCount)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func playButton(title: LocalizedStringKey) -> some View {
+        Button(action: onPlay) {
+            Text(title).font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
     }
 }
 
@@ -97,8 +145,10 @@ struct GameDetailContent: View {
                 CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false),
                 CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false),
             ]),
+            playEntry: PlayEntryUiStateEnabled(callCount: 12),
             onAddCard: {},
-            onOpenCard: { _ in }
+            onOpenCard: { _ in },
+            onPlay: {}
         )
     }
 }
@@ -108,14 +158,16 @@ struct GameDetailContent: View {
         GameDetailContent(
             state: GameDetailUiStateContent(nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12)),
             cards: CardListUiStateEmpty.shared,
+            playEntry: PlayEntryUiStateDisabled.shared,
             onAddCard: {},
-            onOpenCard: { _ in }
+            onOpenCard: { _ in },
+            onPlay: {}
         )
     }
 }
 
 #Preview("Not found") {
     NavigationStack {
-        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in })
+        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {})
     }
 }

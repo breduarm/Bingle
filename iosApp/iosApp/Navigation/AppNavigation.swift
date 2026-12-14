@@ -4,6 +4,7 @@ import SwiftUI
 struct AppNavigation: View {
     enum Route: Hashable {
         case gameDetail(gameId: String)
+        case play(gameId: String)
     }
 
     @State private var path: [Route] = []
@@ -24,7 +25,14 @@ struct AppNavigation: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .gameDetail(let gameId):
-                    GameDetailView(gameId: gameId)
+                    GameDetailView(gameId: gameId, onPlay: {
+                        // Ignore a second tap that would push Play twice.
+                        guard path.last != .play(gameId: gameId) else { return }
+                        path.append(.play(gameId: gameId))
+                    })
+                case .play(let gameId):
+                    // Back pops Play with no prompt: nothing in it is ever unsaved (spec 003 AC-33).
+                    PlayView(gameId: gameId)
                 }
             }
         }

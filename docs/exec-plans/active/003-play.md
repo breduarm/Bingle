@@ -8,7 +8,10 @@ Spec: ../../specs/003-play/spec.md · Plan: ../../specs/003-play/plan.md · Bran
 - [x] 2026-12-13: PR #15 (3a) merged
 - [x] 2026-12-13: step 3b on `feat/003-play-logic`. `CallEntry` and `PlayRules` written test-first, the repository, use cases, `PlayEntryViewModel` and `PlayViewModel` (tests for every AC in the plan), `playModule`, and the iOS `PlayViewModelStore`. Tech debt #8 paid. `./gradlew build allTests` passes on the Android host and the iOS simulator, and the iOS app builds
 - [x] 2026-12-13: 3b code review: no blockers; every finding fixed (read failures, undo during a save, digits typed during a save, visibility, weak and missing tests, docs)
-- [ ] next: PR 3b review, then step 3c (screens)
+- [x] 2026-12-13: PR #16 (3b) merged
+- [x] 2026-12-13: step 3c on `feat/003-play-ui`. Android `ui/play` (Play, call keypad, card grid, Pattern picker and All calls sheets, Bingo! dialog), the `Play(gameId)` route and Game detail's Play/Resume entry point; iOS `Features/Play` with the same screens, `.play(gameId)` and `onPlay`; strings on both platforms. `./gradlew build allTests` passes and the iOS app builds with no warnings. On the Android emulator: picker first, calls, "Not on any card", already called, Bingo! with the winning line outlined, back ignored on Bingo!, Keep playing, Undo removes the win, All calls newest first, Resume with the count
+- [x] 2026-12-13: 3c code review: no blockers. Fixed: separate iOS "All calls" and "Patterns" buttons, VoiceOver announcements for Calls and messages, Dynamic Type for the large call and BINGO!, the iOS Play models created once (a throwaway `PlayViewModel` would reconcile wins), Bingo! shown on iOS only after a sheet closes (AC-29), TalkBack pane title on Bingo!, the message live region always composed, close buttons on the iOS sheets, the localized "Won" chip, a `primaryButton` size token, and more previews
+- [ ] next: iOS walk-through on the simulator (owner), PR 3c review; after merge, spec 003 → Done and this plan → `completed/`
 
 ## Decision log
 - 2026-12-13: new `feature/play` module. Game detail composes its Play entry point in the app layer from `PlayEntryViewModel`, keeping `feature → core` only.
@@ -31,8 +34,15 @@ Spec: ../../specs/003-play/spec.md · Plan: ../../specs/003-play/plan.md · Bran
 - 2026-12-13 (3b, review): a failed read inside the lock shows an error instead of escaping `viewModelScope`. Undo is blocked while a Call or an Undo is saving. The keypad keeps taking digits during a save, and a failed or rejected Call restores its digits only if nothing new was typed. The five pure domain types are `internal`, as in the other features, so Swift doesn't see them. Active Pattern ids the catalog doesn't know are ignored.
 - 2026-12-13 (3b): `PlayViewModel.uiState` uses `SharingStarted.Eagerly`, not `WhileSubscribed(5_000)`, because `init` already collects the snapshot to reconcile wins.
 
+- 2026-12-13 (3c): the UI formats text per platform: "B-7", "Card N", pattern names and plurals live in `strings.xml` and `Localizable.xcstrings`. Play's title is the Game nickname from `GameDetailViewModel`, composed in the app layer.
+- 2026-12-13 (3c): a won Pattern chip uses the primary tone plus the word "Won", not the error tone `BingleTag` uses for "emphasized", because a win is not an error.
+- 2026-12-13 (3c): a marked Cell is a filled dauber circle, and a Cell in a winning shape gets a thick outline, so neither state relies on color alone.
+
+- 2026-12-13 (3c, review): on iOS, `PlayView` creates its models in `onAppear`, not in `init`, because `PlayViewModel` writes as it starts. The Bingo! cover is driven by local state that turns on only when no sheet is up, since SwiftUI can drop a cover presented in the same update that dismisses a sheet.
+
 ## Surprises / blockers
 - None yet.
 
 ## Next session should start by
-- If PR 3b is merged: branch `feat/003-play-ui` from `main`, then step 3c in `tasks.md` (Android first, then iOS). The UI renders `PlayUiState` as is; text such as "B-7", "Card N" and pattern names is formatted per platform.
+- If PR 3c is merged: set spec 003 to `Done`, drop "in progress" for `feature/play` in CLAUDE.md and ARCHITECTURE.md, and move this plan to `docs/exec-plans/completed/`.
+- Still open from the wrap-up list: the 36-Card and small-screen run (iPhone SE, `Small_Phone_API_34`).

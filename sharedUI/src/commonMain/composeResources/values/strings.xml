@@ -79,4 +79,68 @@
     <string name="editor_duplicate_body">Another card has the same numbers in the same cells.</string>
     <string name="editor_delete_title">Delete this card?</string>
     <string name="editor_delete_body">This can't be undone.</string>
+    <string name="action_play">Play</string>
+    <string name="action_resume">Resume</string>
+    <plurals name="detail_play_calls">
+        <item quantity="one">%1$d number called</item>
+        <item quantity="other">%1$d numbers called</item>
+    </plurals>
+    <string name="detail_play_disabled">Add a complete card to play</string>
+
+    <string name="play_title">Play</string>
+    <string name="play_error_load">Couldn't load this game's play.</string>
+    <string name="play_error_save">Couldn't save that. Try again.</string>
+    <string name="play_patterns">Patterns</string>
+    <string name="play_all_calls">All calls</string>
+    <string name="play_choose_patterns">Choose the patterns being played to start.</string>
+    <string name="play_pattern_won">Won</string>
+    <string name="play_pattern_open">Open</string>
+    <string name="play_pattern_chip_description">%1$s, %2$s</string>
+    <string name="play_pattern_chip_won">%1$s · %2$s</string>
+    <string name="play_all_patterns_won">Every pattern is won. You can keep calling numbers.</string>
+    <string name="play_all_numbers_called">Every number has been called.</string>
+    <string name="play_no_calls">No numbers called yet</string>
+    <string name="play_call">%1$s-%2$d</string>
+    <string name="play_latest_call_description">Latest call %1$s %2$d</string>
+    <plurals name="play_marked_cards">
+        <item quantity="one">Marked on %1$d card</item>
+        <item quantity="other">Marked on %1$d cards</item>
+    </plurals>
+    <string name="play_not_on_any_card">Not on any card</string>
+    <plurals name="play_call_count">
+        <item quantity="one">%1$d call</item>
+        <item quantity="other">%1$d calls</item>
+    </plurals>
+    <string name="play_recent_calls_description">Before that: %1$s</string>
+    <plurals name="play_incomplete_cards">
+        <item quantity="one">%1$d incomplete card is not being checked</item>
+        <item quantity="other">%1$d incomplete cards are not being checked</item>
+    </plurals>
+    <string name="play_message_out_of_range">A call must be from 1 to 75</string>
+    <string name="play_message_already_called">%1$s-%2$d was already called</string>
+    <string name="play_message_undid">Undid %1$s-%2$d</string>
+    <string name="play_entry_placeholder">Number called</string>
+    <string name="play_entry_description">Number being entered: %1$s</string>
+    <string name="play_key_call">Call</string>
+    <string name="play_key_undo">Undo</string>
+    <string name="play_key_undo_description">Undo the last call</string>
+    <string name="play_key_backspace">Delete digit</string>
+    <string name="play_cell_marked">marked</string>
+    <string name="play_cell_not_marked">not marked</string>
+    <string name="play_cell_winning">part of the bingo</string>
+    <string name="play_card_description">%1$s, columns B I N G O</string>
+
+    <string name="pattern_single_line">Single line</string>
+    <string name="pattern_four_corners">Four corners</string>
+    <string name="pattern_x">X</string>
+    <string name="pattern_blackout">Blackout</string>
+    <string name="picker_title">Patterns for this round</string>
+    <string name="picker_body">Choose one or more.</string>
+    <string name="picker_confirm">Start playing</string>
+    <string name="picker_preview_description">Shape of %1$s</string>
+
+    <string name="bingo_title">BINGO!</string>
+    <string name="bingo_win">%1$s · %2$s</string>
+    <string name="bingo_announcement">Bingo! %1$s</string>
+    <string name="bingo_keep_playing">Keep playing</string>
 </resources>
