@@ -15,7 +15,7 @@ Tests in `commonTest` run on **both** Android host and iOS simulator. A test tha
 - **Domain code is written test-first.** Write a failing test from the spec's acceptance criteria, then implement.
 - Name tests by behavior, using backticks: `` `marks called number on every card in the game`() ``.
 - Use the Arrange / Act / Assert structure, with one behavior per test.
-- Use fakes over mocks. Fakes live in `core/testing` (shared) or the module's `commonTest`. No mocking library in `commonTest`.
+- Use fakes over mocks. Fakes live in `core/testing` (shared), `core/database-testing` (shared DAO fakes), or the module's `commonTest`. No mocking library in `commonTest`.
 - Tests must be deterministic. Inject time, IDs, and dispatchers; never use `delay` for synchronization; use `runTest`.
 - Never weaken an assertion or delete a test to make a build pass. If a test is wrong, say so in the PR and explain why.
 

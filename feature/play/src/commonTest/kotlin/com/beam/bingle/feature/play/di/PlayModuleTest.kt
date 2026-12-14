@@ -3,10 +3,10 @@ package com.beam.bingle.feature.play.di
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.PlayDao
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
-import com.beam.bingle.feature.play.data.FakePlayDao
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayEntryUseCase

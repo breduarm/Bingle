@@ -8,6 +8,7 @@ import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PlayRows
 import com.beam.bingle.core.database.WinEntity
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId

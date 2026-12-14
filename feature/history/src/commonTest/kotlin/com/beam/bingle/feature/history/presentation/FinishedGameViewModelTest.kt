@@ -7,12 +7,12 @@ import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PlayRows
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.DefaultHistoryRepository
 import com.beam.bingle.feature.history.data.FakeGameDao
-import com.beam.bingle.feature.history.data.FakePlayDao
 import com.beam.bingle.feature.history.domain.FinishedGame
 import com.beam.bingle.feature.history.domain.FinishedGameSummary
 import com.beam.bingle.feature.history.domain.HistoryRepository

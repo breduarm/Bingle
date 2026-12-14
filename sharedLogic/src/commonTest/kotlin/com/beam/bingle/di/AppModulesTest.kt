@@ -2,16 +2,13 @@ package com.beam.bingle.di
 
 import com.beam.bingle.core.common.DispatcherProvider
 import com.beam.bingle.core.common.IdGenerator
-import com.beam.bingle.core.database.ActivePatternEntity
-import com.beam.bingle.core.database.CallEntity
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PlayDao
-import com.beam.bingle.core.database.PlayRows
-import com.beam.bingle.core.database.WinEntity
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.di.cardsModule
@@ -123,29 +120,4 @@ class AppModulesTest : KoinTest {
     fun `the history feature is part of the app graph`() {
         assertTrue(historyModule in appModules)
     }
-}
-
-/** A PlayDao with nothing in it. Its helpers are protected, so only a subclass can provide them. A copy of feature/play's test fake (tech-debt #9). */
-private class FakePlayDao : PlayDao() {
-    override fun observePlayChanges(gameId: String): Flow<Int> = flowOf(0)
-    override suspend fun loadPlay(gameId: String): PlayRows = PlayRows(emptyList(), emptyList(), emptyList(), emptyList())
-    override fun observeCalls(gameId: String): Flow<List<CallEntity>> = flowOf(emptyList())
-    override fun observeCallCount(gameId: String): Flow<Int> = flowOf(0)
-    override fun observeActivePatternIds(gameId: String): Flow<List<String>> = flowOf(emptyList())
-    override fun observeWins(gameId: String): Flow<List<WinEntity>> = flowOf(emptyList())
-    override fun observeIsFinished(gameId: String): Flow<Boolean> = flowOf(false)
-    override suspend fun finishedAt(gameId: String): Long? = null
-    override suspend fun markFinished(gameId: String, atEpochMs: Long): Int = 0
-    override suspend fun cards(gameId: String): List<CardEntity> = emptyList()
-    override suspend fun calls(gameId: String): List<CallEntity> = emptyList()
-    override suspend fun activePatternIds(gameId: String): List<String> = emptyList()
-    override suspend fun wins(gameId: String): List<WinEntity> = emptyList()
-    override suspend fun lastSeq(gameId: String): Int? = null
-    override suspend fun lastCall(gameId: String): CallEntity? = null
-    override suspend fun insertCall(call: CallEntity) = Unit
-    override suspend fun deleteCall(call: CallEntity) = Unit
-    override suspend fun clearActivePatterns(gameId: String) = Unit
-    override suspend fun insertActivePatterns(patterns: List<ActivePatternEntity>) = Unit
-    override suspend fun insertWins(wins: List<WinEntity>) = Unit
-    override suspend fun deleteWins(wins: List<WinEntity>) = Unit
 }
