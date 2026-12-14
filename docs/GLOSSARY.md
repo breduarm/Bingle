@@ -8,10 +8,10 @@ Use these terms, in English, in code, docs, and UI strings keys. Each row shows 
 | **Card** | `BingoCard` | One 5×5 grid of numbers under the columns B‑I‑N‑G‑O. |
 | **Sheet** | `CardSheet` | One physical paper or PDF page. It may hold several cards (halls often print 3–6 per sheet). Importing one sheet can produce many cards. |
 | **Cell** | `Cell` | One position on a card. It has a column, a row, a number, FREE or empty, and a marked state. |
-| **FREE space** | `Cell.isFree` | A cell with no number, set on purpose (never just left empty). On a standard card it is only the center, and it is always marked. On a lucky-numbers card any cell may be FREE, and FREE cells are never marked. |
+| **FREE space** | `Cell.isFree` | A cell with no number: set on purpose in the editor, or an empty cell when the card is saved (spec 008). On a standard card it is only the center, and it is always marked. On a lucky-numbers card any cell may be FREE, and FREE cells are never marked. |
 | **Standard card** | `CardKind.STANDARD` | A card with 24 numbers and the center FREE, or all 25 cells numbered. Blackout is possible. |
 | **Lucky-numbers card** | `CardKind.LUCKY_NUMBERS` | Any other complete card: any cells, the center included, may be FREE, with at least one number. It wins a pattern only when every cell of the pattern holds a number and all have been called. Played in the same round as standard cards. |
-| **Draft** | `BingoCard.isDraft` | A saved card with at least one empty or flagged cell. It can be finished later but is never played until valid. |
+| **Draft** | `BingoCard.isDraft` | A card kept with a flagged cell or with no number at all (spec 008). It keeps its cells as typed, empty ones included, can be finished later, and is never played until valid. Drafts saved before spec 008 may have only empty cells; saving them again makes them cards. |
 | **Call** | `Call` | One number announced by the caller, e.g. "B‑7". In US 75-ball, the letter is implied by the number. |
 | **Daub / Mark** | `mark()` | Marking a called number on a card. The app does this automatically on every card in the game. |
 | **Pattern** | `WinPattern` | The shape needed to win: a line, four corners, X, blackout/coverall, and so on. A round can have several active patterns at once. Patterns are built-in or custom. |

@@ -49,7 +49,7 @@ class HomeViewModel { /* … */ val effects: Flow<HomeEffect> }
 
 ## UI
 - **8a:**
-  - Under the grid, a plain-text note "N empty cells will be saved as FREE" while any Cell is empty (AC-14).
+  - A plain-text note "N empty cells will be saved as FREE" while any Cell is empty (AC-14). It shares the line above the grid with the "Lucky numbers" tag, since the two mostly show together; the grid already reserves that line's height, so it doesn't resize while typing. (Changed from "under the grid" during 8a.)
   - The flagged-Cells message replaces the old "Fill in or flag every Cell" one.
 - **8b:**
   - **Android:** an "Edit game" text button in Game detail's and the Finished game view's top bar opens route `EditGame(gameId)`, the Create game screen in edit mode: title "Edit game", fields filled in, no autofocus. Save or Cancel pops it.
@@ -71,7 +71,7 @@ class HomeViewModel { /* … */ val effects: Flow<HomeEffect> }
 | AC-7, AC-10 | `HomeViewModelTest` (first load empty → one `OpenCreateGame`; first load with Games → none) |
 | AC-8 | `HomeViewModelTest` (Games deleted or finished later → no effect; only once per ViewModel); manual run |
 | AC-9 | Navigation (manual run): create from the launch screen → Game detail → back → Home |
-| AC-11 | `CardRulesTest` (`withEmptyAsFree`); `SaveCardUseCaseTest.\`empty cells are saved as FREE\``; `DefaultCardRepositoryTest` round trip |
+| AC-11 | `CardRulesTest` (`withEmptyAsFree`); `SaveCardUseCaseTest.\`empty cells are saved as free\``; `CardEditorViewModelTest` (saves and closes; emptying a FREE Cell is no change). FREE Cells already round-trip through storage (spec 002 tests). |
 | AC-12, AC-13 | `SaveCardUseCaseTest` (standard with the center empty; lucky numbers with empty Cells) |
 | AC-14 | `CardEditorViewModelTest` (the tag and `emptyCount` follow the filled layout) |
 | AC-15 | `SaveCardUseCaseTest` and `CardEditorViewModelTest` (flagged → refused; no number → refused; empty alone → saved) |

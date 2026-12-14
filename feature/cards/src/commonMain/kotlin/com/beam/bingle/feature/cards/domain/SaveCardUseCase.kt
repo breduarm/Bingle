@@ -10,11 +10,14 @@ import com.beam.bingle.core.model.GameId
 import kotlin.time.Clock
 
 /**
- * Saves a new or existing Card (spec 002 AC-24 to AC-29, AC-33, AC-38, AC-40, AC-41).
+ * Saves a new or existing Card (spec 002 AC-24 to AC-29, AC-33, AC-38, AC-40, AC-41). Empty Cells are saved as
+ * FREE (spec 008 AC-11): a Card is judged on that filled layout, and only one that is still not valid (a flagged
+ * Cell, or no number) is a Draft, which keeps its Cells exactly as typed (spec 008 AC-15 to AC-17).
  *
  * @param existing the Card being edited, or null for a new one. An edit keeps its id and `createdAt`,
  *   so it keeps its place in the list.
- * @param asDraft save even when the Card breaks a rule. Only a Card that is still invalid skips the duplicate check.
+ * @param asDraft save even when the Card breaks a rule. Only a Card that is still invalid is kept as typed and skips
+ *   the duplicate check; one that is valid once filled is saved as a Card.
  * @param allowDuplicate the user chose "Save anyway".
  */
 internal class SaveCardUseCase(
@@ -34,8 +37,10 @@ internal class SaveCardUseCase(
             is CardLabelValidation.Valid -> validation.label
             CardLabelValidation.TooLong -> return SaveCardResult.InvalidLabel
         }
-        val validation = CardRules.validate(layout)
+        val filled = CardRules.withEmptyAsFree(layout)
+        val validation = CardRules.validate(filled)
         if (!asDraft && !validation.isValid) return SaveCardResult.Invalid(validation)
+        val stored = if (validation.isValid) filled else layout
 
         // Judged by the Cells, not by how the user saved: a valid Card is never a Draft (AC-29).
         if (validation.isValid && !allowDuplicate) {
@@ -43,7 +48,7 @@ internal class SaveCardUseCase(
                 is AppResult.Success -> others.value
                 is AppResult.Failure -> return SaveCardResult.Failed(others.error)
             }
-            if (cards.any { it.id != existing && it.layout == layout }) return SaveCardResult.DuplicateCard
+            if (cards.any { it.id != existing && it.layout == stored }) return SaveCardResult.DuplicateCard
         }
 
         val previous = existing?.let {
@@ -58,7 +63,7 @@ internal class SaveCardUseCase(
             id = existing ?: CardId(idGenerator.newId()),
             gameId = gameId,
             label = label,
-            layout = layout,
+            layout = stored,
             createdAt = previous?.createdAt ?: clock.now(),
         )
         return when (val saved = repository.save(card)) {

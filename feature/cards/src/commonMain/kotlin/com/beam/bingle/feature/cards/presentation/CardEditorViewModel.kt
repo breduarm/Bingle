@@ -47,8 +47,6 @@ class CardEditorViewModel internal constructor(
         val original: Snapshot?,
         val label: String = "",
         val isLoading: Boolean = false,
-        /** Set by a Save that found empty Cells; they stay pointed out until filled (AC-28). */
-        val pointOutEmpty: Boolean = false,
         val dialog: EditorDialog? = null,
         val error: EditorError? = null,
         val isSaving: Boolean = false,
@@ -151,13 +149,9 @@ class CardEditorViewModel internal constructor(
                 // Stay in "saving" so nothing more can change before the editor closes (AC-30, AC-33).
                 is SaveCardResult.Saved -> effectChannel.send(CardEditorEffect.Close)
                 is SaveCardResult.Invalid -> update {
-                    val validation = result.validation
-                    val onlyFree = validation.emptyCells.isEmpty() && validation.fullyJudgedFlagCount == 0
-                    it.copy(
-                        isSaving = false,
-                        error = if (onlyFree) EditorError.NeedsANumber else EditorError.IncompleteCells,
-                        pointOutEmpty = true,
-                    )
+                    // Empty Cells never block Save (spec 008 AC-15): it's a flagged Cell, or no number at all.
+                    val flagged = result.validation.fullyJudgedFlagCount > 0
+                    it.copy(isSaving = false, error = if (flagged) EditorError.FlaggedCells else EditorError.NeedsANumber)
                 }
                 SaveCardResult.DuplicateCard -> update { it.copy(isSaving = false, dialog = EditorDialog.DuplicateCard) }
                 SaveCardResult.InvalidLabel -> update { it.copy(isSaving = false, error = EditorError.LabelTooLong) }
@@ -181,11 +175,16 @@ class CardEditorViewModel internal constructor(
                 // The layout is judged as if committed, but the entry is left alone: "Keep editing"
                 // must keep a Cell still being typed, unjudged and able to take its next digit (AC-35).
                 val layout = entry.commit().layout
-                val unchanged = Snapshot(layout, trimmedLabel(current.label)) == current.original
+                // Compared as Save would store them, empty Cells as FREE: emptying a FREE Cell is no change (spec 008).
+                val unchanged = current.original?.let { original ->
+                    CardRules.withEmptyAsFree(layout) == CardRules.withEmptyAsFree(original.layout) &&
+                        trimmedLabel(current.label) == original.label
+                } ?: false
                 if (unchanged) {
                     close() // AC-36
                 } else {
-                    val valid = CardRules.validate(layout).isValid
+                    // Judged as Save would judge it, empty Cells as FREE (spec 008 AC-16).
+                    val valid = CardRules.validate(CardRules.withEmptyAsFree(layout)).isValid
                     update { it.copy(dialog = if (valid) EditorDialog.LeaveValid else EditorDialog.LeaveInvalid) }
                 }
             }
@@ -248,13 +247,13 @@ class CardEditorViewModel internal constructor(
                     isEmpty = cell == Cell.Empty,
                     flags = flags[index].orEmpty(),
                     isFocused = index == entry.focus,
-                    isMissing = editor.pointOutEmpty && cell == Cell.Empty,
                 )
             },
             focusedIndex = entry.focus,
             keypad = entry.focus?.let { if (cells[it] == Cell.Free) KeypadMode.FREE else KeypadMode.NUMBER },
-            // Follows the FREE Cells live, even while some Cells are still empty (AC-26).
-            isLuckyNumbers = CardRules.prospectiveKind(entry.layout) == CardKind.LUCKY_NUMBERS,
+            // Follows the layout live, judged as Save would store it: empty Cells as FREE (spec 008 AC-14).
+            isLuckyNumbers = CardRules.prospectiveKind(CardRules.withEmptyAsFree(entry.layout)) == CardKind.LUCKY_NUMBERS,
+            emptyCount = cells.count { it == Cell.Empty },
         )
     }
 

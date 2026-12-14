@@ -4,8 +4,8 @@ sealed interface EditorError {
     /** Every Cell is FREE: a Card needs at least one number (AC-27). */
     data object NeedsANumber : EditorError
 
-    /** Save found empty or flagged Cells; they are pointed out (AC-28). */
-    data object IncompleteCells : EditorError
+    /** Save found flagged Cells; their flags point them out. Empty Cells never block Save (spec 008 AC-15). */
+    data object FlaggedCells : EditorError
 
     /** The label is over the limit (AC-15). Normally unreachable: longer input is not accepted. */
     data object LabelTooLong : EditorError

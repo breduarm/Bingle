@@ -1,12 +1,13 @@
 # Tasks 008: Game and Card adjustments
 
 ## 8a: Empty Cells as FREE (PR 1)
-- [ ] `CardRulesTest` for `withEmptyAsFree`, then implement (AC-11)
-- [ ] `SaveCardUseCaseTest`: empty saved as FREE, standard with the center empty, lucky with empties, flagged or no number refused, Draft saved as typed; then implement (AC-11 to AC-13, AC-15, AC-17)
-- [ ] `CardEditorViewModelTest`: tag and `emptyCount` on the filled layout, leave prompts, Save errors, old Draft; rewrite the spec 002 AC-12/AC-28/AC-32 tests to the new criteria; then implement (AC-14 to AC-17)
-- [ ] Android and iOS: the empty-Cell note; the flagged-Cells message; remove the "missing" Cell style (AC-14)
-- [ ] Docs: glossary (FREE space, Draft), bingo rules (card kinds, validation rule 3), spec 002 AC-12/24/25/28/32 point to 008
-- [ ] `/verify`, then open PR 8a
+- [x] `CardRulesTest` for `withEmptyAsFree`, then implement (AC-11)
+- [x] `SaveCardUseCaseTest`: empty saved as FREE, standard with the center empty, lucky with empties, flagged or no number refused, Draft saved as typed; then implement (AC-11 to AC-13, AC-15, AC-17)
+- [x] `CardEditorViewModelTest`: tag and `emptyCount` on the filled layout, leave prompts, Save errors, old Draft; rewrite the spec 002 AC-12/AC-28/AC-32 tests to the new criteria; then implement (AC-14 to AC-17)
+- [x] Android and iOS: the empty-Cell note; the flagged-Cells message; remove the "missing" Cell style (AC-14)
+- [x] Docs: glossary (FREE space, Draft), bingo rules (card kinds, validation rule 3), spec 002 AC-12/24/25/28/32 point to 008
+- [x] `/verify`
+- [ ] Open PR 8a
 
 ## 8b: Edit a Game (PR 2)
 - [ ] `GameDao.update` with `GameDaoTest` (AC-3, AC-4a)

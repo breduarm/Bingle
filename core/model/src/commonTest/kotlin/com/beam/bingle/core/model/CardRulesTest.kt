@@ -204,4 +204,47 @@ class CardRulesTest {
         assertEquals(CardRules.validate(standard).kind, CardRules.prospectiveKind(standard))
         assertEquals(CardRules.validate(lucky).kind, CardRules.prospectiveKind(lucky))
     }
+
+    // Spec 008 AC-11 to AC-13: empty Cells are saved as FREE.
+
+    @Test
+    fun `empty cells become free and nothing else changes`() {
+        val typed = layoutOf(
+            listOf(14, null, 31, "F", null),
+            listOf(null, 17, null, null, 62),
+            listOf(null, null, null, null, null),
+            listOf(1, null, null, 49, null),
+            listOf(null, 20, null, null, 65),
+        )
+
+        val filled = CardRules.withEmptyAsFree(typed)
+
+        assertTrue(filled.cells.none { it == Cell.Empty })
+        typed.cells.forEachIndexed { i, cell ->
+            assertEquals(if (cell == Cell.Empty) Cell.Free else cell, filled.cells[i], "cell $i")
+        }
+        assertEquals(CardKind.LUCKY_NUMBERS, CardRules.validate(filled).kind)
+    }
+
+    @Test
+    fun `a full card with the center left empty is standard once filled`() {
+        val rows = standardRows().also { it[2] = listOf(11, 18, null, 48, 63) }
+
+        assertEquals(CardKind.STANDARD, CardRules.validate(CardRules.withEmptyAsFree(layoutOf(*rows))).kind)
+    }
+
+    @Test
+    fun `filling keeps flags and needs a number`() {
+        val flagged = layoutOf(*standardRows().also { it[0] = listOf(99, null, 31, 46, 61) })
+
+        assertFalse(CardRules.validate(CardRules.withEmptyAsFree(flagged)).isValid)
+        assertFalse(CardRules.validate(CardRules.withEmptyAsFree(CardLayout.blank())).isValid)
+    }
+
+    @Test
+    fun `a layout with no empty cell is returned as is`() {
+        val standard = layoutOf(*standardRows())
+
+        assertEquals(standard, CardRules.withEmptyAsFree(standard))
+    }
 }

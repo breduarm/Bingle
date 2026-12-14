@@ -17,6 +17,13 @@ public object CardRules {
     }
 
     /**
+     * Every empty Cell made FREE; numbers and FREE Cells are untouched (spec 008 AC-11). A Card that is saved,
+     * not kept as a Draft, is judged and stored this way, so a lucky-numbers card needs only its numbers typed.
+     */
+    public fun withEmptyAsFree(layout: CardLayout): CardLayout =
+        if (layout.cells.none { it == Cell.Empty }) layout else CardLayout(layout.cells.map { if (it == Cell.Empty) Cell.Free else it })
+
+    /**
      * The kind the layout makes once every non-FREE Cell holds a number, judged by its FREE Cells
      * alone. It lets the Card editor's tag follow the layout live (spec 002 AC-26). Null when every
      * Cell is FREE. On a valid Card it equals [CardValidation.kind].
