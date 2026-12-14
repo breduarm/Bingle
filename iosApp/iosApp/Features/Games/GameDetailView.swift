@@ -9,10 +9,13 @@ struct GameDetailView: View {
     @State private var editing: EditorTarget?
     private let gameId: String
     private let onPlay: () -> Void
+    private let onFinished: () -> Void
 
-    init(gameId: String, onPlay: @escaping () -> Void) {
+    /// `onFinished`: the Game is finished, so it must not show here (spec 004 AC-7).
+    init(gameId: String, onPlay: @escaping () -> Void, onFinished: @escaping () -> Void) {
         self.gameId = gameId
         self.onPlay = onPlay
+        self.onFinished = onFinished
         _playEntry = State(initialValue: PlayEntryModel(gameId: gameId))
         _model = State(initialValue: GameDetailModel(gameId: gameId))
         _cards = State(initialValue: CardListModel(gameId: gameId))
@@ -31,9 +34,16 @@ struct GameDetailView: View {
         .task { await model.observe() }
         .task { await cards.observe() }
         .task { await playEntry.observe() }
+        .onChange(of: isFinished, initial: true) { _, finished in
+            if finished { onFinished() }
+        }
         .fullScreenCover(item: $editing) { target in
             CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
         }
+    }
+
+    private var isFinished: Bool {
+        if case .finished = onEnum(of: model.state) { true } else { false }
     }
 
     private func openEditor(cardId: String?) {

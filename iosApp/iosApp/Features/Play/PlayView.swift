@@ -5,6 +5,8 @@ import Shared
 /// the features never depend on each other. Back needs no prompt: nothing in Play is ever unsaved (AC-33).
 struct PlayView: View {
     let gameId: String
+    /// The Game was finished: the app shows History (spec 004 AC-4).
+    let onFinished: () -> Void
     /// Created once, on appear. `PlayViewModel` reconciles wins as it starts, so a throwaway instance
     /// from a re-evaluated `init` must never exist (unlike the read-only models elsewhere).
     @State private var models: (play: PlayModel, game: GameDetailModel)?
@@ -12,7 +14,7 @@ struct PlayView: View {
     var body: some View {
         Group {
             if let models {
-                PlayLoadedView(model: models.play, game: models.game)
+                PlayLoadedView(model: models.play, game: models.game, onFinished: onFinished)
             } else {
                 Color.clear
             }
@@ -28,14 +30,22 @@ struct PlayView: View {
 private struct PlayLoadedView: View {
     let model: PlayModel
     let game: GameDetailModel
+    let onFinished: () -> Void
+
+    /// Kept once the Game is finished, while Play leaves (spec 004 AC-4).
+    @State private var title: String?
 
     var body: some View {
         PlayContent(state: model.state, title: title, send: model.send)
             .task { await model.observe() }
             .task { await game.observe() }
+            .task { await model.observeEffects(onFinished: onFinished) }
+            .onChange(of: nickname, initial: true) { _, nickname in
+                if let nickname { title = nickname }
+            }
     }
 
-    private var title: String? {
+    private var nickname: String? {
         if case .content(let content) = onEnum(of: game.state) { content.nickname } else { nil }
     }
 }
@@ -74,6 +84,17 @@ struct PlayContent: View {
                         Button("play_patterns") { send(PlayEventOpenPicker.shared) }
                             .disabled(state.bingo != nil)
                     }
+                    // Away from the keypad, Call and Undo, so it can't be hit between Calls (spec 004 AC-1, AC-2).
+                    if state.callCount > 0 {
+                        ToolbarItem(placement: .primaryAction) {
+                            Menu {
+                                Button("finish_action") { send(PlayEventOpenFinish.shared) }
+                                    .disabled(!state.canFinish)
+                            } label: {
+                                Label("play_more", systemImage: "ellipsis.circle")
+                            }
+                        }
+                    }
                 }
             }
             // Pinned, so the user never scrolls to reach it while the Cards scroll (UX notes).
@@ -106,6 +127,18 @@ struct PlayContent: View {
             ) {
                 AllCallsView(calls: state.allCalls ?? [], onClose: { send(PlayEventHideAllCalls.shared) })
                     .presentationDetents([.medium, .large])
+            }
+            // "Finish this game? 20 calls, 2 bingos. …" (spec 004 AC-3). Confirm is disabled while it saves (AC-5).
+            .alert(
+                "finish_title",
+                // The buttons send their own events; an alert closes on any tap, so hide it while the finish saves.
+                isPresented: Binding(get: { state.finishPrompt != nil && !state.isFinishing }, set: { _ in }),
+                presenting: state.finishPrompt
+            ) { _ in
+                Button("finish_confirm") { send(PlayEventConfirmFinish.shared) }
+                Button("finish_cancel", role: .cancel) { send(PlayEventCancelFinish.shared) }
+            } message: { prompt in
+                Text(PlayText.finishBody(prompt))
             }
             .fullScreenCover(isPresented: $isBingoPresented) {
                 if let bingo = state.bingo {

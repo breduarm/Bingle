@@ -12,6 +12,8 @@ import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
 import com.beam.bingle.ui.games.HomeRoute
+import com.beam.bingle.ui.history.FinishedGameRoute
+import com.beam.bingle.ui.history.HistoryRoute
 import com.beam.bingle.ui.play.PlayRoute
 import kotlinx.serialization.Serializable
 
@@ -28,6 +30,13 @@ internal data class GameDetail(val gameId: String)
 @Serializable
 internal data class Play(val gameId: String)
 
+/** Finished Games (spec 004). */
+@Serializable
+internal data object History
+
+@Serializable
+internal data class FinishedGame(val gameId: String)
+
 /** [cardId] is null for a new Card. */
 @Serializable
 internal data class CardEditor(val gameId: String, val cardId: String? = null)
@@ -41,6 +50,7 @@ fun BingleNavHost() {
             HomeRoute(
                 onCreateGame = { if (entry.isResumed()) navController.navigate(CreateGame) },
                 onOpenGame = { gameId -> if (entry.isResumed()) navController.navigate(GameDetail(gameId)) },
+                onOpenHistory = { if (entry.isResumed()) navController.navigate(History) },
             )
         }
         composable<CreateGame> {
@@ -63,10 +73,26 @@ fun BingleNavHost() {
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
+                // A finished Game never shows here (spec 004 AC-7). Pops only this entry, once.
+                onFinished = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
             )
         }
         // Back pops Play with no prompt: nothing in it is ever unsaved (spec 003 AC-33).
-        composable<Play> { entry -> PlayRoute(gameId = entry.toRoute<Play>().gameId) }
+        composable<Play> { entry ->
+            PlayRoute(
+                gameId = entry.toRoute<Play>().gameId,
+                // Land on History with the Game on top; back goes to Home, not Play or Game detail (spec 004 AC-4).
+                onFinished = {
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(History) { popUpTo<Home> { inclusive = false } }
+                    }
+                },
+            )
+        }
+        composable<History> { entry ->
+            HistoryRoute(onOpenGame = { gameId -> if (entry.isResumed()) navController.navigate(FinishedGame(gameId)) })
+        }
+        composable<FinishedGame> { entry -> FinishedGameRoute(gameId = entry.toRoute<FinishedGame>().gameId) }
         composable<CardEditor> { entry ->
             val route = entry.toRoute<CardEditor>()
             CardEditorRoute(

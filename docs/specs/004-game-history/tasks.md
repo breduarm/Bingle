@@ -25,22 +25,23 @@ Tasks are small and ordered, so each can be checked off on its own. Each is tagg
 
 ## 4b: Screens (PR 2)
 ### Android UI
-- [ ] Move the read-only grid to `ui/designsystem`, Play unchanged
-- [ ] Play: "Finish game" in the overflow menu, confirm dialog, error, navigate on `Finished` (AC-1 to AC-5)
-- [ ] Home: "History" action (AC-8, AC-9); Game detail: leave on `Finished` (AC-7)
-- [ ] [P] `ui/history`: `HistoryScreen` (list, empty) and `FinishedGameScreen`, with previews (AC-11 to AC-18)
-- [ ] Routes `History` and `FinishedGame(gameId)`; back from History goes to Home (AC-4)
-- [ ] Strings and accessibility
+- [x] Move the read-only grid to `ui/designsystem`, Play unchanged
+- [x] Play: "Finish game" in the overflow menu, confirm dialog, error, navigate on `Finished` (AC-1 to AC-5)
+- [x] Home: "History" action (AC-8, AC-9); Game detail: leave on `Finished` (AC-7)
+- [x] [P] `ui/history`: `HistoryScreen` (list, empty) and `FinishedGameScreen`, with previews (AC-11 to AC-18)
+- [x] Routes `History` and `FinishedGame(gameId)`; back from History goes to Home (AC-4)
+- [x] Strings and accessibility
 
 ### iOS UI
-- [ ] Move the read-only grid to `DesignSystem/`, Play unchanged
-- [ ] Play: "Finish game" menu and confirmation dialog, `onFinished` (AC-1 to AC-5)
-- [ ] Home: "History" button; Game detail: leave on `Finished`
-- [ ] [P] `Features/History`: `HistoryView`/`HistoryModel`, `FinishedGameView`/`FinishedGameModel`, with previews
-- [ ] `AppNavigation` `.history` and `.finishedGame(gameId)`; after a finish the path is `[.history]`
-- [ ] `Localizable.xcstrings` and accessibility
+- [x] Move the read-only grid to `DesignSystem/`, Play unchanged
+- [x] Play: "Finish game" menu and confirmation dialog, `onFinished` (AC-1 to AC-5)
+- [x] Home: "History" button; Game detail: leave on `Finished`
+- [x] [P] `Features/History`: `HistoryView`/`HistoryModel`, `FinishedGameView`/`FinishedGameModel`, with previews
+- [x] `AppNavigation` `.history` and `.finishedGame(gameId)`; after a finish the path is `[.history]`
+- [x] `Localizable.xcstrings` and accessibility
 
 ## Wrap-up
 - [ ] `/verify` passes
-- [ ] Ran on the emulator and the simulator: finish, History, Finished game view, airplane mode, and 100 finished Games with a 36-Card, 75-Call Game; screenshots captured
-- [ ] Docs updated: spec status; ARCHITECTURE.md (`feature/history`, `Game.finishedAt`, the new routes); CLAUDE.md map; screen flow if anything moved; spec 001 AC-5 and spec 003's non-goal point to 004
+- [ ] Ran on the emulator (done: finish, History, Finished game view, back path, TalkBack labels) and the simulator (pending: needs a hand walk-through): finish, History, Finished game view, airplane mode, and 100 finished Games with a 36-Card, 75-Call Game; screenshots captured
+- [x] Docs updated: ARCHITECTURE.md (`feature/history`, `Game.finishedAt`, the new routes); screen flow; spec 001 AC-5 and spec 003's non-goal point to 004
+- [ ] At close-out: spec status Done; CLAUDE.md map

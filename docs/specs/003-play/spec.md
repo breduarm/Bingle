@@ -17,7 +17,7 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 - Keep Calls, active Patterns, and wins on the device, offline, with no account.
 
 ## Non-goals (out of scope)
-- Finishing a Game, History, and the finished-game view: spec 004. In 003 a Game stays active.
+- Finishing a Game, History, and the finished-game view: spec 004. In 003 a Game stays active. *(Shipped in spec 004: "Finish game" is in Play's top-bar menu.)*
 - Creating, editing, or deleting custom Patterns, and the Settings and Patterns screens: spec 005. 003 lists only the built-in Patterns. The Pattern picker shows custom Patterns once 005 ships, and its "New pattern" entry point stays hidden until then.
 - Importing Cards: spec 006.
 - More than one round per Game ([rounds and active patterns](../../references/bingo-rules-us-75.md#rounds-and-active-patterns-mvp)).

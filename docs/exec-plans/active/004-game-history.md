@@ -12,21 +12,29 @@ Spec: ../../specs/004-game-history/spec.md · Branch: feat/004-game-history (4a)
   - `PlayEntryUiState.Hidden` and `GameDetailUiState.Finished`.
   - The new `feature/history` module (repository, `FinishedGameMapper`, `HistoryViewModel`, `FinishedGameViewModel`, `historyModule`) and the iOS `HistoryViewModelStore`.
   - `./gradlew build allTests` passes on the Android host and the iOS simulator, and the iOS app builds. The new states only render blank or hidden for now; the screens come in 4b.
-- [ ] next: code review, PR 4a, then step 4b (screens)
+- [x] 2026-12-14: PR 4a (#20) reviewed and merged.
+- [x] 2026-12-14: step 4b on `feat/004-game-history-ui`.
+  - Android and iOS: the read-only Card grid moved to the design system; "Finish game" in Play's top-bar menu with a confirm dialog; Home's History action; History and the Finished game view; routes; strings.
+  - Android run on the emulator: finish → History (back → Home, the Game gone from Home), the Finished game view, and TalkBack labels.
+  - iOS builds and launches with the History button. The interactive walk-through, airplane mode, and the 100-Game / 36-Card run are still to do.
+- [ ] next: PR 4b, then close out spec 004
 
 ## Decision log
 - 2026-12-14: a Game is finished when `games.finishedAtEpochMs` is set. No schema change, and the database stays at version 3.
 - 2026-12-14: finishing lives in `feature/play` (`PlayDao.finishGame`, `FinishGameUseCase`, `PlayEffect.Finished`). History and the Finished game view live in a new `feature/history`, which depends only on `core/*`.
 - 2026-12-14: Play's write transactions refuse a finished Game, as a backstop behind the navigation (AC-7).
 - 2026-12-14: the read-only card grid moves to each platform's design system, so Play and the Finished game view draw Cards the same way (4b).
-
 - 2026-12-14 (4a): Play writes to a finished Game throw `GameFinishedException` in the DAO transaction, so they store nothing, and the repository's existing storage-error mapping shows Play's save error. This needs no new return types through 003's code.
 - 2026-12-14 (4a): the Game ↔ `GameEntity` mapping moved to `core/database` (public `toEntity()`/`toGame()`), as the Card mapping did in 003. `feature/history` needs it, and features can't depend on each other.
 - 2026-12-14 (4a): `PlayViewModel` sends `PlayEffect.Finished` once, either after its own confirm or when its snapshot shows the Game finished elsewhere. A failed finish keeps the Game active and shows the save error.
 - 2026-12-14 (4a): the Finished game view draws each win's shape from the Calls up to its winning Call, so a Single line shows the line that won, not a later one.
 
+- 2026-12-14 (4b): the Android "more" menu uses a "⋮" text glyph (read as "More options"), because the app has no icon library and adding one is a new dependency. iOS uses the system `ellipsis.circle` symbol.
+- 2026-12-14 (4b): the Finished game view keeps its top bar empty and shows the nickname as the body header, as Game detail does, so a long nickname can wrap.
+- 2026-12-14 (4b): on each Card of the Finished game view, the cells of all its wins are outlined together, and the Patterns it won are named above it.
+
 ## Surprises / blockers
 - Tech debt #9's trigger ("a third module needs a fake `PlayDao`") was hit by `feature/history`. Paying it needs a shared test-fixtures module (e.g. `core/database-testing`), which the plan doesn't include. So a third copy was added and recorded, and the owner is asked whether to add that module.
 
 ## Next session should start by
-- If PR 4a is merged: branch `feat/004-game-history-ui` from `main`, then step 4b in `tasks.md` (Android first, then iOS).
+- If PR 4b is merged: walk through iOS by hand if not done yet, then close out spec 004 (spec Done, archive this exec plan, CLAUDE.md map).

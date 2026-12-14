@@ -5,23 +5,28 @@ struct HomeView: View {
     @State private var model = HomeModel()
     let onCreateGame: () -> Void
     let onOpenGame: (String) -> Void
+    let onOpenHistory: () -> Void
 
     var body: some View {
-        HomeContent(state: model.state, onCreateGame: onCreateGame, onOpenGame: onOpenGame)
+        HomeContent(state: model.state, onCreateGame: onCreateGame, onOpenGame: onOpenGame, onOpenHistory: onOpenHistory)
             .task { await model.observe() }
     }
 }
 
-/// Stateless and previewable. No History or Settings entry points until specs 004 and 005 (AC-5).
+/// Stateless and previewable. History is always offered (spec 004 AC-8, AC-9); Settings stays hidden until spec 005.
 struct HomeContent: View {
     let state: HomeUiState
     let onCreateGame: () -> Void
     let onOpenGame: (String) -> Void
+    let onOpenHistory: () -> Void
 
     var body: some View {
         content
             .navigationTitle("home_title")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("home_history", action: onOpenHistory)
+                }
                 // AC-4: the action stays available once Games exist, and after a read error.
                 if showsToolbarAction {
                     ToolbarItem(placement: .primaryAction) {
@@ -83,19 +88,20 @@ struct HomeContent: View {
                 GameRow(id: "2", nickname: "A very long nickname that fills forty ch", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 5)),
             ]),
             onCreateGame: {},
-            onOpenGame: { _ in }
+            onOpenGame: { _ in },
+            onOpenHistory: {}
         )
     }
 }
 
 #Preview("Error") {
     NavigationStack {
-        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in })
+        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {})
     }
 }
 
 #Preview("Empty") {
     NavigationStack {
-        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in })
+        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {})
     }
 }

@@ -10,14 +10,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,11 +29,11 @@ import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
 import bingle.sharedui.generated.resources.action_play
 import bingle.sharedui.generated.resources.action_resume
-import bingle.sharedui.generated.resources.detail_play_calls
-import bingle.sharedui.generated.resources.detail_play_disabled
 import bingle.sharedui.generated.resources.detail_cards_title
 import bingle.sharedui.generated.resources.detail_error
 import bingle.sharedui.generated.resources.detail_not_found
+import bingle.sharedui.generated.resources.detail_play_calls
+import bingle.sharedui.generated.resources.detail_play_disabled
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.presentation.CardListUiState
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
@@ -40,9 +42,9 @@ import com.beam.bingle.feature.games.presentation.GameDetailUiState
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryUiState
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
+import com.beam.bingle.ui.cards.cardListSection
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
-import com.beam.bingle.ui.cards.cardListSection
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import kotlinx.datetime.LocalDate
@@ -57,6 +59,7 @@ fun GameDetailRoute(
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onPlay: () -> Unit,
+    onFinished: () -> Unit,
     viewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
     cardsViewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
     playEntryViewModel: PlayEntryViewModel = koinViewModel(key = "playEntry:$gameId") { parametersOf(GameId(gameId)) },
@@ -64,6 +67,11 @@ fun GameDetailRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cards by cardsViewModel.uiState.collectAsStateWithLifecycle()
     val playEntry by playEntryViewModel.uiState.collectAsStateWithLifecycle()
+    // A finished Game never opens here (spec 004 AC-7): leave as soon as it is seen.
+    val currentOnFinished by rememberUpdatedState(onFinished)
+    LaunchedEffect(state) {
+        if (state == GameDetailUiState.Finished) currentOnFinished()
+    }
     GameDetailScreen(state, cards, playEntry, onAddCard = onAddCard, onOpenCard = onOpenCard, onPlay = onPlay)
 }
 

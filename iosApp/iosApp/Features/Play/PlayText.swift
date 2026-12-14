@@ -22,6 +22,13 @@ enum PlayText {
         String(localized: "play_call \(call.letter) \(call.number)")
     }
 
+    /// "20 calls, 2 bingos. A finished game moves to History and can't be changed." (spec 004 AC-3)
+    static func finishBody(_ prompt: FinishPromptUi) -> String {
+        let calls = String(localized: "play_call_count \(prompt.callCount)")
+        let wins = String(localized: "finish_win_count \(prompt.winCount)")
+        return String(localized: "finish_body \(calls) \(wins)")
+    }
+
     /// The label, or "Card N" as in Game detail.
     static func cardTitle(_ card: PlayCardUi) -> String {
         card.label ?? String(localized: "card_row_default \(card.number)")

@@ -17,6 +17,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +35,7 @@ import bingle.sharedui.generated.resources.action_create_game
 import bingle.sharedui.generated.resources.home_empty_body
 import bingle.sharedui.generated.resources.home_empty_title
 import bingle.sharedui.generated.resources.home_error
+import bingle.sharedui.generated.resources.home_history
 import bingle.sharedui.generated.resources.home_title
 import com.beam.bingle.feature.games.presentation.GameRow
 import com.beam.bingle.feature.games.presentation.HomeUiState
@@ -49,22 +51,29 @@ import org.koin.compose.viewmodel.koinViewModel
 fun HomeRoute(
     onCreateGame: () -> Unit,
     onOpenGame: (gameId: String) -> Unit,
+    onOpenHistory: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    HomeScreen(state = state, onCreateGame = onCreateGame, onOpenGame = onOpenGame)
+    HomeScreen(state = state, onCreateGame = onCreateGame, onOpenGame = onOpenGame, onOpenHistory = onOpenHistory)
 }
 
-/** No History or Settings entry points until specs 004 and 005 (AC-5). */
+/** History is always offered (spec 004 AC-8, AC-9); Settings stays hidden until spec 005. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     state: HomeUiState,
     onCreateGame: () -> Unit,
     onOpenGame: (gameId: String) -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.home_title)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.home_title)) },
+                actions = { TextButton(onClick = onOpenHistory) { Text(stringResource(Res.string.home_history)) } },
+            )
+        },
         floatingActionButton = {
             // AC-4: the action stays available once Games exist, and after a read error.
             if (state is HomeUiState.Content || state is HomeUiState.Error) {
@@ -126,23 +135,24 @@ private fun HomeScreenContentPreview() = BingleTheme {
         ),
         onCreateGame = {},
         onOpenGame = {},
+        onOpenHistory = {},
     )
 }
 
 @Preview
 @Composable
 private fun HomeScreenEmptyPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {})
+    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenLoadingPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {})
+    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenErrorPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {})
+    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {})
 }

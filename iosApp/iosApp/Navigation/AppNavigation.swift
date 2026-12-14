@@ -5,6 +5,8 @@ struct AppNavigation: View {
     enum Route: Hashable {
         case gameDetail(gameId: String)
         case play(gameId: String)
+        case history
+        case finishedGame(gameId: String)
     }
 
     @State private var path: [Route] = []
@@ -20,19 +22,42 @@ struct AppNavigation: View {
                     // Ignore a second tap that would push the same Game twice.
                     guard path.last != .gameDetail(gameId: gameId) else { return }
                     path.append(.gameDetail(gameId: gameId))
+                },
+                onOpenHistory: {
+                    guard path.last != .history else { return }
+                    path.append(.history)
                 }
             )
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .gameDetail(let gameId):
-                    GameDetailView(gameId: gameId, onPlay: {
-                        // Ignore a second tap that would push Play twice.
-                        guard path.last != .play(gameId: gameId) else { return }
-                        path.append(.play(gameId: gameId))
-                    })
+                    GameDetailView(
+                        gameId: gameId,
+                        onPlay: {
+                            // Ignore a second tap that would push Play twice.
+                            guard path.last != .play(gameId: gameId) else { return }
+                            path.append(.play(gameId: gameId))
+                        },
+                        // A finished Game never shows here (spec 004 AC-7). Pops only this screen, once.
+                        onFinished: {
+                            guard path.last == .gameDetail(gameId: gameId) else { return }
+                            path.removeLast()
+                        }
+                    )
                 case .play(let gameId):
                     // Back pops Play with no prompt: nothing in it is ever unsaved (spec 003 AC-33).
-                    PlayView(gameId: gameId)
+                    PlayView(gameId: gameId, onFinished: {
+                        // Land on History with the Game on top; back goes to Home (spec 004 AC-4).
+                        guard path.last == .play(gameId: gameId) else { return }
+                        path = [.history]
+                    })
+                case .history:
+                    HistoryView(onOpenGame: { gameId in
+                        guard path.last != .finishedGame(gameId: gameId) else { return }
+                        path.append(.finishedGame(gameId: gameId))
+                    })
+                case .finishedGame(let gameId):
+                    FinishedGameView(gameId: gameId)
                 }
             }
         }
