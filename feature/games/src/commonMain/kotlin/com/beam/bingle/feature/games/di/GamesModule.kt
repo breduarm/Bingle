@@ -3,8 +3,10 @@ package com.beam.bingle.feature.games.di
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.data.DefaultGameRepository
 import com.beam.bingle.feature.games.domain.CreateGameUseCase
+import com.beam.bingle.feature.games.domain.DeleteGameUseCase
 import com.beam.bingle.feature.games.domain.GameRepository
 import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
+import com.beam.bingle.feature.games.domain.ObserveGameContentsUseCase
 import com.beam.bingle.feature.games.domain.ObserveGameUseCase
 import com.beam.bingle.feature.games.domain.TodayProvider
 import com.beam.bingle.feature.games.domain.UpdateGameUseCase
@@ -21,10 +23,12 @@ val gamesModule: Module = module {
     factory { CreateGameUseCase(get(), get(), get()) }
     factory { ObserveActiveGamesUseCase(get()) }
     factory { ObserveGameUseCase(get()) }
+    factory { ObserveGameContentsUseCase(get()) }
+    factory { DeleteGameUseCase(get()) }
     factory { TodayProvider(get()) }
     factory { HomeViewModel(get()) }
     factory { CreateGameViewModel(get(), get()) }
     factory { UpdateGameUseCase(get()) }
     factory { params -> EditGameViewModel(params.get<GameId>(), get(), get(), get()) }
-    factory { params -> GameDetailViewModel(params.get<GameId>(), get()) }
+    factory { params -> GameDetailViewModel(params.get<GameId>(), get(), get(), get()) }
 }

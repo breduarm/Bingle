@@ -29,4 +29,19 @@ public interface GameDao {
     /** Edits a Game's nickname and ISO [date] (spec 008), finished or not. @return rows changed: 0 when there is no such Game. */
     @Query("UPDATE games SET nickname = :nickname, date = :date WHERE id = :id")
     public suspend fun update(id: String, nickname: String, date: String): Int
+
+    /** What the Game [id] holds (spec 009 AC-5). Zero counts for a Game with nothing, or no such Game. */
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM cards WHERE gameId = :id) AS cardCount, " +
+            "(SELECT COUNT(*) FROM calls WHERE gameId = :id) AS callCount",
+    )
+    public fun observeContents(id: String): Flow<GameContentsRow>
+
+    /**
+     * Deletes a Game, active or finished (spec 009). Every table under a Game cascades on it, so its Cards, Calls,
+     * active Patterns, wins and finished Pattern copies go in the same statement, or nothing does.
+     * Custom Patterns are not under a Game and stay. @return rows deleted: 0 when there is no such Game.
+     */
+    @Query("DELETE FROM games WHERE id = :id")
+    public suspend fun delete(id: String): Int
 }

@@ -45,6 +45,22 @@ internal class FakeGameRepository : GameRepository {
     var updateCalls = 0
         private set
 
+    /** Cards (Drafts included) and Calls per Game; a Game not listed has none. */
+    val contents = MutableStateFlow<Map<GameId, GameContents>>(emptyMap())
+
+    /** When true, [delete] fails with a storage error and deletes nothing. */
+    var failOnDelete = false
+
+    /** When set, [delete] suspends until the test completes it, so a delete can be "in progress". */
+    var deleteGate: CompletableDeferred<Unit>? = null
+
+    /** When true, [delete] removes the Game before waiting on [deleteGate], as Room's observer can see the row go before the call returns. */
+    var removeBeforeDeleteGate = false
+
+    /** Every call to [delete], including failed ones. */
+    var deleteCalls = 0
+        private set
+
     val saved: List<Game> get() = games.value
 
     fun add(vararg game: Game) {
@@ -81,6 +97,20 @@ internal class FakeGameRepository : GameRepository {
         if (failOnUpdate) return AppResult.Failure(AppError.Storage)
         if (games.value.none { it.id == id }) return AppResult.Success(false)
         games.value = games.value.map { if (it.id == id) it.copy(nickname = nickname, date = date) else it }
+        return AppResult.Success(true)
+    }
+
+    override fun observeContents(id: GameId): Flow<GameContents> = readFailure?.let { failure -> flow { throw failure } }
+        ?: contents.map { it[id] ?: GameContents(0, 0) }
+
+    override suspend fun delete(id: GameId): AppResult<Boolean> {
+        deleteCalls++
+        if (removeBeforeDeleteGate) games.value = games.value.filterNot { it.id == id }
+        deleteGate?.await()
+        if (failOnDelete) return AppResult.Failure(AppError.Storage)
+        if (games.value.none { it.id == id }) return AppResult.Success(false)
+        games.value = games.value.filterNot { it.id == id }
+        contents.value = contents.value - id
         return AppResult.Success(true)
     }
 }

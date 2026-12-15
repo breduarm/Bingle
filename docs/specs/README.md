@@ -20,6 +20,7 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | [004](004-game-history/spec.md) | game-history: finish a game; list finished games; read-only finished-game view | Done | 003 |
 | [005](005-pattern-editor/spec.md) | pattern-editor: settings entry, pattern library; create, edit, and delete custom patterns | Done | 003 |
 | [008](008-game-card-adjustments/spec.md) | game-card-adjustments (client feedback): edit a game's nickname and date; open on Create game when there are none; empty cells saved as FREE | Done | 002, 004 |
+| [009](009-delete-games/spec.md) | delete-games (client feedback): delete any Game, active, in Play, or finished, from its screen or by swiping its row; delete all games from Settings | In progress | 004, 005 |
 | 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
 | 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
 

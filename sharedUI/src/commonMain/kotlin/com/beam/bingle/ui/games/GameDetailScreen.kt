@@ -40,6 +40,8 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.presentation.CardListUiState
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.cards.presentation.CardRow
+import com.beam.bingle.feature.games.presentation.GameDetailEffect
+import com.beam.bingle.feature.games.presentation.GameDetailEvent
 import com.beam.bingle.feature.games.presentation.GameDetailUiState
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryUiState
@@ -49,6 +51,9 @@ import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.DeleteGameDialog
+import com.beam.bingle.ui.designsystem.DeleteGameErrorAlert
+import com.beam.bingle.ui.designsystem.GameOverflowMenu
 import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
@@ -64,6 +69,7 @@ fun GameDetailRoute(
     onPlay: () -> Unit,
     onEditGame: () -> Unit,
     onFinished: () -> Unit,
+    onDeleted: () -> Unit,
     viewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
     cardsViewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
     playEntryViewModel: PlayEntryViewModel = koinViewModel(key = "playEntry:$gameId") { parametersOf(GameId(gameId)) },
@@ -76,7 +82,27 @@ fun GameDetailRoute(
     LaunchedEffect(state) {
         if (state == GameDetailUiState.Finished) currentOnFinished()
     }
-    GameDetailScreen(state, cards, playEntry, onAddCard = onAddCard, onOpenCard = onOpenCard, onPlay = onPlay, onEditGame = onEditGame)
+    // Spec 009 AC-7: deleted, so back to Home.
+    val currentOnDeleted by rememberUpdatedState(onDeleted)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                GameDetailEffect.Deleted -> currentOnDeleted()
+            }
+        }
+    }
+    // Nothing else opens while the Game is being deleted (spec 009): it would open a Game that's about to be gone.
+    val deleting = (state as? GameDetailUiState.Content)?.isDeleting == true
+    GameDetailScreen(
+        state,
+        cards,
+        playEntry,
+        onAddCard = { if (!deleting) onAddCard() },
+        onOpenCard = { cardId -> if (!deleting) onOpenCard(cardId) },
+        onPlay = { if (!deleting) onPlay() },
+        onEditGame = onEditGame,
+        onEvent = viewModel::onEvent,
+    )
 }
 
 /**
@@ -93,7 +119,9 @@ fun GameDetailScreen(
     onOpenCard: (cardId: String) -> Unit,
     onPlay: () -> Unit,
     onEditGame: () -> Unit,
+    onEvent: (GameDetailEvent) -> Unit,
 ) {
+    if (state is GameDetailUiState.Content) DeleteDialogs(state, onEvent)
     Scaffold(
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty.
         topBar = {
@@ -102,7 +130,9 @@ fun GameDetailScreen(
                 actions = {
                     // Spec 008 AC-1: the nickname and date can be fixed.
                     if (state is GameDetailUiState.Content) {
-                        TextButton(onClick = onEditGame) { Text(stringResource(Res.string.action_edit_game)) }
+                        TextButton(onClick = onEditGame, enabled = !state.isDeleting) { Text(stringResource(Res.string.action_edit_game)) }
+                        // Spec 009 AC-1.
+                        GameOverflowMenu(onDeleteGame = { onEvent(GameDetailEvent.DeleteTapped) }, enabled = !state.isDeleting)
                     }
                 },
             )
@@ -147,6 +177,21 @@ fun GameDetailScreen(
                 cardListSection(cards, onOpenCard)
             }
         }
+    }
+}
+
+@Composable
+private fun DeleteDialogs(state: GameDetailUiState.Content, onEvent: (GameDetailEvent) -> Unit) {
+    when {
+        state.deleteFailed -> DeleteGameErrorAlert(onDismiss = { onEvent(GameDetailEvent.DeleteErrorShown) })
+        state.isDeletePromptShown -> DeleteGameDialog(
+            nickname = state.nickname,
+            date = state.date,
+            cardCount = state.cardCount,
+            callCount = state.callCount,
+            onConfirm = { onEvent(GameDetailEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(GameDetailEvent.DeleteDismissed) },
+        )
     }
 }
 
@@ -200,35 +245,51 @@ private fun GameDetailScreenPreview() = BingleTheme {
         onOpenCard = {},
         onPlay = {},
         onEditGame = {},
+        onEvent = {},
+    )
+}
+
+@Preview
+@Composable
+private fun GameDetailScreenDeletePromptPreview() = BingleTheme {
+    GameDetailScreen(
+        previewGame.copy(cardCount = 4, callCount = 23, isDeletePromptShown = true),
+        CardListUiState.Empty,
+        PlayEntryUiState.Enabled(callCount = 23),
+        onAddCard = {},
+        onOpenCard = {},
+        onPlay = {},
+        onEditGame = {},
+        onEvent = {},
     )
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNoCardsPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Empty, PlayEntryUiState.Disabled, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
+    GameDetailScreen(previewGame, CardListUiState.Empty, PlayEntryUiState.Disabled, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {}, onEvent = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenCardsErrorPreview() = BingleTheme {
-    GameDetailScreen(previewGame, CardListUiState.Error, PlayEntryUiState.Error, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
+    GameDetailScreen(previewGame, CardListUiState.Error, PlayEntryUiState.Error, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {}, onEvent = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenLoadingPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
+    GameDetailScreen(GameDetailUiState.Loading, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {}, onEvent = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenErrorPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
+    GameDetailScreen(GameDetailUiState.Error, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {}, onEvent = {})
 }
 
 @Preview
 @Composable
 private fun GameDetailScreenNotFoundPreview() = BingleTheme {
-    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {})
+    GameDetailScreen(GameDetailUiState.NotFound, CardListUiState.Loading, PlayEntryUiState.Loading, onAddCard = {}, onOpenCard = {}, onPlay = {}, onEditGame = {}, onEvent = {})
 }

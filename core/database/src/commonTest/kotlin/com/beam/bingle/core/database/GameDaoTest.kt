@@ -149,4 +149,78 @@ class GameDaoTest : DatabaseTest() {
 
         assertEquals(listOf("a", "b"), dao.observeActive().first().map { it.id })
     }
+
+    // Spec 009 AC-7, AC-8, AC-10
+    @Test
+    fun `delete removes the game and everything in it and nothing else`() = runTest {
+        val db = inMemoryDatabaseBuilder().build(Dispatchers.Default)
+        try {
+            val dao = db.gameDao()
+            val play = db.playDao()
+            val cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65"
+            dao.insert(game("gone", date = "2026-12-14", createdAt = 1))
+            dao.insert(game("kept", date = "2026-12-14", createdAt = 2))
+            db.patternDao().save(CustomPatternEntity(id = "p", name = "Corners", cells = "0,4,20,24", createdAtEpochMs = 0))
+            listOf("c1" to "gone", "draft" to "gone", "k1" to "kept").forEach { (id, gameId) ->
+                db.cardDao().upsert(CardEntity(id = id, gameId = gameId, label = null, cells = cells, createdAtEpochMs = 0))
+            }
+            listOf("gone", "kept").forEach { gameId ->
+                play.setActivePatterns(gameId, listOf("p"), emptyList())
+                play.recordCall(gameId, 7, emptyList())
+            }
+            play.recordCall("gone", 52, listOf(WinEntity("gone", "c1", "p", 52)))
+            play.recordCall("kept", 52, listOf(WinEntity("kept", "k1", "p", 52)))
+            play.finishGame("gone", atEpochMs = 100) // so it has finished Pattern copies too
+
+            assertEquals(1, dao.delete("gone"))
+
+            assertNull(dao.getById("gone"))
+            val goneRows = play.loadPlay("gone")
+            assertEquals(emptyList(), goneRows.cards)
+            assertEquals(emptyList(), goneRows.calls)
+            assertEquals(emptyList(), goneRows.activePatternIds)
+            assertEquals(emptyList(), goneRows.wins)
+            assertEquals(emptyList(), play.loadFinishedPatterns("gone"))
+            val keptRows = play.loadPlay("kept")
+            assertEquals(listOf("k1"), keptRows.cards.map { it.id })
+            assertEquals(listOf(7, 52), keptRows.calls.map { it.number })
+            assertEquals(listOf("p"), keptRows.activePatternIds)
+            assertEquals(1, keptRows.wins.size)
+            assertEquals(listOf("p"), db.patternDao().observeLive().first().map { it.id })
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `delete of a missing game changes nothing`() = withDatabase { dao ->
+        dao.insert(game("a", date = "2026-12-14", createdAt = 1))
+
+        assertEquals(0, dao.delete("missing"))
+        assertEquals(listOf("a"), dao.observeActive().first().map { it.id })
+    }
+
+    // Spec 009 AC-5
+    @Test
+    fun `contents count cards with drafts and calls`() = runTest {
+        val db = inMemoryDatabaseBuilder().build(Dispatchers.Default)
+        try {
+            val dao = db.gameDao()
+            dao.insert(game("a", date = "2026-12-14", createdAt = 1))
+            dao.insert(game("b", date = "2026-12-14", createdAt = 2))
+            assertEquals(GameContentsRow(cardCount = 0, callCount = 0), dao.observeContents("a").first())
+
+            val cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65"
+            val draft = cells.replace("14,", ",") // an empty Cell: stored, but a Draft
+            db.cardDao().upsert(CardEntity(id = "c", gameId = "a", label = null, cells = cells, createdAtEpochMs = 0))
+            db.cardDao().upsert(CardEntity(id = "d", gameId = "a", label = null, cells = draft, createdAtEpochMs = 1))
+            db.cardDao().upsert(CardEntity(id = "other", gameId = "b", label = null, cells = cells, createdAtEpochMs = 2))
+            db.playDao().recordCall("a", 7, emptyList())
+
+            assertEquals(GameContentsRow(cardCount = 2, callCount = 1), dao.observeContents("a").first())
+            assertEquals(GameContentsRow(cardCount = 0, callCount = 0), dao.observeContents("missing").first())
+        } finally {
+            db.close()
+        }
+    }
 }

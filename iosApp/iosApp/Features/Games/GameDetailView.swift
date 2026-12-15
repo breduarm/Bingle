@@ -12,12 +12,15 @@ struct GameDetailView: View {
     private let gameId: String
     private let onPlay: () -> Void
     private let onFinished: () -> Void
+    private let onDeleted: () -> Void
 
     /// `onFinished`: the Game is finished, so it must not show here (spec 004 AC-7).
-    init(gameId: String, onPlay: @escaping () -> Void, onFinished: @escaping () -> Void) {
+    /// `onDeleted`: the Game is deleted, so go back to Home (spec 009 AC-7).
+    init(gameId: String, onPlay: @escaping () -> Void, onFinished: @escaping () -> Void, onDeleted: @escaping () -> Void) {
         self.gameId = gameId
         self.onPlay = onPlay
         self.onFinished = onFinished
+        self.onDeleted = onDeleted
         _playEntry = State(initialValue: PlayEntryModel(gameId: gameId))
         _model = State(initialValue: GameDetailModel(gameId: gameId))
         _cards = State(initialValue: CardListModel(gameId: gameId))
@@ -31,10 +34,14 @@ struct GameDetailView: View {
             // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
             onAddCard: { openEditor(cardId: nil) },
             onOpenCard: { cardId in openEditor(cardId: cardId) },
-            onPlay: onPlay,
-            onEditGame: { isEditingGame = true }
+            // Nothing else opens while the Game is being deleted (spec 009).
+            onPlay: { if !isDeleting { onPlay() } },
+            onEditGame: { isEditingGame = true },
+            onDeleteGame: { model.send(GameDetailEventDeleteTapped.shared) }
         )
+        .modifier(deleteAlerts)
         .task { await model.observe() }
+        .task { await model.observeEffects(onDeleted: onDeleted) }
         .task { await cards.observe() }
         .task { await playEntry.observe() }
         .onChange(of: isFinished, initial: true) { _, finished in
@@ -50,13 +57,31 @@ struct GameDetailView: View {
         }
     }
 
+    private var deleteAlerts: DeleteGameAlerts {
+        let game: GameDetailUiStateContent? = if case .content(let game) = onEnum(of: model.state) { game } else { nil }
+        return DeleteGameAlerts(
+            prompt: game.map {
+                DeleteGamePrompt(nickname: $0.nickname, date: $0.date, cardCount: $0.cardCount, callCount: $0.callCount)
+            },
+            isPromptShown: game?.isDeletePromptShown ?? false,
+            failed: game?.deleteFailed ?? false,
+            onConfirm: { model.send(GameDetailEventDeleteConfirmed.shared) },
+            onDismiss: { model.send(GameDetailEventDeleteDismissed.shared) },
+            onErrorShown: { model.send(GameDetailEventDeleteErrorShown.shared) }
+        )
+    }
+
     private var isFinished: Bool {
         if case .finished = onEnum(of: model.state) { true } else { false }
     }
 
+    private var isDeleting: Bool {
+        if case .content(let game) = onEnum(of: model.state) { game.isDeleting } else { false }
+    }
+
     private func openEditor(cardId: String?) {
-        // Ignore a second tap while the editor is already opening.
-        guard editing == nil else { return }
+        // Ignore a second tap while the editor is already opening, or while the Game is being deleted.
+        guard editing == nil, !isDeleting else { return }
         editing = EditorTarget(cardId: cardId)
     }
 }
@@ -77,16 +102,21 @@ struct GameDetailContent: View {
     let onOpenCard: (String) -> Void
     let onPlay: () -> Void
     let onEditGame: () -> Void
+    let onDeleteGame: () -> Void
 
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Offered for every Game, with or without Cards (spec 002 AC-1, AC-2).
-                if case .content = onEnum(of: state) {
+                if case .content(let game) = onEnum(of: state) {
                     // Spec 008 AC-1: the nickname and date can be fixed.
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("action_edit_game", action: onEditGame)
+                        Button("action_edit_game", action: onEditGame).disabled(game.isDeleting)
+                    }
+                    // Spec 009 AC-1.
+                    ToolbarItem(placement: .topBarTrailing) {
+                        GameOverflowMenu(isDisabled: game.isDeleting, onDeleteGame: onDeleteGame)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button("action_add_card", action: onAddCard)
@@ -164,7 +194,15 @@ private struct PlayEntryRow: View {
 #Preview("Content") {
     NavigationStack {
         GameDetailContent(
-            state: GameDetailUiStateContent(nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12)),
+            state: GameDetailUiStateContent(
+                nickname: "Friday at St. Mary's",
+                date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12),
+                cardCount: 2,
+                callCount: 12,
+                isDeletePromptShown: false,
+                isDeleting: false,
+                deleteFailed: false
+            ),
             cards: CardListUiStateContent(rows: [
                 CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false),
                 CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false),
@@ -173,7 +211,8 @@ private struct PlayEntryRow: View {
             onAddCard: {},
             onOpenCard: { _ in },
             onPlay: {},
-            onEditGame: {}
+            onEditGame: {},
+            onDeleteGame: {}
         )
     }
 }
@@ -181,19 +220,28 @@ private struct PlayEntryRow: View {
 #Preview("No cards") {
     NavigationStack {
         GameDetailContent(
-            state: GameDetailUiStateContent(nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12)),
+            state: GameDetailUiStateContent(
+                nickname: "Friday at St. Mary's",
+                date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12),
+                cardCount: 0,
+                callCount: 0,
+                isDeletePromptShown: false,
+                isDeleting: false,
+                deleteFailed: false
+            ),
             cards: CardListUiStateEmpty.shared,
             playEntry: PlayEntryUiStateDisabled.shared,
             onAddCard: {},
             onOpenCard: { _ in },
             onPlay: {},
-            onEditGame: {}
+            onEditGame: {},
+            onDeleteGame: {}
         )
     }
 }
 
 #Preview("Not found") {
     NavigationStack {
-        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {})
+        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {}, onDeleteGame: {})
     }
 }

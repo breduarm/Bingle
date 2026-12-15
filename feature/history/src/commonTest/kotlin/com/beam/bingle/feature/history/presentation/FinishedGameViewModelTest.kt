@@ -13,14 +13,18 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.DefaultHistoryRepository
 import com.beam.bingle.feature.history.data.FakeGameDao
+import com.beam.bingle.feature.history.domain.DeleteFinishedGameUseCase
 import com.beam.bingle.feature.history.domain.FinishedGame
 import com.beam.bingle.feature.history.domain.FinishedGameSummary
 import com.beam.bingle.feature.history.domain.HistoryRepository
 import com.beam.bingle.feature.history.domain.ObserveFinishedGameUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
@@ -33,8 +37,24 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
     private val gameDao = FakeGameDao()
     private val playDao = FakePlayDao()
 
-    private fun viewModel(id: String = "g1") =
-        FinishedGameViewModel(GameId(id), ObserveFinishedGameUseCase(DefaultHistoryRepository(gameDao, playDao))) { TimeZone.UTC }
+    private fun viewModel(id: String = "g1"): FinishedGameViewModel {
+        val repository = DefaultHistoryRepository(gameDao, playDao)
+        return FinishedGameViewModel(GameId(id), ObserveFinishedGameUseCase(repository), DeleteFinishedGameUseCase(repository)) { TimeZone.UTC }
+    }
+
+    private fun seedFinished() {
+        gameDao.rows.value = listOf(
+            FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0),
+            FinishedGameRow(GameEntity("g2", "Other", "2026-12-06", 2, 200), 0),
+        )
+        playDao.rows = PlayRows(
+            cards = listOf(CardEntity("a", "g1", null, "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 1)),
+            calls = listOf(CallEntity("g1", 7, 1), CallEntity("g1", 52, 2)),
+            activePatternIds = emptyList(),
+            wins = emptyList(),
+            isFinished = true,
+        )
+    }
 
     @Test
     fun `shows the finished game`() = runTest {
@@ -73,8 +93,9 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
             override suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?> = AppResult.Success(
                 FinishedGame(unfinished, emptyList(), emptyList(), emptySet(), emptyList()),
             )
+            override suspend fun delete(id: GameId): AppResult<Boolean> = AppResult.Success(false)
         }
-        val vm = FinishedGameViewModel(GameId("g1"), ObserveFinishedGameUseCase(broken)) { TimeZone.UTC }
+        val vm = FinishedGameViewModel(GameId("g1"), ObserveFinishedGameUseCase(broken), DeleteFinishedGameUseCase(broken)) { TimeZone.UTC }
 
         vm.uiState.test { assertEquals(FinishedGameUiState.Error, expectMostRecentItem()) }
     }
@@ -128,9 +149,133 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
             override fun observeGame(id: GameId): Flow<Game?> = flow { throw IllegalStateException("disk") }
             override suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?> =
                 AppResult.Success(FinishedGame(finished, emptyList(), emptyList(), emptySet(), emptyList()))
+            override suspend fun delete(id: GameId): AppResult<Boolean> = AppResult.Success(false)
         }
-        val vm = FinishedGameViewModel(GameId("g1"), ObserveFinishedGameUseCase(failing)) { TimeZone.UTC }
+        val vm = FinishedGameViewModel(GameId("g1"), ObserveFinishedGameUseCase(failing), DeleteFinishedGameUseCase(failing)) { TimeZone.UTC }
 
         vm.uiState.test { assertEquals(FinishedGameUiState.Error, expectMostRecentItem()) }
+    }
+
+    // Spec 009 AC-5: a finished Game always asks; the prompt counts its Cards and Calls.
+    @Test
+    fun `delete asks first then deletes on confirm and leaves`() = runTest {
+        seedFinished()
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onEvent(FinishedGameEvent.DeleteTapped)
+            val prompt = assertIs<FinishedGameUiState.Content>(awaitItem())
+            assertTrue(prompt.isDeletePromptShown)
+            assertEquals(1, prompt.cards.size)
+            assertEquals(2, prompt.calls.size)
+            assertEquals(0, gameDao.deleteCalls)
+
+            vm.effects.test {
+                vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+                assertEquals(FinishedGameEffect.Deleted, awaitItem())
+            }
+            // AC-8: no "not found" flash while leaving.
+            assertIs<FinishedGameUiState.Content>(expectMostRecentItem())
+        }
+        assertEquals(listOf("g2"), gameDao.rows.value.map { it.game.id })
+    }
+
+    // AC-6
+    @Test
+    fun `dismissing the prompt deletes nothing`() = runTest {
+        seedFinished()
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onEvent(FinishedGameEvent.DeleteTapped)
+            vm.onEvent(FinishedGameEvent.DeleteDismissed)
+            assertFalse(assertIs<FinishedGameUiState.Content>(expectMostRecentItem()).isDeletePromptShown)
+        }
+        assertEquals(0, gameDao.deleteCalls)
+    }
+
+    // AC-16
+    @Test
+    fun `double confirm deletes once`() = runTest {
+        seedFinished()
+        val gate = CompletableDeferred<Unit>()
+        gameDao.deleteGate = gate
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.effects.test {
+                vm.onEvent(FinishedGameEvent.DeleteTapped)
+                vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+                vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+                gate.complete(Unit)
+                assertEquals(FinishedGameEffect.Deleted, awaitItem())
+                expectNoEvents()
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertEquals(1, gameDao.deleteCalls)
+    }
+
+    // AC-17
+    @Test
+    fun `a delete failure keeps the game and reports it once`() = runTest {
+        seedFinished()
+        gameDao.deleteFailure = IllegalStateException("disk")
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.effects.test {
+                vm.onEvent(FinishedGameEvent.DeleteTapped)
+                vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+                expectNoEvents()
+            }
+            val failed = assertIs<FinishedGameUiState.Content>(expectMostRecentItem())
+            assertTrue(failed.deleteFailed)
+            assertFalse(failed.isDeleting)
+
+            vm.onEvent(FinishedGameEvent.DeleteErrorShown)
+            assertFalse(assertIs<FinishedGameUiState.Content>(awaitItem()).deleteFailed)
+        }
+        assertEquals(2, gameDao.rows.value.size)
+    }
+
+    // AC-8: Room can report the row gone before the delete call returns.
+    @Test
+    fun `no not found while the delete is still under way`() = runTest {
+        seedFinished()
+        val gate = CompletableDeferred<Unit>()
+        gameDao.deleteGate = gate
+        gameDao.removeBeforeDeleteGate = true
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onEvent(FinishedGameEvent.DeleteTapped)
+            vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+            assertTrue(assertIs<FinishedGameUiState.Content>(expectMostRecentItem()).isDeleting)
+            vm.effects.test {
+                gate.complete(Unit)
+                assertEquals(FinishedGameEffect.Deleted, awaitItem())
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `delete is ignored before the game is loaded`() = runTest {
+        seedFinished()
+        val vm = viewModel()
+
+        // Not collected yet, so still Loading.
+        vm.onEvent(FinishedGameEvent.DeleteTapped)
+        vm.onEvent(FinishedGameEvent.DeleteConfirmed)
+        vm.uiState.test {
+            assertFalse(assertIs<FinishedGameUiState.Content>(expectMostRecentItem()).isDeletePromptShown)
+        }
+        assertEquals(0, gameDao.deleteCalls)
     }
 }

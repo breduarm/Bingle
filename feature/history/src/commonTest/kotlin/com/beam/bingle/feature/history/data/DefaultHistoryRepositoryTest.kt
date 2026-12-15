@@ -111,4 +111,15 @@ class DefaultHistoryRepositoryTest {
     private fun <T> success(result: AppResult<T>): T = (result as AppResult.Success).value
 
     private fun <T : Any> assertNotNullSuccess(result: AppResult<T?>): T = kotlin.test.assertNotNull(success(result))
+
+    // Spec 009 AC-8, AC-17
+    @Test
+    fun `deletes a game and reports a missing one or a failure`() = runTest {
+        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+
+        assertEquals(AppResult.Success(true), repository.delete(GameId("g1")))
+        assertEquals(AppResult.Success(false), repository.delete(GameId("g1")))
+        gameDao.deleteFailure = IllegalStateException("disk")
+        assertEquals(AppResult.Failure(AppError.Storage), repository.delete(GameId("g1")))
+    }
 }

@@ -7,6 +7,7 @@ import com.beam.bingle.core.database.toEntity
 import com.beam.bingle.core.database.toGame
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.games.domain.GameContents
 import com.beam.bingle.feature.games.domain.GameRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +25,13 @@ internal class DefaultGameRepository(private val dao: GameDao) : GameRepository 
 
     override suspend fun update(id: GameId, nickname: String, date: LocalDate): AppResult<Boolean> = storing {
         dao.update(id.value, nickname, date.toString()) > 0
+    }
+
+    override fun observeContents(id: GameId): Flow<GameContents> =
+        dao.observeContents(id.value).map { GameContents(cardCount = it.cardCount, callCount = it.callCount) }
+
+    override suspend fun delete(id: GameId): AppResult<Boolean> = storing {
+        dao.delete(id.value) > 0
     }
 
     private inline fun <T> storing(write: () -> T): AppResult<T> =

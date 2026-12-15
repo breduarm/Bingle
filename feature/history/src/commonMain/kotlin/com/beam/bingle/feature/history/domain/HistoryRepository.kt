@@ -15,4 +15,7 @@ internal interface HistoryRepository {
 
     /** The Game row alone, kept current: a finished Game's nickname and date can be edited (spec 008). Fails like the flows above. */
     fun observeGame(id: GameId): Flow<Game?>
+
+    /** Deletes a Game with everything it kept, atomically (spec 009 AC-8, AC-17). Success(false) when there is no such Game. */
+    suspend fun delete(id: GameId): AppResult<Boolean>
 }

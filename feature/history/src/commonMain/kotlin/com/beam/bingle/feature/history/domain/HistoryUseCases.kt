@@ -13,6 +13,14 @@ internal class ObserveFinishedGamesUseCase(private val repository: HistoryReposi
 }
 
 /**
+ * Deletes a finished Game with its Cards, Calls, wins and Pattern copies (spec 009 AC-8). All of it goes, or nothing
+ * does (AC-17). Success(false) when there is no such Game.
+ */
+internal class DeleteFinishedGameUseCase(private val repository: HistoryRepository) {
+    suspend operator fun invoke(id: GameId): AppResult<Boolean> = repository.delete(id)
+}
+
+/**
  * A finished Game: its Cards, Calls and wins read once, since they never change, with its nickname and date kept
  * current, since they can be edited (spec 008 AC-2, AC-3). Null when there is no such finished Game. The flow fails
  * on a storage error while following the Game; collectors must catch it.
