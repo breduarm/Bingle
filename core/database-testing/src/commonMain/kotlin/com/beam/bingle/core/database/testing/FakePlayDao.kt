@@ -27,6 +27,12 @@ public class FakePlayDao : PlayDao() {
     public val recorded: MutableList<Pair<Int, List<WinEntity>>> = mutableListOf()
     public val isFinished: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
+    /** Each [removeCall]: the number and the win changes (add, remove) stored with it. */
+    public val removed: MutableList<Triple<Int, List<WinEntity>, List<WinEntity>>> = mutableListOf()
+
+    /** What [removeCall] returns. */
+    public var removeResult: Boolean = true
+
     /** What [finishGame] returns. */
     public var finishResult: Boolean = false
 
@@ -51,6 +57,10 @@ public class FakePlayDao : PlayDao() {
         answer(recorded.add(number to wins))
     }
     override suspend fun undoLastCall(gameId: String): Int? = answer(null)
+    override suspend fun removeCall(gameId: String, number: Int, add: List<WinEntity>, remove: List<WinEntity>): Boolean {
+        answer(removed.add(Triple(number, add, remove)))
+        return removeResult
+    }
     override fun observeIsFinished(gameId: String): Flow<Boolean> = isFinished
     override suspend fun finishGame(gameId: String, atEpochMs: Long): Boolean {
         answer(finished.add(gameId to atEpochMs))
@@ -67,6 +77,7 @@ public class FakePlayDao : PlayDao() {
     override suspend fun wins(gameId: String): List<WinEntity> = emptyList()
     override suspend fun lastSeq(gameId: String): Int? = null
     override suspend fun lastCall(gameId: String): CallEntity? = null
+    override suspend fun callOf(gameId: String, number: Int): CallEntity? = null
     override suspend fun insertCall(call: CallEntity): Unit = Unit
     override suspend fun deleteCall(call: CallEntity): Unit = Unit
     override suspend fun clearActivePatterns(gameId: String): Unit = Unit

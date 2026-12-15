@@ -52,6 +52,16 @@ internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
         last
     }
 
+    /** Like the real one: the Call goes with the wins it won, then [changes] are applied; false when it isn't a Call. */
+    override suspend fun removeCall(gameId: GameId, number: Int, changes: WinChanges): AppResult<Boolean> = write {
+        val s = state.value
+        if (number !in s.calls) return@write false
+        val kept = s.wins.filter { it.callNumber != number } - changes.remove.toSet()
+        check(changes.add.none { w -> kept.any { it.sameKey(w) } })
+        state.value = s.copy(calls = s.calls - number, wins = kept + changes.add)
+        true
+    }
+
     override suspend fun setActivePatterns(gameId: GameId, ids: Set<PatternId>, newWins: List<Win>): AppResult<Unit> = write {
         val s = state.value
         check(newWins.none { w -> s.wins.any { it.sameKey(w) } })

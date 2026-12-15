@@ -2279,6 +2279,17 @@
         }
       }
     },
+    "play_message_removed %@ %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-%2$d removed"
+          }
+        }
+      }
+    },
     "play_message_undid %@ %d" : {
       "extractionState" : "manual",
       "localizations" : {

@@ -100,6 +100,101 @@ class PlayDaoTest : DatabaseTest() {
         assertEquals(listOf(52 to 1), dao.observeCalls("g1").first().map { it.number to it.seq })
     }
 
+    // Spec 010 AC-5, AC-20
+    @Test
+    fun `removeCall deletes a middle call and keeps the order`() = withDatabase { db ->
+        val dao = db.playDao()
+        listOf(7, 52, 18).forEach { dao.recordCall("g1", it, emptyList()) }
+
+        assertTrue(dao.removeCall("g1", 52, add = emptyList(), remove = emptyList()))
+
+        assertEquals(listOf(7, 18), dao.observeCalls("g1").first().map { it.number })
+        assertEquals(2, dao.observeCallCount("g1").first())
+    }
+
+    @Test
+    fun `a call after a removal is the newest and its number can come back`() = withDatabase { db ->
+        val dao = db.playDao()
+        listOf(7, 52, 18).forEach { dao.recordCall("g1", it, emptyList()) }
+        dao.removeCall("g1", 52, add = emptyList(), remove = emptyList())
+
+        dao.recordCall("g1", 33, emptyList())
+        dao.recordCall("g1", 52, emptyList())
+
+        assertEquals(listOf(7, 18, 33, 52), dao.observeCalls("g1").first().map { it.number })
+    }
+
+    @Test
+    fun `removeCall deletes the wins the call won`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, listOf(win("a", "single_line", 7)))
+        dao.recordCall("g1", 52, listOf(win("a", "x", 52)))
+
+        dao.removeCall("g1", 7, add = emptyList(), remove = emptyList())
+
+        assertEquals(listOf(win("a", "x", 52)), dao.observeWins("g1").first())
+    }
+
+    // Spec 010 AC-6, AC-7
+    @Test
+    fun `removeCall applies win changes with the call in one transaction`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, listOf(win("a", "single_line", 7)))
+        dao.recordCall("g1", 52, listOf(win("a", "x", 52)))
+        dao.recordCall("g1", 18, emptyList())
+
+        dao.removeCall("g1", 7, add = listOf(win("b", "single_line", 18)), remove = listOf(win("a", "x", 52)))
+
+        assertEquals(listOf(win("b", "single_line", 18)), dao.observeWins("g1").first())
+    }
+
+    @Test
+    fun `removeCall can re-add a win with the key of one the call cascades away`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, listOf(win("a", "single_line", 7)))
+        dao.recordCall("g1", 52, emptyList())
+
+        dao.removeCall("g1", 7, add = listOf(win("a", "single_line", 52)), remove = listOf(win("a", "single_line", 7)))
+
+        assertEquals(listOf(win("a", "single_line", 52)), dao.observeWins("g1").first())
+    }
+
+    @Test
+    fun `removeCall can replace a win with one of the same card and pattern at another call`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, emptyList())
+        dao.recordCall("g1", 52, listOf(win("a", "single_line", 52)))
+        dao.recordCall("g1", 18, emptyList())
+
+        dao.removeCall("g1", 7, add = listOf(win("a", "single_line", 18)), remove = listOf(win("a", "single_line", 52)))
+
+        assertEquals(listOf(win("a", "single_line", 18)), dao.observeWins("g1").first())
+    }
+
+    @Test
+    fun `removeCall stores nothing on failure`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, listOf(win("a", "single_line", 7)))
+        dao.recordCall("g1", 52, emptyList())
+        val before = dao.loadPlay("g1")
+
+        // A win for a Card that doesn't exist breaks a foreign key, so the whole transaction rolls back.
+        assertFails { dao.removeCall("g1", 7, add = listOf(win("missing", "x", 52)), remove = emptyList()) }
+
+        assertEquals(before, dao.loadPlay("g1"))
+    }
+
+    @Test
+    fun `removeCall of a number not called changes nothing`() = withDatabase { db ->
+        val dao = db.playDao()
+        dao.recordCall("g1", 7, emptyList())
+
+        assertFalse(dao.removeCall("g1", 52, add = emptyList(), remove = emptyList()))
+        assertFalse(dao.removeCall("g2", 7, add = emptyList(), remove = emptyList()))
+
+        assertEquals(listOf(7), dao.observeCalls("g1").first().map { it.number })
+    }
+
     @Test
     fun `deleting a card deletes its wins`() = withDatabase { db ->
         val dao = db.playDao()
@@ -158,6 +253,27 @@ class PlayDaoTest : DatabaseTest() {
     }
 
     // Spec 004 AC-19
+    // Spec 010 AC-20
+    @Test
+    fun `a removed call stays removed after reopening the database file`() = runTest {
+        val name = "play-remove-reopen-test.db"
+        val first = fileDatabaseBuilder(name, deleteFirst = true).build(Dispatchers.Default)
+        try {
+            seed(first)
+            listOf(7, 52, 18).forEach { first.playDao().recordCall("g1", it, emptyList()) }
+            first.playDao().removeCall("g1", 52, add = emptyList(), remove = emptyList())
+        } finally {
+            first.close()
+        }
+
+        val second = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
+        try {
+            assertEquals(listOf(7, 18), second.playDao().observeCalls("g1").first().map { it.number })
+        } finally {
+            second.close()
+        }
+    }
+
     @Test
     fun `a finished game reads back the same after reopening the database file`() = runTest {
         val name = "finished-reopen-test.db"
@@ -254,6 +370,7 @@ class PlayDaoTest : DatabaseTest() {
 
         assertFailsWith<GameFinishedException> { dao.recordCall("g1", 52, emptyList()) }
         assertFailsWith<GameFinishedException> { dao.undoLastCall("g1") }
+        assertFailsWith<GameFinishedException> { dao.removeCall("g1", 7, add = emptyList(), remove = emptyList()) }
         assertFailsWith<GameFinishedException> { dao.setActivePatterns("g1", listOf("blackout"), emptyList()) }
         assertFailsWith<GameFinishedException> { dao.applyWinChanges(add = listOf(win("a", "x", 7)), remove = emptyList()) }
 

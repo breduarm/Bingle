@@ -53,6 +53,41 @@ internal object PlayRules {
         return WinChanges(add = add, remove = remove)
     }
 
+    /** A board tap (spec 010): a number not called is called (AC-4); a called number is removed (AC-5). */
+    fun onTap(snapshot: PlaySnapshot, patterns: List<WinPattern>, number: Int): TapOutcome =
+        if (number in snapshot.calls) {
+            TapOutcome.Removed(number, onRemove(snapshot, patterns, number))
+        } else {
+            TapOutcome.Call(onCall(snapshot, patterns, number))
+        }
+
+    /**
+     * The win changes that removing the Call [number] brings (spec 010 AC-6, AC-7). A win still holds only if its Card
+     * completes its Pattern with the remaining Calls up to and including its own winning Call (spec 003 AC-24). Every
+     * win that doesn't goes ([WinChanges.remove]), whether [number] won it (storage also drops it with the Call) or its
+     * shape used [number]. Then, as after a Card edit ([reconcile]), each active Pattern open again is won by every Card
+     * that completes it, the same Card by another shape included, with the latest remaining Call ([WinChanges.add],
+     * announced). A win whose Card or Pattern is unknown (e.g. a deleted custom Pattern) is left as it is (tech debt #12).
+     */
+    fun onRemove(snapshot: PlaySnapshot, patterns: List<WinPattern>, number: Int): WinChanges {
+        if (number !in snapshot.calls) return WinChanges.NONE
+        val remaining = snapshot.calls - number
+        val cardsById = snapshot.cards.associateBy { it.id }
+        val patternsById = patterns.associateBy { it.id }
+
+        val lost = snapshot.wins.filter { win ->
+            if (win.callNumber == number) return@filter true
+            val card = cardsById[win.cardId] ?: return@filter false
+            val pattern = patternsById[win.patternId] ?: return@filter false
+            WinRules.completedShape(card, pattern, remaining.upTo(win.callNumber)) == null
+        }
+        val after = reconcile(snapshot.copy(calls = remaining, wins = snapshot.wins - lost.toSet()), patterns)
+        return WinChanges(add = after.add, remove = lost + after.remove)
+    }
+
+    /** These Calls, in order, up to and including [call]. */
+    private fun List<Int>.upTo(call: Int): Set<Int> = take(indexOf(call) + 1).toSet()
+
     /** A Pattern is won once any Card has won it (AC-24). */
     fun isWon(snapshot: PlaySnapshot, pattern: PatternId): Boolean = snapshot.wins.any { it.patternId == pattern }
 

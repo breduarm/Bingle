@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import com.beam.bingle.feature.play.domain.WinChanges
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -61,6 +62,25 @@ class DefaultPlayRepositoryTest {
         assertEquals(listOf(61 to listOf(WinEntity(GAME, "a", "x", 61))), dao.recorded)
     }
 
+    // Spec 010 AC-5 to AC-7
+    @Test
+    fun `removing a call stores its win changes under the game`() = runTest {
+        val add = Win(CardId("b"), PatternId("x"), 18)
+        val remove = Win(CardId("a"), PatternId("x"), 7)
+
+        val result = repository.removeCall(game, 7, WinChanges(add = listOf(add), remove = listOf(remove)))
+
+        assertEquals(AppResult.Success(true), result)
+        assertEquals(listOf(Triple(7, listOf(WinEntity(GAME, "b", "x", 18)), listOf(WinEntity(GAME, "a", "x", 7)))), dao.removed)
+    }
+
+    @Test
+    fun `removing a number not called reports it`() = runTest {
+        dao.removeResult = false
+
+        assertEquals(AppResult.Success(false), repository.removeCall(game, 7, WinChanges.NONE))
+    }
+
     // Spec 004
     @Test
     fun `finishing passes the time and reports whether it finished`() = runTest {
@@ -85,6 +105,7 @@ class DefaultPlayRepositoryTest {
 
         assertEquals(AppResult.Failure(AppError.Storage), repository.recordCall(game, 7, emptyList()))
         assertEquals(AppResult.Failure(AppError.Storage), repository.undoLastCall(game))
+        assertEquals(AppResult.Failure(AppError.Storage), repository.removeCall(game, 7, WinChanges.NONE))
         assertEquals(AppResult.Failure(AppError.Storage), repository.finishGame(game, Instant.fromEpochMilliseconds(1)))
     }
 

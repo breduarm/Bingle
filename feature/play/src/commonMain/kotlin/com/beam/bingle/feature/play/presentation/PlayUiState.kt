@@ -40,7 +40,17 @@ data class PlayUiState(
     val canFinish: Boolean = false,
     val finishPrompt: FinishPromptUi? = null,
     val isFinishing: Boolean = false,
+    /** Spec 010: B I N G O, 15 numbers each, once loaded (AC-1, AC-3). */
+    val board: List<BoardGroupUi> = emptyList(),
+    /** Spec 010: a tap calls or removes; false without an active Pattern, or under the picker, Bingo! or the finish prompt (AC-8, AC-10). */
+    val isBoardEnabled: Boolean = false,
 )
+
+/** One letter of the board: its 15 numbers, in order (spec 010 AC-1). */
+data class BoardGroupUi(val letter: String, val numbers: List<BoardNumberUi>)
+
+/** A board number: a tap calls it, or removes its Call when [isCalled] (spec 010 AC-4, AC-5). */
+data class BoardNumberUi(val number: Int, val isCalled: Boolean)
 
 /** The "Finish game" confirmation (spec 004 AC-3): e.g. "20 calls, 2 bingos". */
 data class FinishPromptUi(val callCount: Int, val winCount: Int)
@@ -97,4 +107,7 @@ sealed interface PlayMessage {
 
     /** "Undid B-7" (AC-22). */
     data class Undid(val call: CallUi) : PlayMessage
+
+    /** "B-7 removed": a tap on a called number removed its Call (spec 010 AC-5). */
+    data class Removed(val call: CallUi) : PlayMessage
 }

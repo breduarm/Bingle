@@ -23,6 +23,7 @@ import com.beam.bingle.feature.play.domain.PlaySnapshot
 import com.beam.bingle.feature.play.domain.PlayRepository
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
+import com.beam.bingle.feature.play.domain.TapNumberUseCase
 import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
@@ -74,6 +75,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         return PlayViewModel(
             GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
+            TapNumberUseCase(EnterCallUseCase(repository), repository),
         )
     }
 
@@ -961,6 +963,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         val vm = PlayViewModel(
             GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
+            TapNumberUseCase(EnterCallUseCase(repository), repository),
         )
 
         vm.onEvent(PlayEvent.PatternCreated("p1"))
@@ -1019,6 +1022,221 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertNull(vm.state.picker)
         assertEquals(setOf(X.id), repository.state.value.activePatterns)
+    }
+
+    // Spec 010: the board
+
+    private fun PlayViewModel.tap(number: Int) = onEvent(PlayEvent.TapNumber(number))
+
+    @Test
+    fun `board has 75 numbers in five letter groups`() = runTest {
+        playing()
+
+        val board = viewModel().state.board
+
+        assertEquals(listOf("B", "I", "N", "G", "O"), board.map { it.letter })
+        assertEquals((1..75).toList(), board.flatMap { group -> group.numbers.map { it.number } })
+        assertEquals((16..30).toList(), board[1].numbers.map { it.number })
+    }
+
+    @Test
+    fun `board marks called numbers`() = runTest {
+        playing(calls = listOf(7, 52))
+
+        val called = viewModel().state.board.flatMap { it.numbers }.filter { it.isCalled }.map { it.number }
+
+        assertEquals(listOf(7, 52), called)
+    }
+
+    @Test
+    fun `tap calls a number at once with its wins`() = runTest {
+        playing(X, calls = xCalls - 7)
+        val vm = viewModel()
+
+        vm.tap(7)
+
+        assertEquals(xCalls - 7 + 7, repository.state.value.calls)
+        assertTrue(vm.state.board[0].numbers.first { it.number == 7 }.isCalled)
+        assertEquals(LatestCallUi(CallUi(7, "B"), markedCards = 1), vm.state.latestCall)
+        assertEquals(listOf(win(a, X, 7)), repository.state.value.wins)
+        assertNotNull(vm.state.bingo)
+    }
+
+    @Test
+    fun `tap on a called number removes it from the board the count and every call`() = runTest {
+        playing(calls = listOf(16, 52, 7))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.ShowAllCalls)
+
+        vm.tap(52)
+
+        assertEquals(listOf(16, 7), repository.state.value.calls)
+        assertFalse(vm.state.board[3].numbers.first { it.number == 52 }.isCalled)
+        assertEquals(2, vm.state.callCount)
+        assertEquals(listOf(7, 16), vm.state.allCalls?.map { it.number })
+        assertEquals(PlayMessage.Removed(CallUi(52, "G")), vm.state.message)
+        // Its marks are gone: card b holds 16 and nothing else called is on it.
+        assertEquals(listOf(16), vm.state.cards.first { it.id == "b" }.cells.filter { it.isMarked && !it.isFree }.map { it.number })
+    }
+
+    @Test
+    fun `a removed number can be called again as the newest`() = runTest {
+        playing(calls = listOf(16, 52, 7))
+        val vm = viewModel()
+
+        vm.tap(52)
+        vm.tap(52)
+
+        assertEquals(listOf(16, 7, 52), repository.state.value.calls)
+        assertEquals(CallUi(52, "G"), vm.state.latestCall?.call)
+    }
+
+    @Test
+    fun `removing the winning call removes the win`() = runTest {
+        playing(X, calls = xCalls, wins = listOf(win(a, X, 7)))
+        val vm = viewModel()
+
+        vm.tap(14)
+
+        assertTrue(repository.state.value.wins.isEmpty())
+        assertFalse(assertNotNull(vm.state.activePatterns.single()).isWon)
+    }
+
+    @Test
+    fun `a removal that reopens a pattern shows bingo`() = runTest {
+        // a won Single line on 61 with its first row; b then completed its own first row with 66, not announced.
+        playing(calls = listOf(14, 16, 31, 46, 61, 2, 66), wins = listOf(win(a, SINGLE_LINE, 61)))
+        val vm = viewModel()
+
+        vm.tap(14)
+
+        assertEquals(listOf(win(b, SINGLE_LINE, 66)), repository.state.value.wins)
+        assertEquals(listOf("b"), assertNotNull(vm.state.bingo).wins.map { it.card.id })
+    }
+
+    @Test
+    fun `a card that completes the reopened pattern by another shape shows bingo again`() = runTest {
+        // a won Single line on 61 with its first row; its column O (61 to 65) was completed on 65, not announced.
+        playing(calls = listOf(14, 16, 31, 46, 61, 62, 63, 64, 65), wins = listOf(win(a, SINGLE_LINE, 61)))
+        val vm = viewModel()
+
+        vm.tap(14)
+
+        assertEquals(listOf(win(a, SINGLE_LINE, 65)), repository.state.value.wins)
+        assertEquals(listOf("a"), assertNotNull(vm.state.bingo).wins.map { it.card.id })
+        assertTrue(assertNotNull(vm.state.activePatterns.single()).isWon)
+    }
+
+    @Test
+    fun `board is disabled without an active pattern`() = runTest {
+        val vm = viewModel()
+        assertFalse(vm.state.isBoardEnabled)
+
+        vm.tap(7)
+
+        assertTrue(repository.state.value.calls.isEmpty())
+    }
+
+    @Test
+    fun `board is enabled while playing`() = runTest {
+        playing()
+        assertTrue(viewModel().state.isBoardEnabled)
+    }
+
+    @Test
+    fun `all 75 called still removes on tap`() = runTest {
+        playing(BLACKOUT, calls = (1..75).toList())
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.DismissBingo) // the Blackout wins announced on open
+        assertTrue(vm.state.allNumbersCalled)
+        assertTrue(vm.state.isBoardEnabled)
+
+        vm.tap(75)
+
+        assertEquals(74, repository.state.value.calls.size)
+        assertFalse(vm.state.allNumbersCalled)
+    }
+
+    @Test
+    fun `taps are ignored while bingo is shown`() = runTest {
+        playing(X, calls = xCalls - 7)
+        val vm = viewModel()
+        vm.tap(7)
+        assertNotNull(vm.state.bingo)
+        assertFalse(vm.state.isBoardEnabled)
+
+        vm.tap(52)
+        vm.tap(7)
+
+        assertEquals(xCalls, repository.state.value.calls)
+    }
+
+    @Test
+    fun `two fast taps on two numbers record both in order`() = runTest {
+        playing()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        val vm = viewModel()
+
+        vm.tap(52)
+        vm.tap(7)
+        gate.complete(Unit)
+
+        assertEquals(listOf(52, 7), repository.state.value.calls)
+    }
+
+    @Test
+    fun `a double tap calls then removes`() = runTest {
+        playing()
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        val vm = viewModel()
+
+        vm.tap(52)
+        vm.tap(52)
+        gate.complete(Unit)
+
+        assertTrue(repository.state.value.calls.isEmpty())
+        assertEquals(PlayMessage.Removed(CallUi(52, "G")), vm.state.message)
+    }
+
+    @Test
+    fun `a failed removal keeps the call and shows the error`() = runTest {
+        playing(calls = listOf(7, 52))
+        val vm = viewModel()
+        repository.failWrites = true
+
+        vm.tap(7)
+
+        assertEquals(listOf(7, 52), repository.state.value.calls)
+        assertTrue(vm.state.saveFailed)
+        assertTrue(vm.state.board[0].numbers.first { it.number == 7 }.isCalled)
+    }
+
+    @Test
+    fun `finish waits for a tap in progress`() = runTest {
+        playing(calls = listOf(7))
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        val vm = viewModel()
+
+        vm.tap(52)
+        assertFalse(vm.state.canFinish)
+        gate.complete(Unit)
+
+        assertTrue(vm.state.canFinish)
+    }
+
+    @Test
+    fun `removing a call with 36 cards updates every card`() = runTest {
+        repository.cards = (1..36).map { testCard("c$it", createdAt = it.toLong()) }
+        playing(calls = listOf(16, 52))
+        val vm = viewModel()
+
+        vm.tap(16)
+
+        assertEquals(36, vm.state.cards.size)
+        assertTrue(vm.state.cards.all { card -> card.cells.none { it.isMarked && it.number == 16 } })
     }
 }
 

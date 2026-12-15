@@ -34,6 +34,10 @@ internal class DefaultPlayRepository(private val cardDao: CardDao, private val p
 
     override suspend fun undoLastCall(gameId: GameId): AppResult<Int?> = storage { playDao.undoLastCall(gameId.value) }
 
+    override suspend fun removeCall(gameId: GameId, number: Int, changes: WinChanges): AppResult<Boolean> = storage {
+        playDao.removeCall(gameId.value, number, add = changes.add.map { it.toEntity(gameId) }, remove = changes.remove.map { it.toEntity(gameId) })
+    }
+
     override suspend fun setActivePatterns(gameId: GameId, ids: Set<PatternId>, newWins: List<Win>): AppResult<Unit> =
         storage { playDao.setActivePatterns(gameId.value, ids.map { it.value }.sorted(), newWins.map { it.toEntity(gameId) }) }
 

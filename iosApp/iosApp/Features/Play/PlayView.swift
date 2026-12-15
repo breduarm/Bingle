@@ -266,12 +266,18 @@ private struct EntryLine: View {
         case .outOfRange: return String(localized: "play_message_out_of_range")
         case .alreadyCalled(let m): return String(localized: "play_message_already_called \(m.call.letter) \(m.call.number)")
         case .undid(let m): return String(localized: "play_message_undid \(m.call.letter) \(m.call.number)")
+        case .removed(let m): return String(localized: "play_message_removed \(m.call.letter) \(m.call.number)")
         }
     }
 
     private var isError: Bool {
         if state.saveFailed { return true }
-        if let message = state.message, case .undid = onEnum(of: message) { return false }
+        if let message = state.message {
+            switch onEnum(of: message) {
+            case .undid, .removed: return false
+            case .outOfRange, .alreadyCalled: break
+            }
+        }
         return state.message != nil
     }
 
