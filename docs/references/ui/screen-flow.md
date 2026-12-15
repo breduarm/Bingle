@@ -8,7 +8,7 @@ Agreed 2026-12-12.
 | Spec | Feature | Screen | Purpose |
 |---|---|---|---|
 | 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (since spec 005, AC-1). |
-| 001 | Games | Create game | Pick a date and a nickname. |
+| 001 | Games | Create game | Pick a date and a nickname. Opens by itself over Home at launch when there are no active games (spec 008). The same form edits a game's nickname and date ("Edit game", spec 008) from Game detail and Finished game. |
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. |
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
@@ -31,6 +31,7 @@ Agreed 2026-12-12.
 ```mermaid
 flowchart TD
     Launch([App launch]) --> Home
+    Launch -. no active games: over Home, spec 008 .-> Create
 
     Home[Home<br/>games list / empty state] --> Create[Create game<br/>date + nickname]
     Create --> Detail
@@ -69,7 +70,7 @@ flowchart TD
     Play -- finish game --> History
 ```
 
-The app always launches into Home. Sign-in is optional and is reached from Settings.
+The app always launches into Home. With no active games, Create game opens over it at once; Cancel shows the empty Home (spec 008). Sign-in is optional and is reached from Settings.
 
 ## MVP decisions (2026-12-12)
 - **Sign-in is optional.** Every feature works without an account ([Principle 2](../../PRINCIPLES.md)).

@@ -30,7 +30,7 @@ A player goes to a bingo hall on a given night with a stack of paper cards. Befo
 
 ## Acceptance criteria
 **Home**
-- **AC-1:** Given there are no Games, when the user opens the app, then Home shows an empty state that explains there are no Games yet and offers a "Create game" action.
+- **AC-1:** Given there are no Games, when the user opens the app, then Home shows an empty state that explains there are no Games yet and offers a "Create game" action. *(Since [spec 008](../008-game-card-adjustments/spec.md) AC-7, a cold launch with no active Games opens Create game over this empty Home.)*
 - **AC-2:** Given one or more active Games exist, when Home is shown, then each Game is listed as one row showing its nickname and its date.
 - **AC-3:** Given several active Games, when Home is shown, then they are ordered by Game date, newest date first; Games with the same date are ordered by creation, the most recently created first.
 - **AC-4:** Given Home is shown, then it has a "Create game" action that opens Create game, whether or not Games exist.

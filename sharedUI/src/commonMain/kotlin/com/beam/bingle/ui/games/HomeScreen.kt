@@ -20,7 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -39,6 +44,7 @@ import bingle.sharedui.generated.resources.home_history
 import bingle.sharedui.generated.resources.home_settings
 import bingle.sharedui.generated.resources.home_title
 import com.beam.bingle.feature.games.presentation.GameRow
+import com.beam.bingle.feature.games.presentation.HomeEffect
 import com.beam.bingle.feature.games.presentation.HomeUiState
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.ui.designsystem.BingleSpacing
@@ -55,9 +61,24 @@ fun HomeRoute(
     onOpenGame: (gameId: String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLaunchCreateGame: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Spec 008 AC-7: the app opened with no active Games, so Create game opens over Home. Saved with Home's entry, so
+    // a restore after process death or a destroyed activity (a new ViewModel, a new effect) never reopens it (AC-8).
+    var launchHandled by rememberSaveable { mutableStateOf(false) }
+    val currentOnLaunchCreateGame by rememberUpdatedState(onLaunchCreateGame)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                HomeEffect.OpenCreateGame -> if (!launchHandled) {
+                    launchHandled = true
+                    currentOnLaunchCreateGame()
+                }
+            }
+        }
+    }
     HomeScreen(
         state = state,
         onCreateGame = onCreateGame,

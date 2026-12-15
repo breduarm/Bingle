@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
-/** In-memory [GameRepository]. Orders like the real one (date desc, then createdAt desc) unless [sortLikeDao] is false. */
+/** In-memory [GameRepository]. Lists active Games only and orders them like the real one (date desc, then createdAt desc) unless [sortLikeDao] is false. */
 internal class FakeGameRepository : GameRepository {
     private val games = MutableStateFlow<List<Game>>(emptyList())
 
@@ -56,7 +56,8 @@ internal class FakeGameRepository : GameRepository {
     }
 
     override fun observeActiveGames(): Flow<List<Game>> = readFailure?.let { failure -> flow { throw failure } }
-        ?: games.map { list ->
+        ?: games.map { all ->
+            val list = all.filter { it.finishedAt == null } // active only, like the real repository
             if (sortLikeDao) list.sortedWith(compareByDescending<Game> { it.date }.thenByDescending { it.createdAt }) else list
         }
 
