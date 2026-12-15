@@ -17,12 +17,13 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `docs/references/i18n/strings-es-review.csv`: every key on both platforms, where it's shown, English, Spanish, and a "Client correction" column (AC-20)
 
 ### Android UI
-- [x] Manual pass in es-MX on a 360dp emulator (**API 34, not 26:** no API 26 image is installed; owner to decide, see exec plan): every screen and dialog, portrait and landscape, at font scales 1.0, 1.3 and 2.0. Fixed the Play strip, dialog scrolling and Pattern names; top bars and the FREE cell at 2.0 deferred (tech debt #14) (AC-15 to AC-17, AC-16a)
+- [x] Manual pass in es-MX on a 360dp emulator (API 34, as the owner decided): every screen and dialog, portrait and landscape, at font scales 1.0, 1.3 and 2.0. Fixed the Play strip, dialog scrolling and Pattern names; top bars and the FREE cell at 2.0 deferred (tech debt #14) (AC-15 to AC-17, AC-16a)
 - [x] Manual: language changed in the background on Play (screen and Calls kept), in the Card editor (typed cell kept) and with the leave dialog open (dialog kept, new language) (AC-4); es-ES, es-US and es-MX are Spanish (AC-1); fr-FR is English; pt-BR with es-MX second is English (AC-2, AC-3; tech debt #15)
 
 ### Wrap-up 11a
 - [x] Docs: `GLOSSARY.md` pointer to the Spanish terms, `standards/compose.md` (every new key needs `values-es`), exec plan
-- [ ] `/verify` passes; PR with Android screenshots in Spanish
+- [x] `/verify` passes; PR #41
+- [ ] Owner: manual check on an API 26 device or emulator (AC-15)
 
 ## 11b: iOS
 - [ ] `TranslationCompletenessTest` (iOS half): every `Localizable.xcstrings` key has a non-empty, `translated` `es` value, including every plural variation, with the same placeholders; `InfoPlist.xcstrings` has `es`. It fails first (AC-13, AC-18, AC-19).

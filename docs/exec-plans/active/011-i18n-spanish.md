@@ -9,16 +9,17 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - [ ] 11c: client corrections and close-out
 
 ## Decision log
+- 2026-12-15: the agent's Android layout pass on API 34 is enough; the owner checks API 26 by hand (AC-15).
+- 2026-12-15: owner: leave the pre-existing uncommitted pbxproj changes as they are (neither commit nor discard).
 - 2026-12-15: Q8 names in `BuiltInPatternNameCatalog`, kept equal to the string files by a test, because Compose resources has no public API to read another locale at runtime.
 - 2026-12-15: the completeness check is a `sharedUI` host test, not a Gradle task. The owner approved `kotlin-test`/JUnit for `sharedUI` tests.
 
 ## Surprises / blockers
 - At font scale 2.0 the top bars and the Card editor's FREE cell break in English too. The owner deferred them to tech debt #14.
 - Compose resources use only the device's first language (pt-BR, es-MX shows English): tech debt #15.
-- There's no API 26 emulator image, so the layout pass ran on Small_Phone_API_34 (360dp).
 - 11b: declare the `.xcstrings` files as inputs of `:sharedUI:testAndroidHostTest`, or an Xcode-only change can leave the test up to date and skipped (review finding).
 - The review CSV was made by a script in the session scratchpad. 11b reads its Spanish column for the iOS catalog.
 - `iosApp.xcodeproj/project.pbxproj` has uncommitted Xcode changes that predate 011. The owner must decide on them before 11b edits `knownRegions`.
 
 ## Next session should start by
-- Reading this file and tasks.md. If 11a is merged, branch `feat/011-i18n-ios` from main and start 11b; ask the owner about the uncommitted pbxproj changes first.
+- Reading this file and tasks.md. If 11a is merged, branch `feat/011-i18n-ios` from main and start 11b; the uncommitted pbxproj changes stay as they are (owner); 11b's `knownRegions` edit must be committed on its own, without them.
