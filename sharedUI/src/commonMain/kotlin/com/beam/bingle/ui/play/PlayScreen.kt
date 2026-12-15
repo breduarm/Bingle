@@ -2,9 +2,11 @@ package com.beam.bingle.ui.play
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -24,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -226,17 +231,33 @@ internal fun FinishDialog(prompt: FinishPromptUi, isFinishing: Boolean, onEvent:
 }
 
 /**
- * Spec 010 portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row, which stays
- * in place under it (AC-2, AC-12, AC-13).
+ * Spec 010. Portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row, which stays
+ * in place under it (AC-2, AC-12, AC-13). Wider than tall (AC-19): the board on the start side, and the
+ * chips, the strip and the Cards row on the other. Everything lives in the ViewModel, so turning the device
+ * loses nothing.
  */
 @Composable
 private fun PlayContent(state: PlayUiState, onEvent: (PlayEvent) -> Unit, modifier: Modifier) {
-    Column(modifier) {
-        PatternsLine(state, onEvent)
-        CallBoard(state.board, enabled = state.isBoardEnabled, onEvent = onEvent, modifier = Modifier.weight(1f).fillMaxWidth())
-        HorizontalDivider()
-        CallStrip(state, onEvent)
-        CardsRow(state)
+    BoxWithConstraints(modifier) {
+        if (maxWidth > maxHeight) {
+            Row(Modifier.fillMaxSize()) {
+                CallBoard(state.board, enabled = state.isBoardEnabled, onEvent = onEvent, modifier = Modifier.weight(1f).fillMaxHeight())
+                VerticalDivider()
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                    PatternsLine(state, onEvent)
+                    CallStrip(state, onEvent)
+                    CardsRow(state)
+                }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                PatternsLine(state, onEvent)
+                CallBoard(state.board, enabled = state.isBoardEnabled, onEvent = onEvent, modifier = Modifier.weight(1f).fillMaxWidth())
+                HorizontalDivider()
+                CallStrip(state, onEvent)
+                CardsRow(state)
+            }
+        }
     }
 }
 
@@ -420,6 +441,10 @@ private val previewPlaying = PlayUiState(
 @Preview
 @Composable
 private fun PlayScreenPlayingPreview() = BingleTheme { PlayScreen("Friday at St. Mary's", previewPlaying, onEvent = {}, onNewPattern = {}) }
+
+@Preview(widthDp = 891, heightDp = 411)
+@Composable
+private fun PlayScreenLandscapePreview() = BingleTheme { PlayScreen("Friday at St. Mary's", previewPlaying, onEvent = {}, onNewPattern = {}) }
 
 @Preview
 @Composable

@@ -1,6 +1,6 @@
 # Spec 010: Play board and Card carousel
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 003](../003-play/spec.md) (Play: Calls, marks, wins, Undo, Bingo!), [spec 004](../004-game-history/spec.md) (Finish game from Play), [spec 005](../005-pattern-editor/spec.md) (the Pattern picker), [bingo rules](../../references/bingo-rules-us-75.md), [compose standards](../../standards/compose.md) (48dp touch targets), [glossary: Call, Card, Cell, Pattern, Mark](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 5
 - **Source:** client feedback on the build of specs 001–005, 2026-12-14
