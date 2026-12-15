@@ -4,7 +4,7 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 ## Progress
 - [x] 2026-12-15: spec approved (PR #40); plan and term table approved by the owner
 - [x] 2026-12-15: 11a built on `feat/011-i18n-android`: Q8 rule, completeness test, Spanish Compose texts, Binguerito on Android, review CSV, layout fixes (Play strip, dialogs, Pattern names)
-- [ ] 11a: PR to open after /verify
+- [ ] 11a: PR open (stacked on #40), waiting for review
 - [ ] 11b: iOS
 - [ ] 11c: client corrections and close-out
 
