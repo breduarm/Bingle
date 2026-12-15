@@ -22,14 +22,14 @@ Three PRs, each one leaving the app working:
 | `sharedUI` | `composeResources/values-es/strings.xml` (new). Host test `TranslationCompletenessTest` (new; its first test-only dependency, see below). Layout fixes where Spanish doesn't fit. | 11a, 11b (test), 11c |
 | `androidApp` | `res/values-es/strings.xml` with `app_name` | 11a |
 | `iosApp` | `Localizable.xcstrings` gets `es`. `InfoPlist.xcstrings` (new; the folder is a synchronized group, so no file reference in pbxproj). `Config.xcconfig` gets `INFOPLIST_KEY_CFBundleDisplayName = Bingle`. `project.pbxproj`: `es` added to `knownRegions` (approved in the spec). Layout fixes. | 11b, 11c |
-| `docs` | `GLOSSARY.md` (Spanish column), `ARCHITECTURE.md` (languages), `standards/compose.md` and `swift.md` (every new key needs Spanish), `docs/references/i18n/strings-es-review.csv` (new) | 11a–11c |
+| `docs` | `GLOSSARY.md` (pointer to the Spanish terms), `ARCHITECTURE.md` (languages), `standards/compose.md` and `swift.md` (every new key needs Spanish), `docs/references/i18n/strings-es-review.csv` (new) | 11a–11c |
 
 ## Domain model & interfaces
 ```kotlin
 // feature/patterns/domain
 /** The built-in Patterns' names in every language the app ships (spec 011 Q8). Kept equal to the string files by TranslationCompletenessTest. */
 object BuiltInPatternNameCatalog {
-    val all: List<String>   // "Single line", "Four corners", "X", "Blackout", "Línea", "Cuatro esquinas", "Tabla llena"
+    val all: List<String>   // English then Spanish: "Single line", "Four corners", "X", "Blackout", "Línea", "Cuatro esquinas", "X", "Tabla llena"
 }
 
 // PatternCheck.of(...) — unchanged signature; taken names become:

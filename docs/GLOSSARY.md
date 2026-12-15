@@ -2,6 +2,8 @@
 
 Use these terms, in English, in code, docs, and UI strings keys. Each row shows which name to use in code and which to avoid.
 
+The Spanish UI uses the terms in [spec 011](specs/011-i18n-spanish/spec.md#spanish-terms-for-the-domain) (e.g. Card = *cartón*, Pattern = *modo de juego*, FREE = *LIBRE*). Keep that table and `values-es/strings.xml` in step when a term changes.
+
 | Term | Code name | Meaning |
 |---|---|---|
 | **Game** (es: *partida*) | `Game` | One session of bingo the user plays on a date. It is identified by a nickname, which may name the place (e.g. "Friday at St. Mary's"); there is no separate place field in the MVP. It owns a set of cards; each card belongs to exactly one game. In the MVP a game has one round. A game is either active or finished. Finished games appear in History. Don't use `Match`, `Session`, or `Partida`. |

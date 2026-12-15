@@ -7,6 +7,7 @@
 | ViewModels | `commonTest` | `kotlin.test` + `kotlinx-coroutines-test` + Turbine (once added) |
 | Repositories with Room | `commonTest`, using an in-memory DB per platform | Room KMP testing |
 | Platform implementations (OCR, PDF) | `androidHostTest` / `iosTest` | Platform-specific; keep them thin |
+| String files: every key translated, same placeholders (spec 011) | `sharedUI` `androidHostTest` (`TranslationCompletenessTest`) | `kotlin.test`, reading the files from the source tree |
 | Architecture rules | `konsist-tests` | Konsist |
 
 Tests in `commonTest` run on **both** Android host and iOS simulator. A test that passes on only one platform is a bug.

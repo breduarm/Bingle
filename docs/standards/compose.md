@@ -10,6 +10,7 @@ Android screens are Compose code in `sharedUI`, rendering the shared ViewModels.
 - Use Material 3 through the Bingle design system (`ui/designsystem`). Don't hard-code colors or dimensions in screens.
 - Give every stateless screen a `@Preview` for its main states: content, empty, loading, and error.
 - Put strings in Compose resources (`composeResources/values/strings.xml`), never as literals in UI.
+- Every new key needs its Spanish version in `composeResources/values-es/strings.xml`, with the same placeholders (spec 011). `TranslationCompletenessTest` fails the build otherwise. A plural needs `one` and `other`.
 - Accessibility:
   - Every interactive element has a content description or a label.
   - Touch targets are at least 48dp.

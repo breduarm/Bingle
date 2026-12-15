@@ -1,0 +1,266 @@
+<resources>
+    <!-- Spec 011: neutral Latin American Spanish, informal "tú". Terms: spec 011 "Spanish terms for the domain". -->
+    <string name="app_name">Binguerito</string>
+
+    <string name="action_create_game">Crear partida</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_confirm_create">Crear</string>
+    <string name="action_ok">Aceptar</string>
+
+    <string name="home_title">Partidas</string>
+    <string name="home_empty_title">Aún no hay partidas</string>
+    <string name="home_empty_body">Crea una partida para esta noche y luego agrégale tus cartones.</string>
+    <string name="home_error">No se pudieron cargar tus partidas.</string>
+
+    <string name="create_title">Nueva partida</string>
+    <string name="edit_game_title">Editar partida</string>
+    <string name="action_edit_game">Editar partida</string>
+    <!-- Spec 009: delete a Game -->
+    <string name="action_more_options">Más opciones</string>
+    <string name="action_delete_game">Eliminar partida</string>
+    <string name="game_delete_title">¿Eliminar esta partida?</string>
+    <!-- %1$s nickname, %2$s date, %3$s what goes, e.g. "4 cartones y 23 números cantados" -->
+    <string name="game_delete_body">%1$s, %2$s.\nSe eliminará lo siguiente: %3$s, con sus bingos. Esta acción no se puede deshacer.</string>
+    <string name="game_delete_body_empty">%1$s, %2$s.\nSe eliminarán sus cartones, números cantados y bingos. Esta acción no se puede deshacer.</string>
+    <string name="game_delete_counts_both">%1$s y %2$s</string>
+    <plurals name="game_delete_card_count">
+        <item quantity="one">%1$d cartón</item>
+        <item quantity="other">%1$d cartones</item>
+    </plurals>
+    <plurals name="game_delete_call_count">
+        <item quantity="one">%1$d número cantado</item>
+        <item quantity="other">%1$d números cantados</item>
+    </plurals>
+    <string name="game_delete_error_title">No se pudo eliminar la partida</string>
+    <string name="game_delete_error_body">No se eliminó nada. Inténtalo de nuevo.</string>
+    <string name="create_nickname_label">Nombre</string>
+    <string name="create_nickname_placeholder">p. ej., Viernes en el salón</string>
+    <string name="create_nickname_counter">%1$d / %2$d</string>
+    <string name="create_nickname_counter_description">%1$d de %2$d caracteres</string>
+    <string name="create_error_nickname_required">Escribe un nombre</string>
+    <string name="create_error_nickname_too_long">Usa %1$d caracteres o menos</string>
+    <string name="create_error_save_failed">No se pudo guardar la partida. Inténtalo de nuevo.</string>
+    <string name="create_date_label">Fecha</string>
+    <string name="create_date_change">Cambiar la fecha, ahora es %1$s</string>
+
+    <string name="detail_cards_title">Cartones</string>
+    <string name="detail_cards_empty">Aún no hay cartones</string>
+    <string name="detail_not_found">Esta partida ya no existe.</string>
+    <string name="detail_error">No se pudo cargar esta partida.</string>
+
+    <string name="action_add_card">Agregar cartón</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_discard">Descartar</string>
+    <string name="action_keep_editing">Seguir editando</string>
+    <string name="action_save_as_draft">Guardar como borrador</string>
+    <string name="action_save_anyway">Guardar de todos modos</string>
+
+    <string name="cards_empty_body">Agrega uno por uno los cartones de papel con los que juegas.</string>
+    <string name="cards_error">No se pudieron cargar los cartones.</string>
+    <string name="card_row_default">Cartón %1$d</string>
+    <string name="card_badge_incomplete">Incompleto</string>
+    <string name="card_tag_lucky">Números de la suerte</string>
+
+    <string name="editor_title_new">Nuevo cartón</string>
+    <string name="editor_title_edit">Editar cartón</string>
+    <string name="editor_label_label">Etiqueta (opcional)</string>
+    <string name="editor_label_placeholder">p. ej., Azul 0042</string>
+    <string name="editor_label_counter">%1$d / %2$d</string>
+    <string name="editor_label_counter_description">%1$d de %2$d caracteres</string>
+    <string name="editor_grid_description">Cuadrícula del cartón, columnas B I N G O</string>
+    <string name="editor_cell_free">LIBRE</string>
+    <string name="editor_cell_empty">vacía</string>
+    <string name="editor_cell_description">%1$s, fila %2$d, %3$s</string>
+    <string name="editor_cell_out_of_range">fuera del rango de %1$d a %2$d</string>
+    <string name="editor_cell_duplicate">repetido</string>
+    <string name="editor_cell_marker">!</string>
+    <string name="editor_reason_out_of_range">%1$s, fila %2$d: %3$s está fuera del rango de %4$d a %5$d</string>
+    <string name="editor_reason_duplicate">%1$s, fila %2$d: %3$s está repetido</string>
+    <string name="editor_make_free">Convertir en LIBRE</string>
+    <string name="editor_make_number">Convertir en número</string>
+    <string name="editor_key_free">LIBRE</string>
+    <string name="editor_key_number">Número</string>
+    <string name="editor_key_next">Siguiente</string>
+    <string name="editor_key_backspace">Borrar casilla</string>
+    <string name="editor_key_backspace_symbol">⌫</string>
+    <string name="editor_cell_free_symbol">★</string>
+    <string name="editor_error_needs_number">Un cartón necesita al menos un número.</string>
+    <string name="editor_error_flagged">Corrige las casillas señaladas.</string>
+    <plurals name="editor_empty_as_free">
+        <item quantity="one">%1$d casilla vacía se guardará como LIBRE</item>
+        <item quantity="other">%1$d casillas vacías se guardarán como LIBRE</item>
+    </plurals>
+    <string name="editor_error_label_too_long">Usa %1$d caracteres o menos</string>
+    <string name="editor_error_load">No se pudo abrir este cartón.</string>
+    <string name="editor_error_save">No se pudo guardar el cartón. Inténtalo de nuevo.</string>
+    <string name="editor_error_delete">No se pudo eliminar el cartón. Inténtalo de nuevo.</string>
+
+    <string name="editor_leave_invalid_title">¿Guardar como borrador?</string>
+    <string name="editor_leave_invalid_body">Algunas casillas están vacías o hay que corregirlas. Puedes terminar este cartón más tarde.</string>
+    <string name="editor_leave_valid_title">¿Guardar este cartón?</string>
+    <string name="editor_leave_valid_body">Tienes cambios sin guardar.</string>
+    <string name="editor_duplicate_title">Este cartón ya está en la partida</string>
+    <string name="editor_duplicate_body">Otro cartón tiene los mismos números en las mismas casillas.</string>
+    <string name="editor_delete_title">¿Eliminar este cartón?</string>
+    <string name="editor_delete_body">Esta acción no se puede deshacer.</string>
+    <string name="action_play">Jugar</string>
+    <string name="action_resume">Continuar</string>
+    <plurals name="detail_play_calls">
+        <item quantity="one">%1$d número cantado</item>
+        <item quantity="other">%1$d números cantados</item>
+    </plurals>
+    <string name="detail_play_disabled">Agrega un cartón completo para jugar</string>
+
+    <string name="play_title">Jugar</string>
+    <string name="play_error_load">No se pudo cargar el juego de esta partida.</string>
+    <string name="play_error_save">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="play_patterns">Modos de juego</string>
+    <string name="play_all_calls">Ver todos</string>
+    <string name="play_choose_patterns">Para empezar, elige los modos de juego de esta ronda.</string>
+    <string name="play_pattern_won">Ganado</string>
+    <string name="play_pattern_open">Pendiente</string>
+    <string name="play_pattern_chip_description">%1$s, %2$s</string>
+    <string name="play_pattern_chip_won">%1$s · %2$s</string>
+    <string name="play_all_patterns_won">Ya se ganaron todos los modos de juego. Puedes seguir cantando números.</string>
+    <string name="play_all_numbers_called">Ya se cantaron todos los números.</string>
+    <string name="play_no_calls">Aún no hay números cantados</string>
+    <string name="play_call">%1$s-%2$d</string>
+    <string name="play_latest_call_description">Último número %1$s %2$d</string>
+    <plurals name="play_marked_cards">
+        <item quantity="one">Marcado en %1$d cartón</item>
+        <item quantity="other">Marcado en %1$d cartones</item>
+    </plurals>
+    <string name="play_not_on_any_card">No está en ningún cartón</string>
+    <plurals name="play_call_count">
+        <item quantity="one">%1$d número cantado</item>
+        <item quantity="other">%1$d números cantados</item>
+    </plurals>
+    <plurals name="play_incomplete_cards">
+        <item quantity="one">%1$d cartón incompleto no se está revisando</item>
+        <item quantity="other">%1$d cartones incompletos no se están revisando</item>
+    </plurals>
+    <string name="play_message_removed">Se quitó el %1$s-%2$d</string>
+    <string name="play_board_number">%1$s %2$d</string>
+    <string name="play_board_called">cantado</string>
+    <string name="play_board_not_called">no cantado</string>
+    <string name="play_board_call">cantar</string>
+    <string name="play_board_remove">quitar número</string>
+    <string name="play_cell_marked">marcada</string>
+    <string name="play_cell_not_marked">sin marcar</string>
+    <string name="play_cell_winning">parte del bingo</string>
+    <string name="play_card_description">%1$s, columnas B I N G O</string>
+
+    <string name="pattern_single_line">Línea</string>
+    <string name="pattern_four_corners">Cuatro esquinas</string>
+    <string name="pattern_x">X</string>
+    <string name="pattern_blackout">Tabla llena</string>
+    <string name="picker_title">Modos de juego de esta ronda</string>
+    <string name="picker_body">Elige uno o más.</string>
+    <string name="picker_confirm">Empezar a jugar</string>
+    <string name="picker_preview_description">Figura de %1$s</string>
+
+    <string name="bingo_title">¡BINGO!</string>
+    <string name="bingo_win">%1$s · %2$s</string>
+    <string name="bingo_announcement">¡Bingo! %1$s</string>
+    <string name="bingo_keep_playing">Seguir jugando</string>
+
+    <string name="play_more">Más opciones</string>
+    <string name="finish_action">Terminar partida</string>
+    <string name="finish_title">¿Terminar esta partida?</string>
+    <string name="finish_body">%1$s, %2$s. Una partida terminada pasa al Historial y ya no se puede cambiar.</string>
+    <plurals name="finish_win_count">
+        <item quantity="one">%1$d bingo</item>
+        <item quantity="other">%1$d bingos</item>
+    </plurals>
+    <string name="finish_confirm">Terminar</string>
+    <string name="finish_cancel">Cancelar</string>
+
+    <string name="home_history">Historial</string>
+    <string name="history_title">Historial</string>
+    <string name="history_empty_title">Aún no hay partidas terminadas</string>
+    <string name="history_empty_body">Cuando termines una partida desde Jugar, aparecerá aquí.</string>
+    <string name="history_error">No se pudieron cargar tus partidas terminadas.</string>
+    <string name="history_no_bingo">Sin bingo</string>
+    <string name="finished_error">No se pudo cargar esta partida.</string>
+    <string name="finished_not_found">Esta partida no está en el Historial.</string>
+    <string name="finished_played_on">Jugada el %1$s</string>
+    <string name="finished_finished_on">Terminada el %1$s</string>
+    <string name="finished_wins">Bingos</string>
+    <string name="finished_no_bingo">No hubo bingo en esta partida</string>
+    <string name="finished_win">%1$s · %2$s · %3$s</string>
+    <string name="finished_win_description">%1$s, %2$s, número ganador %3$s %4$d</string>
+    <string name="finished_patterns">Modos de juego</string>
+    <string name="finished_pattern_not_won">Sin ganar</string>
+    <string name="finished_calls">Números cantados</string>
+    <string name="finished_call">%1$d. %2$s-%3$d</string>
+    <string name="finished_call_description">%1$s %2$d, número %3$d de %4$d</string>
+    <string name="finished_cards">Cartones</string>
+    <string name="finished_card_won">Ganó: %1$s</string>
+    <string name="finished_not_played">No jugado</string>
+    <string name="finished_draft_description">%1$s, incompleto, no jugado</string>
+    <!-- Spec 005: Settings, the Pattern library and the Pattern editor -->
+    <string name="home_settings">Configuración</string>
+    <string name="settings_title">Configuración</string>
+    <string name="settings_patterns">Modos de juego</string>
+    <string name="settings_patterns_body">Los modos incluidos y los tuyos</string>
+    <!-- Spec 009: Delete all games -->
+    <string name="settings_data">Datos</string>
+    <string name="action_delete_all_games">Eliminar todas las partidas</string>
+    <string name="delete_all_title">¿Eliminar todas las partidas?</string>
+    <string name="delete_all_body">Se eliminará lo siguiente: %1$s, con todos sus cartones, números cantados y bingos. Los modos de juego se conservan. Esta acción no se puede deshacer.</string>
+    <plurals name="delete_all_active_count">
+        <item quantity="one">%1$d partida activa</item>
+        <item quantity="other">%1$d partidas activas</item>
+    </plurals>
+    <plurals name="delete_all_finished_count">
+        <item quantity="one">%1$d partida terminada</item>
+        <item quantity="other">%1$d partidas terminadas</item>
+    </plurals>
+    <string name="action_delete_all">Eliminar todo</string>
+    <string name="delete_all_done">Se eliminaron todas las partidas</string>
+    <string name="delete_all_error_title">No se pudieron eliminar las partidas</string>
+    <string name="patterns_title">Modos de juego</string>
+    <string name="patterns_section_builtin">Incluidos</string>
+    <string name="patterns_section_custom">Mis modos de juego</string>
+    <string name="patterns_tag_builtin">Incluido</string>
+    <string name="patterns_empty_title">Aún no tienes modos de juego propios</string>
+    <string name="patterns_empty_body">Dibuja la figura que anuncia quien canta, ponle un nombre y úsala en cualquier partida.</string>
+    <string name="patterns_new">Nuevo modo de juego</string>
+    <string name="patterns_error">No se pudieron cargar tus modos de juego.</string>
+    <plurals name="pattern_cell_count">
+        <item quantity="one">%1$d casilla</item>
+        <item quantity="other">%1$d casillas</item>
+    </plurals>
+    <string name="pattern_editor_title_new">Nuevo modo de juego</string>
+    <string name="pattern_editor_title_edit">Editar modo de juego</string>
+    <string name="pattern_editor_name_label">Nombre</string>
+    <string name="pattern_editor_name_placeholder">p. ej., Letra T</string>
+    <string name="pattern_editor_clear">Borrar</string>
+    <string name="pattern_editor_free">LIBRE</string>
+    <string name="pattern_cell_description">%1$s, fila %2$d</string>
+    <string name="pattern_cell_free_description">Casilla libre</string>
+    <string name="pattern_grid_description">Cuadrícula del modo de juego</string>
+    <string name="pattern_editor_more">Más opciones</string>
+    <string name="pattern_error_name_empty">Ponle un nombre al modo de juego.</string>
+    <string name="pattern_error_name_too_long">Usa %1$d caracteres o menos.</string>
+    <string name="pattern_error_name_taken">Otro modo de juego ya tiene este nombre.</string>
+    <string name="pattern_error_needs_cell">Toca al menos una casilla además de LIBRE.</string>
+    <string name="pattern_error_load">No se pudo abrir este modo de juego.</string>
+    <string name="pattern_error_not_found">Este modo de juego ya no existe.</string>
+    <string name="pattern_error_save">No se pudo guardar el modo de juego. Inténtalo de nuevo.</string>
+    <string name="pattern_error_delete">No se pudo eliminar el modo de juego. Inténtalo de nuevo.</string>
+    <string name="pattern_same_shape_title">Misma figura que %1$s</string>
+    <string name="pattern_same_shape_body">Otro modo de juego ya tiene exactamente estas casillas. ¿Quieres guardar este de todos modos?</string>
+    <string name="pattern_leave_valid_title">¿Guardar este modo de juego?</string>
+    <string name="pattern_leave_valid_body">Tienes cambios sin guardar.</string>
+    <string name="pattern_leave_invalid_title">¿Descartar este modo de juego?</string>
+    <string name="pattern_leave_invalid_body">Aún no se puede guardar: necesita un nombre que ningún otro modo de juego tenga y una casilla además de LIBRE.</string>
+    <string name="pattern_delete_title">¿Eliminar este modo de juego?</string>
+    <string name="pattern_delete_body">Esta acción no se puede deshacer. Los bingos que ya tiene se conservan.</string>
+    <plurals name="pattern_delete_body_in_use">
+        <item quantity="one">Se está jugando en %1$d partida y se quitará de ella. Esta acción no se puede deshacer. Los bingos que ya tiene se conservan.</item>
+        <item quantity="other">Se está jugando en %1$d partidas y se quitará de ellas. Esta acción no se puede deshacer. Los bingos que ya tiene se conservan.</item>
+    </plurals>
+    <string name="picker_new_pattern">Nuevo modo de juego</string>
+</resources>

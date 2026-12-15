@@ -16,9 +16,21 @@ internal data class PatternCheck(val nameProblem: PatternNameProblem?, val needs
          * @param builtInNames the built-ins' names as the app shows them, in its language.
          * @param custom the live custom Patterns.
          */
-        fun of(existing: PatternId?, rawName: String, shape: Set<Int>, builtInNames: List<String>, custom: List<WinPattern>) = PatternCheck(
-            nameProblem = PatternNameRules.problem(rawName, builtInNames + custom.filter { it.id != existing }.map { it.customName }),
-            needsCell = !PatternRules.hasCellBesidesCenter(shape),
-        )
+        fun of(existing: PatternId?, rawName: String, shape: Set<Int>, builtInNames: List<String>, custom: List<WinPattern>): PatternCheck {
+            val others = custom.filter { it.id != existing }.map { it.customName }
+            return PatternCheck(
+                nameProblem = PatternNameRules.problem(rawName, builtIns(existing, builtInNames, custom) + others),
+                needsCell = !PatternRules.hasCellBesidesCenter(shape),
+            )
+        }
+
+        /**
+         * The built-ins' names as shown, plus in every other language the app ships (spec 011 Q8), except a name the
+         * edited Pattern already has: a custom Pattern saved before that language existed keeps its name and stays editable.
+         */
+        private fun builtIns(existing: PatternId?, shown: List<String>, custom: List<WinPattern>): List<String> {
+            val ownKey = custom.firstOrNull { it.id == existing }?.let { PatternRules.nameKey(it.customName) }
+            return (shown + BuiltInPatternNameCatalog.all).filter { PatternRules.nameKey(it) != ownKey }
+        }
     }
 }
