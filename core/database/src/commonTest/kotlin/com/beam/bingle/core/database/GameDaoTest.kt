@@ -223,4 +223,54 @@ class GameDaoTest : DatabaseTest() {
             db.close()
         }
     }
+
+    // Spec 009 AC-11, AC-12
+    @Test
+    fun `counts active and finished games`() = withDatabase { dao ->
+        assertEquals(GameCountsRow(active = 0, finished = 0), dao.observeCounts().first())
+
+        dao.insert(game("a", date = "2026-12-14", createdAt = 1))
+        dao.insert(game("b", date = "2026-12-14", createdAt = 2))
+        dao.insert(game("f", date = "2026-12-14", createdAt = 3, finishedAt = 9))
+
+        assertEquals(GameCountsRow(active = 2, finished = 1), dao.observeCounts().first())
+    }
+
+    // Spec 009 AC-15
+    @Test
+    fun `deleteAll removes every game with everything in it and keeps custom patterns`() = runTest {
+        val db = inMemoryDatabaseBuilder().build(Dispatchers.Default)
+        try {
+            val dao = db.gameDao()
+            val play = db.playDao()
+            val cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65"
+            dao.insert(game("active", date = "2026-12-14", createdAt = 1))
+            dao.insert(game("done", date = "2026-12-14", createdAt = 2))
+            db.patternDao().save(CustomPatternEntity(id = "p", name = "Corners", cells = "0,4,20,24", createdAtEpochMs = 0))
+            listOf("c1" to "active", "c2" to "done").forEach { (id, gameId) ->
+                db.cardDao().upsert(CardEntity(id = id, gameId = gameId, label = null, cells = cells, createdAtEpochMs = 0))
+            }
+            listOf("active", "done").forEach { gameId ->
+                play.setActivePatterns(gameId, listOf("p"), emptyList())
+                play.recordCall(gameId, 7, emptyList())
+            }
+            play.recordCall("done", 52, listOf(WinEntity("done", "c2", "p", 52)))
+            play.finishGame("done", atEpochMs = 100)
+
+            assertEquals(2, dao.deleteAll())
+
+            assertEquals(GameCountsRow(active = 0, finished = 0), dao.observeCounts().first())
+            listOf("active", "done").forEach { gameId ->
+                val rows = play.loadPlay(gameId)
+                assertEquals(emptyList(), rows.cards)
+                assertEquals(emptyList(), rows.calls)
+                assertEquals(emptyList(), rows.activePatternIds)
+                assertEquals(emptyList(), rows.wins)
+                assertEquals(emptyList(), play.loadFinishedPatterns(gameId))
+            }
+            assertEquals(listOf("p"), db.patternDao().observeLive().first().map { it.id })
+        } finally {
+            db.close()
+        }
+    }
 }

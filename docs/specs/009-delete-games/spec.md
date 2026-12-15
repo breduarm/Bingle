@@ -1,6 +1,6 @@
 # Spec 009: Delete Games
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Home, Game detail), [spec 002](../002-cards-manual/spec.md) (Card delete AC-42), [spec 003](../003-play/spec.md) (Play, Calls, wins), [spec 004](../004-game-history/spec.md) (History, the Finished game view, Q3 and Q7), [spec 005](../005-pattern-editor/spec.md) (Settings, custom Patterns, Pattern delete AC-24), [spec 008](../008-game-card-adjustments/spec.md) (Edit game, Create game at launch AC-7), spec 006 (import, not written yet; it may store card images), [tech debt #6](../../exec-plans/tech-debt-tracker.md) (no Game delete), [screen flow](../../references/ui/screen-flow.md), [glossary: Game, Card, Call, Pattern, Draft](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 2
 - **Source:** client feedback on the build of specs 001–005, 2026-12-14

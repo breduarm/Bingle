@@ -7,5 +7,8 @@ kotlin {
         commonMain.dependencies {
             implementation(project(":core:database"))
         }
+        commonTest.dependencies {
+            implementation(project(":core:database-testing"))
+        }
     }
 }

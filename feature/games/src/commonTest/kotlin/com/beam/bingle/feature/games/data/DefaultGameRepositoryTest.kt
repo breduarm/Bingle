@@ -4,9 +4,11 @@ import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.database.GameContentsRow
 import com.beam.bingle.core.database.GameEntity
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.domain.GameContents
+import com.beam.bingle.feature.games.domain.GameCounts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -117,5 +119,32 @@ class DefaultGameRepositoryTest {
 
         assertEquals(GameContents(cardCount = 3, callCount = 12), repository.observeContents(GameId("g1")).first())
         assertEquals(GameContents(cardCount = 0, callCount = 0), repository.observeContents(GameId("other")).first())
+    }
+
+    @Test
+    fun `counts active and finished games`() = runTest {
+        repository.create(game)
+        repository.create(game.copy(id = GameId("g2")))
+        dao.rows.value = dao.rows.value + GameEntity("f", "Done", "2026-12-05", 0, finishedAtEpochMs = 9)
+
+        assertEquals(GameCounts(active = 2, finished = 1), repository.observeCounts().first())
+    }
+
+    @Test
+    fun `deletes every game`() = runTest {
+        repository.create(game)
+        repository.create(game.copy(id = GameId("g2")))
+
+        assertEquals(AppResult.Success(2), repository.deleteAll())
+        assertEquals(emptyList(), dao.rows.value)
+    }
+
+    @Test
+    fun `maps a delete all exception to a storage error`() = runTest {
+        repository.create(game)
+        dao.deleteFailure = IllegalStateException("disk full")
+
+        assertEquals(AppResult.Failure(AppError.Storage), repository.deleteAll())
+        assertEquals(1, dao.rows.value.size)
     }
 }

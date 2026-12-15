@@ -6,7 +6,7 @@ import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.DefaultHistoryRepository
-import com.beam.bingle.feature.history.data.FakeGameDao
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.feature.history.domain.DeleteFinishedGameUseCase
 import com.beam.bingle.feature.history.domain.ObserveFinishedGamesUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -24,7 +24,7 @@ class HistoryViewModelTest : MainDispatcherTest() {
     }
 
     private fun seed(vararg ids: String) {
-        gameDao.rows.value = ids.mapIndexed { i, id -> FinishedGameRow(GameEntity(id, "Game $id", "2026-12-05", i.toLong(), 100L + i), 0) }
+        gameDao.setRows(*ids.mapIndexed { i, id -> FinishedGameRow(GameEntity(id, "Game $id", "2026-12-05", i.toLong(), 100L + i), 0) }.toTypedArray())
     }
 
     // AC-12
@@ -36,7 +36,7 @@ class HistoryViewModelTest : MainDispatcherTest() {
     // AC-11, AC-13
     @Test
     fun `rows show nickname date and win count and carry the game id`() = runTest {
-        gameDao.rows.value = listOf(
+        gameDao.setRows(
             FinishedGameRow(GameEntity("g2", "Friday at St. Mary's", "2026-12-12", 2, 300), winCount = 2),
             FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), winCount = 0),
         )
@@ -59,7 +59,7 @@ class HistoryViewModelTest : MainDispatcherTest() {
         viewModel().uiState.test {
             assertEquals(HistoryUiState.Empty, expectMostRecentItem())
 
-            gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 1))
+            gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 1))
 
             assertEquals(listOf("g1"), (awaitItem() as HistoryUiState.Content).rows.map { it.gameId })
         }
@@ -67,8 +67,8 @@ class HistoryViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `a read failure is error`() = runTest {
-        gameDao.failure = IllegalStateException("disk")
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+        gameDao.readFailure = IllegalStateException("disk")
+        gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
 
         viewModel().uiState.test { assertEquals(HistoryUiState.Error, expectMostRecentItem()) }
     }

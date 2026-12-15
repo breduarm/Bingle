@@ -20,7 +20,7 @@ import com.beam.bingle.ui.history.HistoryRoute
 import com.beam.bingle.ui.patterns.PatternEditorRoute
 import com.beam.bingle.ui.patterns.PatternLibraryRoute
 import com.beam.bingle.ui.play.PlayRoute
-import com.beam.bingle.ui.settings.SettingsScreen
+import com.beam.bingle.ui.settings.SettingsRoute
 import kotlinx.serialization.Serializable
 
 /** App-level routes. Features expose screens; only this layer navigates between them (ADR-0008). */
@@ -145,7 +145,7 @@ fun BingleNavHost() {
             )
         }
         composable<Settings> { entry ->
-            SettingsScreen(onOpenPatterns = { if (entry.isResumed()) navController.navigate(Patterns) })
+            SettingsRoute(onOpenPatterns = { if (entry.isResumed()) navController.navigate(Patterns) })
         }
         composable<Patterns> { entry ->
             PatternLibraryRoute(

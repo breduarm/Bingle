@@ -5,7 +5,7 @@ import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
-import com.beam.bingle.feature.history.data.FakeGameDao
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.feature.history.domain.ObserveFinishedGameUseCase
 import com.beam.bingle.feature.history.domain.ObserveFinishedGamesUseCase
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel

@@ -23,7 +23,7 @@ Three PRs: 9a (delete from the Game's screen), 9b (swipe on Home and History), 9
 - [x] [P] Finished game: the same
 ### Wrap-up
 - [x] Docs: spec status `In progress`, screen flow, tech debt #6
-- [ ] `/verify`; emulator and simulator run; PR
+- [x] `/verify`; emulator and simulator run; PR
 
 ## 9b — Swipe to delete on Home and History
 - [x] `HomeViewModelTest`: `DeleteGame` deletes at once; same id twice deletes once; failure → `DeleteFailed` (AC-5b, AC-16, AC-17), then `HomeEvent` and the ViewModel
@@ -34,12 +34,13 @@ Three PRs: 9a (delete from the Game's screen), 9b (swipe on Home and History), 9
 - [x] `/verify`; emulator and simulator run; PR
 
 ## 9c — Delete all games in Settings
-- [ ] `GameDaoTest`: `deleteAll` keeps custom Patterns (AC-15); `observeCounts` (AC-11)
-- [ ] `GameDao.deleteAll()`, `GameDao.observeCounts()` + `GameCountsRow`
-- [ ] `DeleteRulesTest.showsDeleteAll`, then `DeleteRules.showsDeleteAll`
-- [ ] `DeleteAllGamesUseCase` with its test
-- [ ] `DeleteAllGamesViewModelTest`: visibility follows counts; warning with counts; dismiss; confirm → `AllDeleted` once; failure (AC-11 to AC-17), then the ViewModel
-- [ ] [P] Android: Settings "Data" section, warning dialog, snackbar
-- [ ] [P] iOS: `SettingsModel`, "Data" section, alert, banner
-- [ ] Docs: spec `Done`, exec plan to `completed/`, `ARCHITECTURE.md` (Settings has a ViewModel now)
-- [ ] `/verify`; emulator and simulator run; PR
+- [x] `GameDaoTest`: `deleteAll` keeps custom Patterns (AC-15); `observeCounts` (AC-11)
+- [x] `GameDao.deleteAll()`, `GameDao.observeCounts()` + `GameCountsRow`
+- [x] `DeleteRulesTest.showsDeleteAll`, then `DeleteRules.showsDeleteAll`
+- [x] `DeleteAllGamesUseCase` with its test
+- [x] `DeleteAllGamesViewModelTest`: visibility follows counts; warning with counts; dismiss; confirm → `AllDeleted` once; failure (AC-11 to AC-17), then the ViewModel
+- [x] [P] Android: Settings "Data" section, warning dialog, snackbar
+- [x] [P] iOS: `SettingsModel`, "Data" section, alert, banner
+- [x] Docs: `ARCHITECTURE.md` (Settings has a ViewModel now), screen flow, tech debt
+- [x] Docs: spec `Done`, exec plan to `completed/` (after the owner's device check)
+- [x] `/verify`; emulator and simulator run; PR

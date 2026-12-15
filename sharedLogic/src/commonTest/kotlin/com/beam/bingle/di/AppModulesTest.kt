@@ -4,12 +4,10 @@ import com.beam.bingle.core.common.DispatcherProvider
 import com.beam.bingle.core.common.IdGenerator
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
-import com.beam.bingle.core.database.FinishedGameRow
-import com.beam.bingle.core.database.GameContentsRow
 import com.beam.bingle.core.database.GameDao
-import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PatternDao
 import com.beam.bingle.core.database.PlayDao
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
@@ -20,6 +18,7 @@ import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
+import com.beam.bingle.feature.games.presentation.DeleteAllGamesViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.feature.history.di.historyModule
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel
@@ -77,18 +76,7 @@ class AppModulesTest : KoinTest {
     fun `production modules resolve every view model`() {
         // Only the DAO is replaced: the platform database builder needs a real device context.
         val noDatabase = module {
-            single<GameDao> {
-                object : GameDao {
-                    override fun observeActive(): Flow<List<GameEntity>> = flowOf(emptyList())
-                    override fun observeById(id: String): Flow<GameEntity?> = flowOf(null)
-                    override suspend fun getById(id: String): GameEntity? = null
-                    override fun observeFinished(): Flow<List<FinishedGameRow>> = flowOf(emptyList())
-                    override suspend fun insert(game: GameEntity) = Unit
-                    override suspend fun update(id: String, nickname: String, date: String): Int = 0
-                    override fun observeContents(id: String): Flow<GameContentsRow> = flowOf(GameContentsRow(0, 0))
-                    override suspend fun delete(id: String): Int = 0
-                }
-            }
+            single<GameDao> { FakeGameDao() }
             single<CardDao> {
                 object : CardDao {
                     override fun observeByGame(gameId: String): Flow<List<CardEntity>> = flowOf(emptyList())
@@ -106,6 +94,7 @@ class AppModulesTest : KoinTest {
         }.koin
 
         assertNotNull(koin.get<HomeViewModel>())
+        assertNotNull(koin.get<DeleteAllGamesViewModel>())
         assertNotNull(koin.get<CreateGameViewModel>())
         assertNotNull(koin.get<GameDetailViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<CardListViewModel> { parametersOf(GameId("a")) })

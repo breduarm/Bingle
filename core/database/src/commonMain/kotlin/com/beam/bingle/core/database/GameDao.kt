@@ -44,4 +44,18 @@ public interface GameDao {
      */
     @Query("DELETE FROM games WHERE id = :id")
     public suspend fun delete(id: String): Int
+
+    /** How many Games are active and how many finished (spec 009 AC-11). */
+    @Query(
+        "SELECT COUNT(CASE WHEN finishedAtEpochMs IS NULL THEN 1 END) AS active, " +
+            "COUNT(finishedAtEpochMs) AS finished FROM games",
+    )
+    public fun observeCounts(): Flow<GameCountsRow>
+
+    /**
+     * Deletes every Game, active and finished, with everything in each (spec 009 AC-15): one statement, so all go or
+     * none do (AC-17). Custom Patterns are not under a Game and stay. @return Games deleted.
+     */
+    @Query("DELETE FROM games")
+    public suspend fun deleteAll(): Int
 }
