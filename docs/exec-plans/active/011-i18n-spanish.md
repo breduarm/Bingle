@@ -3,7 +3,8 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 
 ## Progress
 - [x] 2026-12-15: spec approved (PR #40); plan and term table approved by the owner
-- [ ] 11a: shared and Android
+- [x] 2026-12-15: 11a built on `feat/011-i18n-android`: Q8 rule, completeness test, Spanish Compose texts, Binguerito on Android, review CSV, layout fixes (Play strip, dialogs, Pattern names)
+- [ ] 11a: PR to open after /verify
 - [ ] 11b: iOS
 - [ ] 11c: client corrections and close-out
 
@@ -12,7 +13,12 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - 2026-12-15: the completeness check is a `sharedUI` host test, not a Gradle task. The owner approved `kotlin-test`/JUnit for `sharedUI` tests.
 
 ## Surprises / blockers
+- At font scale 2.0 the top bars and the Card editor's FREE cell break in English too. The owner deferred them to tech debt #14.
+- Compose resources use only the device's first language (pt-BR, es-MX shows English): tech debt #15.
+- There's no API 26 emulator image, so the layout pass ran on Small_Phone_API_34 (360dp).
+- 11b: declare the `.xcstrings` files as inputs of `:sharedUI:testAndroidHostTest`, or an Xcode-only change can leave the test up to date and skipped (review finding).
+- The review CSV was made by a script in the session scratchpad. 11b reads its Spanish column for the iOS catalog.
 - `iosApp.xcodeproj/project.pbxproj` has uncommitted Xcode changes that predate 011. The owner must decide on them before 11b edits `knownRegions`.
 
 ## Next session should start by
-- Reading this file and tasks.md, then continuing the first unticked task.
+- Reading this file and tasks.md. If 11a is merged, branch `feat/011-i18n-ios` from main and start 11b; ask the owner about the uncommitted pbxproj changes first.

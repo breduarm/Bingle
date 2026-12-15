@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -215,6 +216,7 @@ internal fun FinishDialog(prompt: FinishPromptUi, isFinishing: Boolean, onEvent:
                     pluralStringResource(Res.plurals.play_call_count, prompt.callCount, prompt.callCount),
                     pluralStringResource(Res.plurals.finish_win_count, prompt.winCount, prompt.winCount),
                 ),
+                Modifier.verticalScroll(rememberScrollState()), // never cut off at the largest font sizes (spec 011 AC-16a)
             )
         },
         confirmButton = {
@@ -313,7 +315,12 @@ private fun PatternChip(chip: PatternChipUi) {
 private fun CallStrip(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
     val latest = state.latestCall
     Column(Modifier.padding(horizontal = BingleSpacing.medium, vertical = BingleSpacing.small)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium)) {
+        // A flowing row: at large font sizes, when even one word of the counts can't fit beside All calls, All calls moves to
+        // its own line instead of squeezing the counts to one letter per line (spec 011 AC-16a).
+        FlowRow(
+            itemVerticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
+        ) {
             if (latest == null) {
                 Text(stringResource(Res.string.play_no_calls), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             } else {

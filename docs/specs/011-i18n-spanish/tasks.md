@@ -4,24 +4,24 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 
 ## 11a: shared and Android
 ### Domain
-- [ ] Failing tests in `PatternCheckTest`: a custom name equal to a built-in name in the other language, ignoring case, is `TAKEN` (Q8)
-- [ ] `BuiltInPatternNameCatalog` and the taken names in `PatternCheck.of` (Q8)
+- [x] Failing tests in `PatternCheckTest`: a custom name equal to a built-in name in the other language, ignoring case, is `TAKEN` (Q8)
+- [x] `BuiltInPatternNameCatalog` and the taken names in `PatternCheck.of` (Q8)
 
 ### Checks
-- [ ] Add the `sharedUI` host-test dependencies (approved in the plan)
-- [ ] `TranslationCompletenessTest` (Compose half): every key in `values/` has a non-empty value in `values-es/`, no extra keys, the same placeholders, plurals have `one` and `other`, and the built-in pattern names equal `BuiltInPatternNameCatalog` (AC-6, AC-13, AC-18, AC-19). It fails first.
+- [x] Add the `sharedUI` host-test dependencies (approved in the plan)
+- [x] `TranslationCompletenessTest` (Compose half): every key in `values/` has a non-empty value in `values-es/`, no extra keys, the same placeholders, plurals have `one` and `other`, and the built-in pattern names equal `BuiltInPatternNameCatalog` (AC-6, AC-13, AC-18, AC-19). It fails first.
 
 ### Texts
-- [ ] `sharedUI/.../composeResources/values-es/strings.xml`: every key in neutral Latin American Spanish, with the spec's terms and "tú" (AC-5, AC-7, AC-8, AC-13)
-- [ ] `androidApp/src/main/res/values-es/strings.xml`: `app_name` = Binguerito (AC-11)
-- [ ] `docs/references/i18n/strings-es-review.csv`: every key on both platforms, where it's shown, English, Spanish, and a "Client correction" column (AC-20)
+- [x] `sharedUI/.../composeResources/values-es/strings.xml`: every key in neutral Latin American Spanish, with the spec's terms and "tú" (AC-5, AC-7, AC-8, AC-13)
+- [x] `androidApp/src/main/res/values-es/strings.xml`: `app_name` = Binguerito (AC-11)
+- [x] `docs/references/i18n/strings-es-review.csv`: every key on both platforms, where it's shown, English, Spanish, and a "Client correction" column (AC-20)
 
 ### Android UI
-- [ ] Manual pass in es-MX on a 360dp emulator on API 26: every screen and dialog, portrait and landscape, at the default, the largest standard and the largest accessibility font scale; fix what doesn't fit (AC-15 to AC-17, AC-16a)
-- [ ] Manual: language changed in the background on Play, in the Card editor, and in a dialog (AC-4); fr-FR and pt-BR stay English (AC-2, AC-3)
+- [x] Manual pass in es-MX on a 360dp emulator (**API 34, not 26:** no API 26 image is installed; owner to decide, see exec plan): every screen and dialog, portrait and landscape, at font scales 1.0, 1.3 and 2.0. Fixed the Play strip, dialog scrolling and Pattern names; top bars and the FREE cell at 2.0 deferred (tech debt #14) (AC-15 to AC-17, AC-16a)
+- [x] Manual: language changed in the background on Play (screen and Calls kept), in the Card editor (typed cell kept) and with the leave dialog open (dialog kept, new language) (AC-4); es-ES, es-US and es-MX are Spanish (AC-1); fr-FR is English; pt-BR with es-MX second is English (AC-2, AC-3; tech debt #15)
 
 ### Wrap-up 11a
-- [ ] Docs: `GLOSSARY.md` Spanish column, `standards/compose.md` (every new key needs `values-es`), exec plan
+- [x] Docs: `GLOSSARY.md` pointer to the Spanish terms, `standards/compose.md` (every new key needs `values-es`), exec plan
 - [ ] `/verify` passes; PR with Android screenshots in Spanish
 
 ## 11b: iOS

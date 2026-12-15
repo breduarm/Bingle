@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
@@ -114,7 +113,7 @@ private fun PatternRow(row: PatternRowUi, onClick: (() -> Unit)?) {
     val name = patternName(row.name)
     ListItem(
         leadingContent = { PatternPreview(row.cells.toSet(), stringResource(Res.string.picker_preview_description, name)) },
-        headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { Text(name) }, // wraps: a long name is never cut short (spec 011 AC-16a)
         supportingContent = { Text(pluralStringResource(Res.plurals.pattern_cell_count, row.cellCount, row.cellCount)) },
         trailingContent = if (row.isBuiltIn) {
             { BingleTag(stringResource(Res.string.patterns_tag_builtin)) }

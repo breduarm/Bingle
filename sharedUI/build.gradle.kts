@@ -47,6 +47,11 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.serialization.json)
         }
+        // Spec 011: TranslationCompletenessTest reads the string files on the JVM.
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlin.testJunit)
+        }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
         }
