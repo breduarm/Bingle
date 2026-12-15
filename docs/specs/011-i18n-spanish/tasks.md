@@ -23,7 +23,7 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 ### Wrap-up 11a
 - [x] Docs: `GLOSSARY.md` pointer to the Spanish terms, `standards/compose.md` (every new key needs `values-es`), exec plan
 - [x] `/verify` passes; PR #41
-- [ ] Owner: manual check on an API 26 device or emulator (AC-15)
+- [x] Owner: manual check on an API 26 device or emulator, passed (AC-15)
 
 ## 11b: iOS
 - [x] `TranslationCompletenessTest` (iOS half): every `Localizable.xcstrings` key has a non-empty, `translated` `es` value, including every plural variation, with the same placeholders; `InfoPlist.xcstrings` has `es`. It fails first (AC-13, AC-18, AC-19).

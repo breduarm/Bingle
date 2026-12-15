@@ -8,7 +8,7 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - [x] 2026-12-15: 11b built on `feat/011-i18n-ios`: iOS completeness checks, Spanish catalog, Binguerito on iOS, `es` region, Play strip and Clear button fixes
 - [x] 11b: merged (#42)
 - [x] 2026-12-15: Card = "cartón" confirmed by the owner ("tabla" only in "Tabla llena"); the app already says "cartón" everywhere
-- [x] 2026-12-15: 11c: the client's review has no corrections, and the owner's iOS manual checks passed; spec 011 Done
+- [x] 2026-12-15: 11c: the client's review has no corrections, and the owner's manual checks passed (iOS, Android API 26); spec 011 Done
 
 ## Decision log
 - 2026-12-15 (owner): iOS Play strip text is capped at XXXL, because at the AX sizes it took the board's space; written into AC-16a.
