@@ -29,6 +29,8 @@ final class CreateGameModel {
                 onCreated(navigate.gameId)
             case .close:
                 onClose()
+            case .confirmed:
+                break // Edit game only
             }
         }
     }

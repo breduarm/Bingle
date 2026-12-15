@@ -23,7 +23,8 @@ import kotlinx.coroutines.launch
 
 /**
  * "Edit game" (spec 008 AC-1 to AC-6): Create game's form and events, filled in with an active or finished Game's
- * nickname and date, saving over that Game. Every outcome but an error ends in [CreateGameEffect.Close].
+ * nickname and date, saving over that Game. A confirm ends in [CreateGameEffect.Confirmed] (spec 012 AC-9); a cancel,
+ * or a Game that can't be opened, in [CreateGameEffect.Close]. An error keeps the form open.
  */
 class EditGameViewModel internal constructor(
     private val gameId: GameId,
@@ -74,7 +75,7 @@ class EditGameViewModel internal constructor(
             }
             is CreateGameEvent.DateChanged -> state.update { it.copy(date = event.date, error = null) }
             CreateGameEvent.Confirm -> confirm()
-            // Ignored while saving: the save ends in Close anyway (AC-5).
+            // Ignored while saving: the save ends the form anyway (AC-5).
             CreateGameEvent.Cancel -> if (!state.value.isSaving) effectChannel.trySend(CreateGameEffect.Close)
         }
     }
@@ -85,13 +86,13 @@ class EditGameViewModel internal constructor(
         val current = state.getAndUpdate { if (it.isSaving) it else it.copy(isSaving = true, error = null) }
         if (current.isSaving) return
         if (current.nickname.trim() == game.nickname && current.date == game.date) {
-            effectChannel.trySend(CreateGameEffect.Close) // nothing changed: nothing to save (AC-4)
+            effectChannel.trySend(CreateGameEffect.Confirmed) // nothing changed: nothing to save (AC-4)
             return
         }
         viewModelScope.launch {
             when (val result = updateGame(gameId, current.nickname, current.date)) {
                 // Stay in "saving" so nothing more is sent before the screen closes.
-                UpdateGameResult.Updated -> effectChannel.send(CreateGameEffect.Close)
+                UpdateGameResult.Updated -> effectChannel.send(CreateGameEffect.Confirmed)
                 is UpdateGameResult.InvalidNickname -> state.update { it.copy(isSaving = false, error = result.error.toUiError()) }
                 // The Game vanished meanwhile: nothing was saved, as with a storage failure (AC-6).
                 UpdateGameResult.NotFound, is UpdateGameResult.Failed -> state.update {

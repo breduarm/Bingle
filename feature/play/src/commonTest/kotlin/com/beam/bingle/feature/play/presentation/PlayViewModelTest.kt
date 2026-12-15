@@ -382,6 +382,18 @@ class PlayViewModelTest : MainDispatcherTest() {
 
     // AC-33, AC-34
 
+    // Spec 012 AC-22: Patterns are chosen in setup, so Play opens straight on the board.
+    @Test
+    fun `a game set up with patterns opens on the board without the picker`() = runTest {
+        playing(SINGLE_LINE, FOUR_CORNERS)
+
+        val state = viewModel().state
+
+        assertNull(state.picker)
+        assertFalse(state.needsPatterns)
+        assertTrue(state.isBoardEnabled)
+    }
+
     @Test
     fun `reopening restores state without the picker`() = runTest {
         playing(X, calls = xCalls + 52, wins = listOf(win(a, X, 7)))

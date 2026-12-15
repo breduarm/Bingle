@@ -42,7 +42,7 @@ class EditGameViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `saves the new nickname and date and closes`() = runTest {
+    fun `saves the new nickname and date and reports confirmed`() = runTest {
         repository.add(game)
         val vm = viewModel()
 
@@ -50,26 +50,26 @@ class EditGameViewModelTest : MainDispatcherTest() {
             vm.onEvent(CreateGameEvent.NicknameChanged("  Friday at St. Mary's "))
             vm.onEvent(CreateGameEvent.DateChanged(LocalDate(2027, 1, 2)))
             vm.onEvent(CreateGameEvent.Confirm)
-            assertEquals(CreateGameEffect.Close, awaitItem())
+            assertEquals(CreateGameEffect.Confirmed, awaitItem())
         }
         assertEquals(game.copy(nickname = "Friday at St. Mary's", date = LocalDate(2027, 1, 2)), repository.saved.single())
     }
 
     // AC-4
     @Test
-    fun `confirming the same nickname and date closes without saving`() = runTest {
+    fun `confirming the same nickname and date reports confirmed without saving`() = runTest {
         repository.add(game)
         val vm = viewModel()
 
         vm.effects.test {
             vm.onEvent(CreateGameEvent.NicknameChanged(" Bingo night "))
             vm.onEvent(CreateGameEvent.Confirm)
-            assertEquals(CreateGameEffect.Close, awaitItem())
+            assertEquals(CreateGameEffect.Confirmed, awaitItem())
         }
         assertEquals(0, repository.updateCalls)
     }
 
-    // AC-4
+    // AC-4; spec 012 AC-9: a cancel is told apart from a confirm, so setup step 1 only goes on after a confirm.
     @Test
     fun `cancel closes without saving`() = runTest {
         repository.add(game)
@@ -116,7 +116,7 @@ class EditGameViewModelTest : MainDispatcherTest() {
             vm.onEvent(CreateGameEvent.Cancel) // ignored while saving
             assertTrue(vm.uiState.value.isSaving)
             gate.complete(Unit)
-            assertEquals(CreateGameEffect.Close, awaitItem())
+            assertEquals(CreateGameEffect.Confirmed, awaitItem())
             expectNoEvents()
         }
         assertEquals(1, repository.updateCalls)

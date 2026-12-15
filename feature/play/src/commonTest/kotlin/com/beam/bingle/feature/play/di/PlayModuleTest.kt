@@ -16,6 +16,7 @@ import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
+import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import kotlinx.coroutines.flow.Flow
@@ -58,11 +59,13 @@ class PlayModuleTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `resolves both play view models`() {
+    fun `resolves every play view model`() {
         val koin = koinApplication { modules(appGraph, playModule) }.koin
 
         assertNotNull(koin.get<PlayEntryViewModel> { parametersOf(GameId("g1")) })
         assertNotNull(koin.get<PlayViewModel> { parametersOf(GameId("g1")) })
+        assertNotNull(koin.get<GamePatternsViewModel> { parametersOf(GameId("g1"), true) })
+        assertNotNull(koin.get<GamePatternsViewModel> { parametersOf(GameId("g1"), false) })
         koin.close()
     }
 }

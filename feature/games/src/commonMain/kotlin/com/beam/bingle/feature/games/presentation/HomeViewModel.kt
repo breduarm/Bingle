@@ -66,7 +66,7 @@ class HomeViewModel internal constructor(
 
     val uiState: StateFlow<HomeUiState> = observeActiveGames()
         .map<_, HomeUiState> { games ->
-            if (games.isEmpty()) HomeUiState.Empty else HomeUiState.Content(games.map { it.toRow() })
+            if (games.isEmpty()) HomeUiState.Empty else HomeUiState.Content(games.map { it.game.toRow(it.setupStep) })
         }
         .catch { emit(HomeUiState.Error) } // a read failure must not crash the app; cancellation is not caught here
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState.Loading)

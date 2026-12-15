@@ -25,7 +25,7 @@ final class EditGameModel {
     func observeEffects(onClose: () -> Void) async {
         for await effect in viewModel.effects {
             switch onEnum(of: effect) {
-            case .close:
+            case .confirmed, .close:
                 onClose()
             case .navigateToDetail:
                 break // never sent when editing

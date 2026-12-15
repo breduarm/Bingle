@@ -5,24 +5,24 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 ## PR 1: shared logic
 
 ### Domain
-- [ ] Failing `SetupRulesTest`: no Pattern + no Card → Cards; no Pattern + Card or Draft → Patterns; any Pattern → Done (AC-15, AC-16)
-- [ ] `SetupStep`, `SetupRules` in `feature/games/domain`
-- [ ] Failing `PatternPickerRulesTest`: open (drops unknown ids), toggle, withCreated, toUi (built-ins first, won marks, canConfirm) (AC-10, AC-20, edge: deleted Pattern)
-- [ ] `PatternPickerRules` in `feature/play`; `PlayViewModel` uses it, with **no change** to any `PlayViewModelTest` (AC-21, R3)
+- [x] Failing `SetupRulesTest`: no Pattern + no Card → Cards; no Pattern + Card or Draft → Patterns; any Pattern → Done (AC-15, AC-16)
+- [x] `SetupStep`, `SetupRules` in `feature/games/domain`
+- [x] Failing `PatternPickerRulesTest`: open (drops unknown ids), toggle, withCreated, toUi (built-ins first, won marks, canConfirm) (AC-10, AC-20, edge: deleted Pattern)
+- [x] `PatternPickerRules` in `feature/play`; `PlayViewModel` uses it, with **no change** to any `PlayViewModelTest` (AC-21, R3)
 
 ### Data
-- [ ] Failing `GameDaoTest`: active Games with their Card and active-Pattern counts, same order as `observeActive` (AC-15)
-- [ ] `GameDao.observeActiveWithSetup()` + `ActiveGameSetupRow`; `FakeGameDao` gets it (no schema change)
-- [ ] Failing `DefaultGameRepositoryTest.\`active games carry their setup step\``; implement `observeActiveGamesWithSetup()`
+- [x] Failing `GameDaoTest`: active Games with their Card and active-Pattern counts, same order as `observeActive` (AC-15)
+- [x] `GameDao.observeActiveWithSetup()` + `ActiveGameSetupRow`; `FakeGameDao` gets it (no schema change)
+- [x] Failing `DefaultGameRepositoryTest.\`active games carry their setup step\``; `GameRepository.observeActiveGames()` now returns `GameWithSetup`
 
 ### Presentation
-- [ ] `GameRow.setupStep`; `HomeViewModel` reads the new flow; `HomeViewModelTest` case (AC-15, AC-16)
-- [ ] `EditGameViewModel`: a Saved effect apart from Closed; `EditGameViewModelTest` (AC-9)
-- [ ] Failing `GamePatternsViewModelTest`: loading, active list with won state, picker opened at start with nothing selected, toggle, PatternCreated, confirm saves and sends Confirmed, can't confirm empty, dismiss saves nothing, save failure keeps the selection, wins stored on confirm (AC-10 to AC-12, AC-18, AC-20, R1)
-- [ ] `GamePatternsViewModel`, `GamePatternsUiState`, `GamePatternsEvent`, `GamePatternsEffect`
-- [ ] `PlayViewModelTest.\`does not open the picker when the game has active patterns\`` (AC-22)
-- [ ] Koin: `PlayModule`, `PlayModuleTest`, `AppModulesTest`; iOS `PlayViewModelStore` exposes `GamePatternsViewModel`
-- [ ] `/verify`, code review, PR 1
+- [x] `GameRow.setupStep`; `HomeViewModel` reads the new flow; `HomeViewModelTest` case (AC-15, AC-16)
+- [x] `EditGameViewModel`: a `Confirmed` effect apart from `Close`; `EditGameViewModelTest` (AC-9)
+- [x] Failing `GamePatternsViewModelTest`: loading, active list with won state, picker opened at start with nothing selected, toggle, PatternCreated, confirm saves and sends Confirmed, can't confirm empty, dismiss saves nothing, save failure keeps the selection, wins stored on confirm (AC-10 to AC-12, AC-18, AC-20, R1)
+- [x] `GamePatternsViewModel`, `GamePatternsUiState`, `GamePatternsEvent`, `GamePatternsEffect`
+- [x] `PlayViewModelTest.\`a game set up with patterns opens on the board without the picker\`` (AC-22)
+- [x] Koin: `PlayModule`, `PlayModuleTest`, `AppModulesTest`; iOS `PlayViewModelStore` exposes `GamePatternsViewModel`
+- [x] `/verify`, code review, PR 1
 
 ## PR 2: Android UI
 - [ ] [P] `SetupStepIndicator` with its accessibility text (AC-5)

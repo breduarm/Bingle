@@ -1,5 +1,6 @@
 package com.beam.bingle.core.database.testing
 
+import com.beam.bingle.core.database.ActiveGameSetupRow
 import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameContentsRow
 import com.beam.bingle.core.database.GameCountsRow
@@ -13,8 +14,9 @@ import kotlinx.coroutines.flow.map
 
 /**
  * A [GameDao] in memory, for repository, ViewModel and wiring tests. [rows] holds the Games as inserted: ordering,
- * win counts and the cascade are the real DAO's job, tested in `GameDaoTest`. [winCounts] and [contents] are what the
- * finished list and [observeContents] report. Each `…Failure` makes those calls throw.
+ * win counts and the cascade are the real DAO's job, tested in `GameDaoTest`. [winCounts], [contents] and
+ * [activePatternCounts] are what the finished list, [observeContents] and [observeActiveWithSetup] report. Each
+ * `…Failure` makes those calls throw.
  */
 public class FakeGameDao : GameDao {
     public val rows: MutableStateFlow<List<GameEntity>> = MutableStateFlow(emptyList())
@@ -25,7 +27,10 @@ public class FakeGameDao : GameDao {
     /** Cards and Calls per Game id, for [observeContents]; a Game not listed has none. */
     public val contents: MutableStateFlow<Map<String, GameContentsRow>> = MutableStateFlow(emptyMap())
 
-    /** Makes [getById], [observeFinished] and [observeCounts] throw, like a broken read. */
+    /** Active Patterns per Game id, for [observeActiveWithSetup]; a Game not listed has none. */
+    public val activePatternCounts: MutableStateFlow<Map<String, Int>> = MutableStateFlow(emptyMap())
+
+    /** Makes [getById], [observeFinished], [observeActiveWithSetup] and [observeCounts] throw, like a broken read. */
     public var readFailure: Exception? = null
     public var insertFailure: Exception? = null
     public var updateFailure: Exception? = null
@@ -51,6 +56,14 @@ public class FakeGameDao : GameDao {
     }
 
     override fun observeActive(): Flow<List<GameEntity>> = rows.map { list -> list.filter { it.finishedAtEpochMs == null } }
+
+    /** Cards come from [contents]; like [observeActive], in insertion order. Throws on [readFailure]. */
+    override fun observeActiveWithSetup(): Flow<List<ActiveGameSetupRow>> =
+        combine(rows, contents, activePatternCounts) { list, cards, patterns ->
+            readFailure?.let { throw it }
+            list.filter { it.finishedAtEpochMs == null }
+                .map { ActiveGameSetupRow(it, cardCount = cards[it.id]?.cardCount ?: 0, activePatternCount = patterns[it.id] ?: 0) }
+        }
 
     override fun observeById(id: String): Flow<GameEntity?> = rows.map { list -> list.firstOrNull { it.id == id } }
 
@@ -101,6 +114,7 @@ public class FakeGameDao : GameDao {
         rows.value = emptyList()
         winCounts.value = emptyMap()
         contents.value = emptyMap()
+        activePatternCounts.value = emptyMap()
         return count
     }
 }

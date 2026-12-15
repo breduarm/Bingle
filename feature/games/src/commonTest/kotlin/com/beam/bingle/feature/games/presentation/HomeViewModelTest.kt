@@ -7,6 +7,7 @@ import com.beam.bingle.feature.games.domain.DeleteGameUseCase
 import com.beam.bingle.feature.games.domain.FakeGameRepository
 import com.beam.bingle.feature.games.domain.GameContents
 import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
+import com.beam.bingle.feature.games.domain.SetupStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -32,7 +33,7 @@ class HomeViewModelTest : MainDispatcherTest() {
         repository.add(game)
 
         viewModel().uiState.test {
-            assertEquals(HomeUiState.Content(listOf(game.toRow())), expectMostRecentItem())
+            assertEquals(HomeUiState.Content(listOf(game.toRow(SetupStep.Cards))), expectMostRecentItem())
         }
     }
 
@@ -45,7 +46,23 @@ class HomeViewModelTest : MainDispatcherTest() {
         repository.add(older, newer)
 
         viewModel().uiState.test {
-            assertEquals(HomeUiState.Content(listOf(older.toRow(), newer.toRow())), expectMostRecentItem())
+            assertEquals(HomeUiState.Content(listOf(older.toRow(SetupStep.Cards), newer.toRow(SetupStep.Cards))), expectMostRecentItem())
+        }
+    }
+
+    // Spec 012 AC-15, AC-16: the row says where a tap opens the Game, so the app layer navigates at once.
+    @Test
+    fun `rows carry the setup step`() = runTest {
+        val fresh = testGame("fresh", date = LocalDate(2026, 12, 3))
+        val carded = testGame("carded", date = LocalDate(2026, 12, 2))
+        val ready = testGame("ready", date = LocalDate(2026, 12, 1))
+        repository.add(fresh, carded, ready)
+        repository.contents.value = mapOf(carded.id to GameContents(cardCount = 1, callCount = 0), ready.id to GameContents(cardCount = 2, callCount = 0))
+        repository.activePatternCounts.value = mapOf(ready.id to 1)
+
+        viewModel().uiState.test {
+            val rows = assertIs<HomeUiState.Content>(expectMostRecentItem()).games
+            assertEquals(listOf(SetupStep.Cards, SetupStep.Patterns, SetupStep.Done), rows.map { it.setupStep })
         }
     }
 
@@ -66,7 +83,7 @@ class HomeViewModelTest : MainDispatcherTest() {
             val game = testGame("new")
             repository.add(game)
 
-            assertEquals(HomeUiState.Content(listOf(game.toRow())), awaitItem())
+            assertEquals(HomeUiState.Content(listOf(game.toRow(SetupStep.Cards))), awaitItem())
         }
     }
 

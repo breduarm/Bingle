@@ -43,6 +43,7 @@ import bingle.sharedui.generated.resources.home_error
 import bingle.sharedui.generated.resources.home_history
 import bingle.sharedui.generated.resources.home_settings
 import bingle.sharedui.generated.resources.home_title
+import com.beam.bingle.feature.games.domain.SetupStep
 import com.beam.bingle.feature.games.presentation.GameRow
 import com.beam.bingle.feature.games.presentation.HomeEffect
 import com.beam.bingle.feature.games.presentation.HomeEvent
@@ -187,8 +188,8 @@ private fun HomeScreenContentPreview() = BingleTheme {
     HomeScreen(
         state = HomeUiState.Content(
             listOf(
-                GameRow("1", "Friday at St. Mary's", LocalDate(2026, 12, 12)),
-                GameRow("2", "A very long nickname that fills forty ch", LocalDate(2026, 12, 5)),
+                GameRow("1", "Friday at St. Mary's", LocalDate(2026, 12, 12), SetupStep.Done),
+                GameRow("2", "A very long nickname that fills forty ch", LocalDate(2026, 12, 5), SetupStep.Cards),
             ),
         ),
         onCreateGame = {},

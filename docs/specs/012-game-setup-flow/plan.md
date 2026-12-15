@@ -34,13 +34,13 @@ internal object SetupRules {
 data class GameRow(val id: String, val nickname: String, val date: LocalDate, val setupStep: SetupStep)
 
 internal interface GameRepository {
-    /** Replaces observeActiveGames() for Home: each Game with its setup step. */
-    fun observeActiveGamesWithSetup(): Flow<List<GameWithSetup>>
+    /** Home's only source: each active Game with its setup step (the return type changes from List<Game>). */
+    fun observeActiveGames(): Flow<List<GameWithSetup>>
     …
 }
 internal data class GameWithSetup(val game: Game, val setupStep: SetupStep)
 ```
-`EditGameViewModel` gets an effect that tells "saved" from "closed", so step 1 can go on to step 2 after a save (AC-9). Edit game opened from Game detail or Finished game keeps closing on save, as today.
+`EditGameViewModel` sends a new `CreateGameEffect.Confirmed` on a confirm (saved or unchanged) and keeps `Close` for a cancel, so step 1 can go on to step 2 after a save (AC-9). Edit game opened from Game detail or Finished game keeps closing on save, as today.
 
 `feature/play`:
 ```kotlin
@@ -78,7 +78,7 @@ data class GamePatternsUiState(
 
 ## Data
 - New `GameDao` query: active Games, ordered as today, each with `cardCount` (Drafts included) and `activePatternCount` (`active_patterns` rows), in one `SELECT` with sub-selects, like `observeFinished`. A Room `@Query` change with a new result row (`ActiveGameSetupRow`): **no entity change, no schema bump, no migration.**
-- `DefaultGameRepository` maps it through `SetupRules`.
+- `DefaultGameRepository.observeActiveGames()` reads it and maps it through `SetupRules`. A shared `PlayCardMapper` builds Cards and the Bingo! dialog for both Play and `GamePatternsViewModel`.
 - Saving the step 3 selection uses the existing `PlayRepository.setActivePatterns`, in one transaction as today.
 
 ## UI
@@ -124,24 +124,25 @@ Building the earlier steps under a resumed step keeps AC-9 and AC-12 true for re
 | AC-2 | Existing `HomeViewModelTest` launch cases stay green; checked by hand on both platforms |
 | AC-5 | Manual: TalkBack and VoiceOver read "Step N of 3, <name>" |
 | AC-6, AC-7, AC-8 | `CardListViewModelTest` (existing; the list is reused); Skip shown only for an empty list: by hand |
-| AC-9 | `EditGameViewModelTest.\`saving reports Saved, closing reports Closed\`` |
-| AC-10 | `GamePatternsViewModelTest.\`opened at start lists built-ins then custom, nothing selected\`` ; `PatternPickerRulesTest` |
+| AC-9 | `EditGameViewModelTest`: a save, an unchanged confirm and a double confirm report `Confirmed`; cancel reports `Close` |
+| AC-10 | `GamePatternsViewModelTest.\`step 3 opens the picker at once with built-ins then custom and nothing selected\`` ; `PatternPickerRulesTest` |
 | AC-11 | `GamePatternsViewModelTest.\`confirm saves the selection and sends Confirmed\`` , `.\`cannot confirm with nothing selected\`` |
 | AC-12 | `GamePatternsViewModelTest.\`dismiss saves nothing\`` |
 | AC-13 | By hand (back stack) |
 | AC-14 | Existing repository tests (Game and Cards saved as they go); by hand: kill the app mid-step |
-| AC-15, AC-16 | `SetupRulesTest` (all four combinations, Drafts count as Cards); `DefaultGameRepositoryTest.\`active games carry their setup step\``; `HomeViewModelTest.\`rows carry the setup step\`` ; `GameDaoTest.\`observeActiveWithSetup counts cards and active patterns\`` |
+| AC-15, AC-16 | `SetupRulesTest` (all four combinations, Drafts count as Cards); `DefaultGameRepositoryTest.\`active games carry their setup step\``; `HomeViewModelTest.\`rows carry the setup step\`` ; `GameDaoTest.\`active games carry their card and active pattern counts in list order\`` |
 | AC-17 | By hand: the row is unchanged |
-| AC-18 | `GamePatternsViewModelTest.\`lists the active Patterns with won state\`` , `.\`ignores an unknown pattern id\`` |
+| AC-18 | `GamePatternsViewModelTest.\`lists the active patterns in catalog order with preview and won state\`` , `.\`ignores an active pattern the catalog no longer has\`` |
 | AC-19 | `PlayEntryViewModelTest` (existing: Disabled / Enabled(callCount)) |
-| AC-20 | `GamePatternsViewModelTest.\`opening the picker shows the current selection and won marks\`` ; `.\`confirm stores the wins activation produces\`` (see Risks R1) |
+| AC-20 | `GamePatternsViewModelTest.\`change opens the picker with the current selection and won marks\`` ; `.\`a change that completes a pattern stores the win and announces it\`` (see Risks R1) |
 | AC-21 | `PlayViewModelTest` (every picker case stays green after the reducer is pulled out) |
-| AC-22 | `PlayViewModelTest.\`does not open the picker when the game has active patterns\`` |
+| AC-22 | `PlayViewModelTest.\`a game set up with patterns opens on the board without the picker\`` |
 | AC-23 | Existing `PlayViewModelTest` resume cases |
 | AC-24 | `TranslationCompletenessTest` (Android); String Catalog has no stale or missing `es` (Xcode build); client review |
 | AC-25 | Nothing in the flow touches the network (no network module exists); by hand in airplane mode |
 | Edge: save failure | `GamePatternsViewModelTest.\`a failed save keeps the selection and reports the error\`` |
-| Edge: deleted custom Pattern | `PatternPickerRulesTest.\`open drops unknown ids\`` |
+| Edge: deleted custom Pattern | `PatternPickerRulesTest.\`open drops ids the catalog no longer has\`` |
+| Spec 004 AC-6: finished Game | `GamePatternsViewModelTest.\`a finished game's patterns cannot be changed\`` |
 
 ## Risks & open questions
 - **R1. Wins from "Change" on Game detail (AC-20).** *Resolved by the owner (2026-12-15): each screen announces its own.* A change confirmed on Game detail stores its wins, as Play's picker does, and Game detail shows the Bingo! dialog for them at once, reusing the Bingo! dialog UI. A change in Play is announced in Play, as today. Each win is announced once: Play does not announce it again later.

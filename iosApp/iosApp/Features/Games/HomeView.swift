@@ -106,8 +106,8 @@ struct HomeContent: View {
     NavigationStack {
         HomeContent(
             state: HomeUiStateContent(games: [
-                GameRow(id: "1", nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12)),
-                GameRow(id: "2", nickname: "A very long nickname that fills forty ch", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 5)),
+                GameRow(id: "1", nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12), setupStep: .done),
+                GameRow(id: "2", nickname: "A very long nickname that fills forty ch", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 5), setupStep: .cards),
             ]),
             onCreateGame: {},
             onOpenGame: { _ in },

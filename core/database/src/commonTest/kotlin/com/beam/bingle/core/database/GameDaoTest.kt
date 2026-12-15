@@ -273,4 +273,31 @@ class GameDaoTest : DatabaseTest() {
             db.close()
         }
     }
+
+    // Spec 012 AC-15, AC-16
+    @Test
+    fun `active games carry their card and active pattern counts in list order`() = runTest {
+        val db = inMemoryDatabaseBuilder().build(Dispatchers.Default)
+        try {
+            val dao = db.gameDao()
+            dao.insert(game("empty", date = "2026-12-12", createdAt = 1))
+            dao.insert(game("draft", date = "2026-12-13", createdAt = 2))
+            dao.insert(game("ready", date = "2026-12-14", createdAt = 3))
+            dao.insert(game("finished", date = "2026-12-15", createdAt = 4, finishedAt = 5))
+
+            val cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65"
+            val draft = cells.replace("14,", ",") // an empty Cell: stored, but a Draft
+            db.cardDao().upsert(CardEntity(id = "c1", gameId = "draft", label = null, cells = draft, createdAtEpochMs = 0))
+            db.cardDao().upsert(CardEntity(id = "c2", gameId = "ready", label = null, cells = cells, createdAtEpochMs = 1))
+            db.cardDao().upsert(CardEntity(id = "c3", gameId = "ready", label = null, cells = cells, createdAtEpochMs = 2))
+            db.playDao().setActivePatterns("ready", listOf("p1", "p2"), emptyList())
+
+            val rows = dao.observeActiveWithSetup().first()
+
+            assertEquals(listOf("ready", "draft", "empty"), rows.map { it.game.id })
+            assertEquals(listOf(2 to 2, 1 to 0, 0 to 0), rows.map { it.cardCount to it.activePatternCount })
+        } finally {
+            db.close()
+        }
+    }
 }

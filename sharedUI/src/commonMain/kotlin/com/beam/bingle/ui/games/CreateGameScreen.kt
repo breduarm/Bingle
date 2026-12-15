@@ -81,6 +81,7 @@ fun CreateGameRoute(
             when (effect) {
                 is CreateGameEffect.NavigateToDetail -> currentOnCreated(effect.gameId)
                 CreateGameEffect.Close -> currentOnClose()
+                CreateGameEffect.Confirmed -> Unit // Edit game only
             }
         }
     }
@@ -99,7 +100,8 @@ fun EditGameRoute(
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                CreateGameEffect.Close -> currentOnClose()
+                // Saved, unchanged or cancelled: Edit game closes either way (spec 008).
+                CreateGameEffect.Confirmed, CreateGameEffect.Close -> currentOnClose()
                 is CreateGameEffect.NavigateToDetail -> Unit // never sent when editing
             }
         }

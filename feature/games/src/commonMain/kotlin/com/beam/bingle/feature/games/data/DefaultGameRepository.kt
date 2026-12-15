@@ -10,13 +10,17 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.domain.GameContents
 import com.beam.bingle.feature.games.domain.GameCounts
 import com.beam.bingle.feature.games.domain.GameRepository
+import com.beam.bingle.feature.games.domain.GameWithSetup
+import com.beam.bingle.feature.games.domain.SetupRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
 internal class DefaultGameRepository(private val dao: GameDao) : GameRepository {
-    override fun observeActiveGames(): Flow<List<Game>> = dao.observeActive().map { rows -> rows.map { it.toGame() } }
+    override fun observeActiveGames(): Flow<List<GameWithSetup>> = dao.observeActiveWithSetup().map { rows ->
+        rows.map { GameWithSetup(it.game.toGame(), SetupRules.resumeStep(it.cardCount, it.activePatternCount)) }
+    }
 
     override fun observeGame(id: GameId): Flow<Game?> = dao.observeById(id.value).map { it?.toGame() }
 
