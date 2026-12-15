@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
 internal interface GameRepository {
-    /** Active Games, ordered by date (newest first), then by creation (most recent first). */
-    fun observeActiveGames(): Flow<List<Game>>
+    /** Active Games, ordered by date (newest first), then by creation (most recent first), each with its setup step (spec 012). */
+    fun observeActiveGames(): Flow<List<GameWithSetup>>
 
     /** The Game with [id], or null if there is none. */
     fun observeGame(id: GameId): Flow<Game?>

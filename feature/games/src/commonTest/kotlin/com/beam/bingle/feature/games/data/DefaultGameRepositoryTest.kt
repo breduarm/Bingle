@@ -8,6 +8,8 @@ import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.domain.GameContents
+import com.beam.bingle.feature.games.domain.GameWithSetup
+import com.beam.bingle.feature.games.domain.SetupStep
 import com.beam.bingle.feature.games.domain.GameCounts
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -43,7 +45,7 @@ class DefaultGameRepositoryTest {
     fun `reads back the same game`() = runTest {
         repository.create(game)
 
-        assertEquals(listOf(game), repository.observeActiveGames().first())
+        assertEquals(listOf(GameWithSetup(game, SetupStep.Cards)), repository.observeActiveGames().first())
         assertEquals(game, repository.observeGame(GameId("g1")).first())
         assertNull(repository.observeGame(GameId("missing")).first())
     }
@@ -119,6 +121,25 @@ class DefaultGameRepositoryTest {
 
         assertEquals(GameContents(cardCount = 3, callCount = 12), repository.observeContents(GameId("g1")).first())
         assertEquals(GameContents(cardCount = 0, callCount = 0), repository.observeContents(GameId("other")).first())
+    }
+
+    // Spec 012 AC-15, AC-16
+    @Test
+    fun `active games carry their setup step`() = runTest {
+        dao.rows.value = listOf(
+            GameEntity("new", "New", "2026-12-12", 1),
+            GameEntity("carded", "Carded", "2026-12-12", 2),
+            GameEntity("ready", "Ready", "2026-12-12", 3),
+        )
+        dao.contents.value = mapOf(
+            "carded" to GameContentsRow(cardCount = 1, callCount = 0),
+            "ready" to GameContentsRow(cardCount = 2, callCount = 0),
+        )
+        dao.activePatternCounts.value = mapOf("ready" to 1)
+
+        val steps = repository.observeActiveGames().first().associate { it.game.id.value to it.setupStep }
+
+        assertEquals(mapOf("new" to SetupStep.Cards, "carded" to SetupStep.Patterns, "ready" to SetupStep.Done), steps)
     }
 
     @Test

@@ -28,6 +28,7 @@ import com.beam.bingle.feature.patterns.presentation.BuiltInPatternNames
 import com.beam.bingle.feature.patterns.presentation.PatternEditorViewModel
 import com.beam.bingle.feature.patterns.presentation.PatternLibraryViewModel
 import com.beam.bingle.feature.play.di.playModule
+import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import kotlin.test.AfterTest
@@ -102,6 +103,7 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<CardEditorViewModel> { parametersOf(GameId("a"), CardId("c")) })
         assertNotNull(koin.get<PlayEntryViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<PlayViewModel> { parametersOf(GameId("a")) })
+        assertNotNull(koin.get<GamePatternsViewModel> { parametersOf(GameId("a"), false) })
         assertNotNull(koin.get<HistoryViewModel>())
         assertNotNull(koin.get<FinishedGameViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<PatternLibraryViewModel>())

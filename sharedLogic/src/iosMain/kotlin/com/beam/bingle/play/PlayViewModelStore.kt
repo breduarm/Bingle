@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import org.koin.core.component.KoinComponent
@@ -24,6 +25,12 @@ class PlayViewModelStore : KoinComponent {
 
     fun play(gameId: String): PlayViewModel =
         provide("play:$gameId", PlayViewModel::class) { get { parametersOf(GameId(gameId)) } }
+
+    /** Spec 012: setup step 3 when [openPickerAtStart], Game detail's Patterns section otherwise. */
+    fun gamePatterns(gameId: String, openPickerAtStart: Boolean): GamePatternsViewModel =
+        provide("gamePatterns:$gameId:$openPickerAtStart", GamePatternsViewModel::class) {
+            get { parametersOf(GameId(gameId), openPickerAtStart) }
+        }
 
     fun clear() {
         store.clear()

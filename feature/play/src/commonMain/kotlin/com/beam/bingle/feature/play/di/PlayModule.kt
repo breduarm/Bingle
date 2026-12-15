@@ -12,6 +12,7 @@ import com.beam.bingle.feature.play.domain.PlayRepository
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
+import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import org.koin.core.module.Module
@@ -19,7 +20,8 @@ import org.koin.dsl.module
 
 /**
  * Spec 003 (play), finishing a Game (spec 004) and custom Patterns (spec 005). Needs `CardDao`, `PlayDao`, `PatternDao` and `Clock` from the app graph.
- * Both ViewModels take a [GameId] parameter.
+ * Every ViewModel takes a [GameId] parameter; [GamePatternsViewModel] also takes `openPickerAtStart: Boolean`
+ * (spec 012: true for setup step 3, false for Game detail).
  */
 val playModule: Module = module {
     single<PlayRepository> { DefaultPlayRepository(get(), get()) }
@@ -33,4 +35,5 @@ val playModule: Module = module {
     factory { TapNumberUseCase(get(), get()) }
     factory { params -> PlayEntryViewModel(params.get<GameId>(), get()) }
     factory { params -> PlayViewModel(params.get<GameId>(), get(), get(), get(), get(), get()) }
+    factory { params -> GamePatternsViewModel(params.get<GameId>(), params.get<Boolean>(), get(), get()) }
 }

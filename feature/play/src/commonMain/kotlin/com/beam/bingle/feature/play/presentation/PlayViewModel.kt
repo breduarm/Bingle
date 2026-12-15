@@ -3,15 +3,11 @@ package com.beam.bingle.feature.play.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
-import com.beam.bingle.core.model.BingoCard
-import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Calls
 import com.beam.bingle.core.model.Cell
-import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
-import com.beam.bingle.core.model.WinRules
 import com.beam.bingle.feature.play.domain.CallOutcome
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
@@ -196,8 +192,7 @@ class PlayViewModel internal constructor(
     private fun openPicker() {
         val d = data.value ?: return
         if (local.value.bingo.isNotEmpty() || local.value.finishPromptOpen || d.snapshot.isFinished) return
-        val known = d.patterns.map { it.id }.toSet()
-        local.update { it.copy(pickerSelection = d.snapshot.activePatterns intersect known) }
+        local.update { it.copy(pickerSelection = PatternPickerRules.open(d.snapshot.activePatterns, d.patterns)) }
     }
 
     /**
@@ -215,17 +210,15 @@ class PlayViewModel internal constructor(
             val id = l.pendingCreated ?: return@update l
             if (d.snapshot.isFinished) return@update l.copy(pendingCreated = null, pendingOpensPicker = false)
             if (l.isSavingPatterns) return@update l
-            val known = d.patterns.map { it.id }.toSet()
             val selection = l.pickerSelection ?: when {
                 // The picker was dismissed meanwhile, or another dialog is up: drop it.
                 !l.pendingOpensPicker || l.bingo.isNotEmpty() || l.finishPromptOpen ->
                     return@update l.copy(pendingCreated = null, pendingOpensPicker = false)
-                else -> d.snapshot.activePatterns intersect known
+                else -> PatternPickerRules.open(d.snapshot.activePatterns, d.patterns)
             }
-            if (id in known) {
-                l.copy(pickerSelection = selection + id, pendingCreated = null, pendingOpensPicker = false)
-            } else {
-                l.copy(pickerSelection = selection, pendingOpensPicker = false)
+            when (val withCreated = PatternPickerRules.withCreated(selection, id, d.patterns)) {
+                null -> l.copy(pickerSelection = selection, pendingOpensPicker = false)
+                else -> l.copy(pickerSelection = withCreated, pendingCreated = null, pendingOpensPicker = false)
             }
         }
     }
@@ -233,8 +226,9 @@ class PlayViewModel internal constructor(
     private fun togglePattern(id: PatternId) {
         local.update { l ->
             val selection = l.pickerSelection ?: return@update l
-            if (l.isSavingPatterns || data.value?.patterns?.none { it.id == id } != false) return@update l
-            l.copy(pickerSelection = if (id in selection) selection - id else selection + id)
+            val known = data.value?.patterns ?: return@update l
+            if (l.isSavingPatterns) return@update l
+            PatternPickerRules.toggle(selection, id, known)?.let { l.copy(pickerSelection = it) } ?: l
         }
     }
 
@@ -302,9 +296,8 @@ class PlayViewModel internal constructor(
         if (l.loadFailed) return PlayUiState(isLoading = false, loadFailed = true)
         if (d == null) return PlayUiState(isLoading = true)
         val s = d.snapshot
-        val called = s.calls.toSet()
-        val numbers = s.cards.withIndex().associate { (i, card) -> card.id to i + 1 }
-        fun cardUi(card: BingoCard) = PlayCardUi(card.id.value, card.label, numbers.getValue(card.id), cellsUi(card, called))
+        val mapper = PlayCardMapper(s)
+        val called = mapper.called
 
         val playable = s.cards.filterNot { it.isDraft }
         val known = d.knownActive()
@@ -312,15 +305,7 @@ class PlayViewModel internal constructor(
         return PlayUiState(
             isLoading = false,
             activePatterns = known.map { PatternChipUi(it.id.value, it.name, PlayRules.isWon(s, it.id)) },
-            picker = l.pickerSelection?.let { selection ->
-                PatternPickerUi(
-                    options = d.patterns.map {
-                        PatternOptionUi(it.id.value, it.name, it.preview.sorted(), it.id in selection, PlayRules.isWon(s, it.id))
-                    },
-                    canConfirm = selection.isNotEmpty() && !l.isSavingPatterns,
-                    canCreate = !l.isSavingPatterns,
-                )
-            },
+            picker = l.pickerSelection?.let { PatternPickerRules.toUi(it, d.patterns, s.wins, l.isSavingPatterns) },
             needsPatterns = known.isEmpty() && l.pickerSelection == null,
             allPatternsWon = known.isNotEmpty() && known.all { PlayRules.isWon(s, it.id) },
             allNumbersCalled = s.calls.size >= Calls.COUNT,
@@ -333,32 +318,12 @@ class PlayViewModel internal constructor(
             allCalls = if (l.showAllCalls) newestFirst else null,
             message = l.message,
             saveFailed = l.saveFailed,
-            cards = playable.map(::cardUi),
+            cards = playable.map(mapper::cardUi),
             incompleteCards = s.cards.size - playable.size,
-            bingo = l.bingo.takeIf { it.isNotEmpty() }?.let { wins ->
-                BingoUi(
-                    wins.mapNotNull { win ->
-                        val card = s.cards.firstOrNull { it.id == win.cardId } ?: return@mapNotNull null
-                        val pattern = d.patterns.firstOrNull { it.id == win.patternId } ?: return@mapNotNull null
-                        // Count the win's own Call: the snapshot may not show it yet right after it was recorded.
-                        val shape = WinRules.completedShape(card, pattern, called + win.callNumber) ?: return@mapNotNull null
-                        WinUi(cardUi(card), pattern.name, shape.sorted())
-                    },
-                )
-            },
+            bingo = mapper.bingoUi(l.bingo, d.patterns),
             canFinish = canFinish(d, l),
             finishPrompt = if (l.finishPromptOpen) FinishPromptUi(callCount = s.calls.size, winCount = s.wins.size) else null,
             isFinishing = l.isFinishing,
-        )
-    }
-
-    private fun cellsUi(card: BingoCard, called: Set<Int>): List<PlayCellUi> = card.layout.cells.mapIndexed { i, cell ->
-        PlayCellUi(
-            number = (cell as? Cell.Number)?.value,
-            isFree = cell == Cell.Free,
-            isMarked = WinRules.isMarked(card, i, called),
-            column = Column.of(i).name,
-            row = i / CardLayout.SIZE_PER_SIDE + 1,
         )
     }
 

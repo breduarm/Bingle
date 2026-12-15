@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 
@@ -48,6 +49,9 @@ internal class FakeGameRepository : GameRepository {
     /** Cards (Drafts included) and Calls per Game; a Game not listed has none. */
     val contents = MutableStateFlow<Map<GameId, GameContents>>(emptyMap())
 
+    /** Active Patterns per Game; with [contents], decides each Game's [SetupStep] as the real repository does. */
+    val activePatternCounts = MutableStateFlow<Map<GameId, Int>>(emptyMap())
+
     /** When true, [delete] fails with a storage error and deletes nothing. */
     var failOnDelete = false
 
@@ -71,10 +75,11 @@ internal class FakeGameRepository : GameRepository {
         games.value = games.value.filterNot { it.id == id }
     }
 
-    override fun observeActiveGames(): Flow<List<Game>> = readFailure?.let { failure -> flow { throw failure } }
-        ?: games.map { all ->
+    override fun observeActiveGames(): Flow<List<GameWithSetup>> = readFailure?.let { failure -> flow { throw failure } }
+        ?: combine(games, contents, activePatternCounts) { all, cards, patterns ->
             val list = all.filter { it.finishedAt == null } // active only, like the real repository
-            if (sortLikeDao) list.sortedWith(compareByDescending<Game> { it.date }.thenByDescending { it.createdAt }) else list
+            val ordered = if (sortLikeDao) list.sortedWith(compareByDescending<Game> { it.date }.thenByDescending { it.createdAt }) else list
+            ordered.map { GameWithSetup(it, SetupRules.resumeStep(cards[it.id]?.cardCount ?: 0, patterns[it.id] ?: 0)) }
         }
 
     override fun observeGame(id: GameId): Flow<Game?> = readFailure?.let { failure -> flow { throw failure } }
