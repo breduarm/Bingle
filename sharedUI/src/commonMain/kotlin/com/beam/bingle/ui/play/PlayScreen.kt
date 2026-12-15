@@ -66,6 +66,7 @@ import bingle.sharedui.generated.resources.play_latest_call_description
 import bingle.sharedui.generated.resources.play_marked_cards
 import bingle.sharedui.generated.resources.play_message_already_called
 import bingle.sharedui.generated.resources.play_message_out_of_range
+import bingle.sharedui.generated.resources.play_message_removed
 import bingle.sharedui.generated.resources.play_message_undid
 import bingle.sharedui.generated.resources.play_more
 import bingle.sharedui.generated.resources.play_no_calls
@@ -359,6 +360,7 @@ private fun EntryLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
         PlayMessage.OutOfRange -> stringResource(Res.string.play_message_out_of_range)
         is PlayMessage.AlreadyCalled -> stringResource(Res.string.play_message_already_called, m.call.letter, m.call.number)
         is PlayMessage.Undid -> stringResource(Res.string.play_message_undid, m.call.letter, m.call.number)
+        is PlayMessage.Removed -> stringResource(Res.string.play_message_removed, m.call.letter, m.call.number)
     }
     val entryDescription = if (state.entry.isEmpty()) {
         stringResource(Res.string.play_entry_placeholder)
@@ -378,7 +380,7 @@ private fun EntryLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
         Text(
             status.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
-            color = if (state.saveFailed || state.message !is PlayMessage.Undid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            color = if (state.saveFailed || (state.message !is PlayMessage.Undid && state.message !is PlayMessage.Removed)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(2f).semantics { liveRegion = LiveRegionMode.Polite },
         )
         if (state.saveFailed) {

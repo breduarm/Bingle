@@ -12,6 +12,9 @@ sealed interface PlayEvent {
 
     data object Undo : PlayEvent
 
+    /** A board number (spec 010): calls it, or removes its Call if it is called. No confirmation. */
+    data class TapNumber(val number: Int) : PlayEvent
+
     data object OpenPicker : PlayEvent
 
     data class TogglePattern(val patternId: String) : PlayEvent

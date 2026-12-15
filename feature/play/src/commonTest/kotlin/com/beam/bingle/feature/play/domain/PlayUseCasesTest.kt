@@ -97,4 +97,40 @@ class PlayUseCasesTest {
         assertEquals(AppResult.Success(emptyList()), ReconcileWinsUseCase(repository)(game, data()))
         assertEquals(0, repository.writeCount)
     }
+
+    // Spec 010: a board tap
+
+    private fun tap() = TapNumberUseCase(EnterCallUseCase(repository), repository)
+
+    @Test
+    fun `a tap on a number not called enters it`() = runTest {
+        repository.state.value = repository.state.value.copy(calls = (a.row(0) - 61).toList(), activePatterns = setOf(SINGLE_LINE.id))
+
+        val result = tap()(game, data(), 61)
+
+        val win = Win(a.id, SINGLE_LINE.id, 61)
+        assertEquals(TapNumberResult.Called(CallOutcome.Recorded(61, markedCards = 1, newWins = listOf(win))), result)
+        assertEquals(listOf(win), repository.state.value.wins)
+    }
+
+    @Test
+    fun `a tap on a called number removes it with its win`() = runTest {
+        val win = Win(a.id, SINGLE_LINE.id, 61)
+        repository.state.value = repository.state.value.copy(calls = a.row(0).toList() + 52, activePatterns = setOf(SINGLE_LINE.id), wins = listOf(win))
+
+        val result = tap()(game, data(), 14)
+
+        assertEquals(TapNumberResult.Removed(14, newWins = emptyList()), result)
+        assertEquals(a.row(0).toList() - 14 + 52, repository.state.value.calls)
+        assertTrue(repository.state.value.wins.isEmpty())
+    }
+
+    @Test
+    fun `a failed removal stores nothing`() = runTest {
+        repository.state.value = repository.state.value.copy(calls = listOf(7, 52))
+        repository.failWrites = true
+
+        assertEquals(TapNumberResult.Failed, tap()(game, data(), 7))
+        assertEquals(listOf(7, 52), repository.state.value.calls)
+    }
 }

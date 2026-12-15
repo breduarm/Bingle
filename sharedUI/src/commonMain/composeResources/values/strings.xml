@@ -142,6 +142,7 @@
     <string name="play_message_out_of_range">A call must be from 1 to 75</string>
     <string name="play_message_already_called">%1$s-%2$d was already called</string>
     <string name="play_message_undid">Undid %1$s-%2$d</string>
+    <string name="play_message_removed">%1$s-%2$d removed</string>
     <string name="play_entry_placeholder">Number called</string>
     <string name="play_entry_description">Number being entered: %1$s</string>
     <string name="play_key_call">Call</string>

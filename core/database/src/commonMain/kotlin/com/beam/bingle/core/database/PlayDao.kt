@@ -74,6 +74,22 @@ public abstract class PlayDao {
         return last.number
     }
 
+    /**
+     * Removes the Call [number] wherever it is in the order (spec 010 AC-5), with the wins it won (cascade), then applies
+     * the win changes that follow (AC-6, AC-7), in one transaction. The order of the others is kept; `seq` may then have
+     * a gap, which reads and the next [recordCall] (`MAX(seq) + 1`) don't mind. Returns false, changing nothing, when
+     * [number] is not a Call of the Game.
+     */
+    @Transaction
+    public open suspend fun removeCall(gameId: String, number: Int, add: List<WinEntity>, remove: List<WinEntity>): Boolean {
+        requireActive(gameId)
+        val call = callOf(gameId, number) ?: return false
+        deleteCall(call)
+        deleteWins(remove)
+        insertWins(add)
+        return true
+    }
+
     /** Replaces the active Patterns, and stores the wins that activating them produced (AC-29). [newWins] must not exist yet. */
     @Transaction
     public open suspend fun setActivePatterns(gameId: String, patternIds: List<String>, newWins: List<WinEntity>) {
@@ -140,6 +156,9 @@ public abstract class PlayDao {
 
     @Query("SELECT MAX(seq) FROM calls WHERE gameId = :gameId")
     protected abstract suspend fun lastSeq(gameId: String): Int?
+
+    @Query("SELECT * FROM calls WHERE gameId = :gameId AND number = :number")
+    protected abstract suspend fun callOf(gameId: String, number: Int): CallEntity?
 
     @Query("SELECT * FROM calls WHERE gameId = :gameId ORDER BY seq DESC LIMIT 1")
     protected abstract suspend fun lastCall(gameId: String): CallEntity?

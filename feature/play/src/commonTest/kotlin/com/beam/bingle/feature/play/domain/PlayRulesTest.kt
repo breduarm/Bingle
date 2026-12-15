@@ -240,4 +240,114 @@ class PlayRulesTest {
         assertEquals(listOf(Win(a.id, id, 61)), changes.remove)
         assertEquals(listOf(Win(b.id, id, 67)), changes.add)
     }
+
+    // Spec 010: onTap and onRemove. a's first row is 14 16 31 46 61; b's is 2 16 31 46 66.
+
+    private val aRow = listOf(14, 16, 31, 46, 61)
+
+    @Test
+    fun `tapping a number not called records it`() {
+        val outcome = PlayRules.onTap(snapshot(calls = listOf(14, 16, 31, 46)), patterns, 61)
+
+        assertEquals(TapOutcome.Call(CallOutcome.Recorded(61, markedCards = 1, newWins = listOf(win(a, SINGLE_LINE, 61)))), outcome)
+    }
+
+    @Test
+    fun `tapping a called number removes it`() {
+        val outcome = PlayRules.onTap(snapshot(calls = listOf(52, 7)), patterns, 52)
+
+        assertEquals(TapOutcome.Removed(52, WinChanges.NONE), outcome)
+    }
+
+    @Test
+    fun `with every number called a tap removes`() {
+        val outcome = PlayRules.onTap(snapshot(calls = (1..75).toList(), active = emptySet()), patterns, 7)
+
+        assertEquals(TapOutcome.Removed(7, WinChanges.NONE), outcome)
+    }
+
+    @Test
+    fun `removing a winning call removes its win`() {
+        val won = win(a, SINGLE_LINE, 61)
+        val changes = PlayRules.onRemove(snapshot(calls = aRow, wins = listOf(won)), patterns, 61)
+
+        assertEquals(WinChanges(add = emptyList(), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `removing an earlier call of the winning shape removes the win`() {
+        val won = win(a, SINGLE_LINE, 61)
+        val changes = PlayRules.onRemove(snapshot(calls = aRow, wins = listOf(won)), patterns, 14)
+
+        assertEquals(WinChanges(add = emptyList(), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `a win that still holds is kept`() {
+        val won = win(a, SINGLE_LINE, 61)
+        val changes = PlayRules.onRemove(snapshot(calls = listOf(3) + aRow, wins = listOf(won)), patterns, 3)
+
+        assertEquals(WinChanges.NONE, changes)
+    }
+
+    @Test
+    fun `a reopened pattern another card completes wins with the latest call`() {
+        // a won Single line with 61; b completed its own first row with 66 later, not announced (spec 003 AC-28).
+        val won = win(a, SINGLE_LINE, 61)
+        val changes = PlayRules.onRemove(snapshot(calls = aRow + listOf(2, 66, 7), wins = listOf(won)), patterns, 14)
+
+        val bWin = win(b, SINGLE_LINE, 7)
+        assertEquals(WinChanges(add = listOf(bWin), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `an inactive pattern is not won by a removal`() {
+        val won = win(a, SINGLE_LINE, 61)
+        val changes = PlayRules.onRemove(snapshot(calls = aRow + listOf(2, 66), active = setOf(SINGLE_LINE), wins = listOf(won)).copy(activePatterns = emptySet()), patterns, 14)
+
+        assertEquals(WinChanges(add = emptyList(), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `removing the only call adds nothing`() {
+        assertEquals(WinChanges.NONE, PlayRules.onRemove(snapshot(calls = listOf(7)), patterns, 7))
+    }
+
+    @Test
+    fun `removing a number not called changes nothing`() {
+        assertEquals(WinChanges.NONE, PlayRules.onRemove(snapshot(calls = listOf(7)), patterns, 52))
+    }
+
+    // A won Card that completes the Pattern again by a shape only it has: a's column O is 61 to 65, its column B is
+    // 14 3 11 1 7 (b's are 66 to 70 and 2 4 5 6 8). 52 is on no Card.
+
+    @Test
+    fun `a win whose shape lost an earlier call is won again by another shape with the latest call`() {
+        // a won Single line with its first row on 61; its column O was completed on 65, not announced.
+        val won = win(a, SINGLE_LINE, 61)
+        val calls = aRow + listOf(62, 63, 64, 65, 52)
+        val changes = PlayRules.onRemove(snapshot(calls = calls, wins = listOf(won)), patterns, 14)
+
+        assertEquals(WinChanges(add = listOf(win(a, SINGLE_LINE, 52)), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `a win whose winning call is removed is won again by another shape with the latest call`() {
+        val won = win(a, SINGLE_LINE, 61)
+        val calls = aRow + listOf(3, 11, 1, 7, 52)
+        val changes = PlayRules.onRemove(snapshot(calls = calls, wins = listOf(won)), patterns, 61)
+
+        assertEquals(WinChanges(add = listOf(win(a, SINGLE_LINE, 52)), remove = listOf(won)), changes)
+    }
+
+    @Test
+    fun `a win that no longer holds at its call is not re-won while another card holds the pattern`() {
+        // a and b both won Single line; removing 14 breaks a's row only. The Pattern stays won by b (spec 003 AC-28).
+        val aWon = win(a, SINGLE_LINE, 61)
+        val bWon = win(b, SINGLE_LINE, 66)
+        val calls = aRow + listOf(2, 66, 17, 18, 19, 20)
+        val changes = PlayRules.onRemove(snapshot(calls = calls, wins = listOf(aWon, bWon)), patterns, 14)
+
+        assertEquals(WinChanges(add = emptyList(), remove = listOf(aWon)), changes)
+    }
 }

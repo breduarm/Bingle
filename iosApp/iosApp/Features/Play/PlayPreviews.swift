@@ -52,7 +52,9 @@ enum PlayPreviews {
             bingo: nil,
             canFinish: callCount > 0,
             finishPrompt: nil,
-            isFinishing: false
+            isFinishing: false,
+            board: [],
+            isBoardEnabled: false
         )
     }
 

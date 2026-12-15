@@ -41,6 +41,38 @@ internal class EnterCallUseCase(private val repository: PlayRepository) {
     }
 }
 
+/** The result of a board tap (spec 010): a Call entered, a Call removed with the wins to announce, or a failed write. */
+internal sealed interface TapNumberResult {
+    data class Called(val outcome: CallOutcome) : TapNumberResult
+
+    /** [newWins] are of Patterns the removal opened again, which a Card still completes (AC-7): announce them. */
+    data class Removed(val number: Int, val newWins: List<Win>) : TapNumberResult
+
+    /** The number was no longer a Call (e.g. removed from another Play screen of the same Game): nothing changed. */
+    data object Unchanged : TapNumberResult
+
+    data object Failed : TapNumberResult
+}
+
+/** A tap on a board number (spec 010 AC-4 to AC-7): calls it, or removes it if it is called. No confirmation. */
+internal class TapNumberUseCase(private val enterCall: EnterCallUseCase, private val repository: PlayRepository) {
+    suspend operator fun invoke(gameId: GameId, data: PlayData, number: Int): TapNumberResult =
+        when (val outcome = PlayRules.onTap(data.snapshot, data.patterns, number)) {
+            is TapOutcome.Call -> when (val entered = enterCall(gameId, data, number)) {
+                is EnterCallResult.Done -> TapNumberResult.Called(entered.outcome)
+                EnterCallResult.Failed -> TapNumberResult.Failed
+            }
+            is TapOutcome.Removed -> {
+                requireWinsOf(data.snapshot, outcome.changes.add)
+                when (val result = repository.removeCall(gameId, outcome.number, outcome.changes)) {
+                    is AppResult.Success ->
+                        if (result.value) TapNumberResult.Removed(outcome.number, outcome.changes.add) else TapNumberResult.Unchanged
+                    is AppResult.Failure -> TapNumberResult.Failed
+                }
+            }
+        }
+}
+
 /** No confirmation (AC-22); its wins go with it. */
 internal class UndoCallUseCase(private val repository: PlayRepository) {
     suspend operator fun invoke(gameId: GameId): AppResult<Int?> = repository.undoLastCall(gameId)
