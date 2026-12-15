@@ -83,6 +83,7 @@
     <string name="editor_key_next">Next</string>
     <string name="editor_key_backspace">Clear cell</string>
     <string name="editor_key_backspace_symbol">⌫</string>
+    <string name="editor_cell_free_symbol">★</string>
     <string name="editor_error_needs_number">A card needs at least one number.</string>
     <string name="editor_error_flagged">Fix the marked cells.</string>
     <plurals name="editor_empty_as_free">
@@ -134,21 +135,16 @@
         <item quantity="one">%1$d call</item>
         <item quantity="other">%1$d calls</item>
     </plurals>
-    <string name="play_recent_calls_description">Before that: %1$s</string>
     <plurals name="play_incomplete_cards">
         <item quantity="one">%1$d incomplete card is not being checked</item>
         <item quantity="other">%1$d incomplete cards are not being checked</item>
     </plurals>
-    <string name="play_message_out_of_range">A call must be from 1 to 75</string>
-    <string name="play_message_already_called">%1$s-%2$d was already called</string>
-    <string name="play_message_undid">Undid %1$s-%2$d</string>
     <string name="play_message_removed">%1$s-%2$d removed</string>
-    <string name="play_entry_placeholder">Number called</string>
-    <string name="play_entry_description">Number being entered: %1$s</string>
-    <string name="play_key_call">Call</string>
-    <string name="play_key_undo">Undo</string>
-    <string name="play_key_undo_description">Undo the last call</string>
-    <string name="play_key_backspace">Delete digit</string>
+    <string name="play_board_number">%1$s %2$d</string>
+    <string name="play_board_called">called</string>
+    <string name="play_board_not_called">not called</string>
+    <string name="play_board_call">call</string>
+    <string name="play_board_remove">remove call</string>
     <string name="play_cell_marked">marked</string>
     <string name="play_cell_not_marked">not marked</string>
     <string name="play_cell_winning">part of the bingo</string>

@@ -37,7 +37,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Every win from one action (spec 003 AC-26). Only "Keep playing" closes it: not back, not a tap outside,
- * and not the keypad, which the ViewModel ignores while it is open (AC-27).
+ * and not the board, which the ViewModel ignores while it is open (AC-27; spec 010 AC-10).
  */
 @Composable
 internal fun BingoDialog(bingo: BingoUi, onEvent: (PlayEvent) -> Unit) {

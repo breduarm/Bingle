@@ -15,7 +15,7 @@ import com.beam.bingle.feature.play.domain.ObservePlayEntryUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
-import com.beam.bingle.feature.play.domain.UndoCallUseCase
+import com.beam.bingle.feature.play.domain.TapNumberUseCase
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import kotlinx.coroutines.flow.Flow
@@ -50,7 +50,7 @@ class PlayModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<ObservePlayUseCase>())
         assertNotNull(koin.get<ObservePlayEntryUseCase>())
         assertNotNull(koin.get<EnterCallUseCase>())
-        assertNotNull(koin.get<UndoCallUseCase>())
+        assertNotNull(koin.get<TapNumberUseCase>())
         assertNotNull(koin.get<SetActivePatternsUseCase>())
         assertNotNull(koin.get<ReconcileWinsUseCase>())
         assertNotNull(koin.get<FinishGameUseCase>())

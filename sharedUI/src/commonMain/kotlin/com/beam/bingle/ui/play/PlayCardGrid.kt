@@ -11,11 +11,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A Card in Play: read-only, because Cells are marked only by Calls. */
 @Composable
-internal fun PlayCardGrid(card: PlayCardUi, modifier: Modifier = Modifier, winningCells: Set<Int> = emptySet()) {
+internal fun PlayCardGrid(
+    card: PlayCardUi,
+    modifier: Modifier = Modifier,
+    winningCells: Set<Int> = emptySet(),
+    compact: Boolean = false,
+) {
     ReadOnlyCardGrid(
         cells = card.cells.map { GridCell(it.number, it.isFree, it.isMarked, it.column, it.row) },
         description = stringResource(Res.string.play_card_description, cardTitle(card)),
         modifier = modifier,
         winningCells = winningCells,
+        compact = compact,
     )
 }

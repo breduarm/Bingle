@@ -75,31 +75,6 @@ class PlayDaoTest : DatabaseTest() {
         assertTrue(dao.observeWins("g1").first().isEmpty())
     }
 
-    @Test
-    fun `undo deletes the last call and its wins`() = withDatabase { db ->
-        val dao = db.playDao()
-        dao.recordCall("g1", 7, listOf(win("a", "single_line", 7)))
-        dao.recordCall("g1", 52, listOf(win("a", "x", 52), win("b", "x", 52)))
-
-        assertEquals(52, dao.undoLastCall("g1"))
-
-        assertEquals(listOf(7), dao.observeCalls("g1").first().map { it.number })
-        assertEquals(listOf(win("a", "single_line", 7)), dao.observeWins("g1").first())
-    }
-
-    @Test
-    fun `undo repeats back to no calls`() = withDatabase { db ->
-        val dao = db.playDao()
-        dao.recordCall("g1", 7, emptyList())
-        dao.recordCall("g1", 52, emptyList())
-
-        assertEquals(52, dao.undoLastCall("g1"))
-        assertEquals(7, dao.undoLastCall("g1"))
-        assertNull(dao.undoLastCall("g1"))
-        dao.recordCall("g1", 52, emptyList())
-        assertEquals(listOf(52 to 1), dao.observeCalls("g1").first().map { it.number to it.seq })
-    }
-
     // Spec 010 AC-5, AC-20
     @Test
     fun `removeCall deletes a middle call and keeps the order`() = withDatabase { db ->
@@ -369,7 +344,6 @@ class PlayDaoTest : DatabaseTest() {
         val finished = dao.loadPlay("g1")
 
         assertFailsWith<GameFinishedException> { dao.recordCall("g1", 52, emptyList()) }
-        assertFailsWith<GameFinishedException> { dao.undoLastCall("g1") }
         assertFailsWith<GameFinishedException> { dao.removeCall("g1", 7, add = emptyList(), remove = emptyList()) }
         assertFailsWith<GameFinishedException> { dao.setActivePatterns("g1", listOf("blackout"), emptyList()) }
         assertFailsWith<GameFinishedException> { dao.applyWinChanges(add = listOf(win("a", "x", 7)), remove = emptyList()) }

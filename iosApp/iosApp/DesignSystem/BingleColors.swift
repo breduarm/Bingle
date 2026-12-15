@@ -13,4 +13,8 @@ enum BingleColors {
     static let dauber = Color.accentColor
     static let onDauber = Color.white
     static let wonTagBackground = Color.accentColor.opacity(0.2)
+    /// Play's board (spec 010): a letter box, its letter, and a number not yet called. A called one uses `dauber`.
+    static let boardBox = Color(uiColor: .secondarySystemBackground)
+    static let boardLetterBackground = Color.accentColor.opacity(0.2)
+    static let boardNumberBackground = Color(uiColor: .tertiarySystemFill)
 }

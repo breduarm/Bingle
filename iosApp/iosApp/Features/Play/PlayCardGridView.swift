@@ -5,6 +5,8 @@ import Shared
 struct PlayCardGridView: View {
     let card: PlayCardUi
     var winningCells: Set<Int32> = []
+    /// The small Card of Play's Cards row (spec 010 AC-14).
+    var compact = false
 
     var body: some View {
         ReadOnlyCardGridView(
@@ -12,7 +14,8 @@ struct PlayCardGridView: View {
                 GridCell(number: $0.number?.int32Value, isFree: $0.isFree, isMarked: $0.isMarked, column: $0.column, row: $0.row)
             },
             description: String(localized: "play_card_description \(PlayText.cardTitle(card))"),
-            winningCells: winningCells
+            winningCells: winningCells,
+            compact: compact
         )
     }
 }

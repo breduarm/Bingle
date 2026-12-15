@@ -24,7 +24,6 @@ import com.beam.bingle.feature.play.domain.PlayRepository
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
-import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
 import com.beam.bingle.feature.play.testCard
@@ -73,7 +72,7 @@ class PlayViewModelTest : MainDispatcherTest() {
     private fun viewModel(): PlayViewModel {
         val observe = ObservePlayUseCase(repository, catalog)
         return PlayViewModel(
-            GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
+            GameId(GAME), observe,
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
             TapNumberUseCase(EnterCallUseCase(repository), repository),
         )
@@ -84,10 +83,8 @@ class PlayViewModelTest : MainDispatcherTest() {
         repository.state.value = repository.state.value.copy(activePatterns = patterns.map { it.id }.toSet(), calls = calls, wins = wins)
     }
 
-    private fun PlayViewModel.call(number: Int) {
-        number.toString().forEach { onEvent(PlayEvent.Digit(it.digitToInt())) }
-        onEvent(PlayEvent.ConfirmCall)
-    }
+    /** A board tap: calls [number], or removes its Call if it is called (spec 010). */
+    private fun PlayViewModel.call(number: Int) = onEvent(PlayEvent.TapNumber(number))
 
     private val PlayViewModel.state get() = uiState.value
 
@@ -96,13 +93,13 @@ class PlayViewModelTest : MainDispatcherTest() {
     // AC-4, AC-5
 
     @Test
-    fun `first open shows the picker and no entry`() = runTest {
+    fun `first open shows the picker and the board disabled`() = runTest {
         val vm = viewModel()
 
         val picker = assertNotNull(vm.state.picker)
         assertEquals(listOf("single_line", "four_corners", "x", "blackout"), picker.options.map { it.id })
         assertTrue(picker.options.none { it.isSelected })
-        assertFalse(vm.state.isEntryEnabled)
+        assertFalse(vm.state.isBoardEnabled)
     }
 
     @Test
@@ -128,7 +125,7 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertNull(vm.state.picker)
         assertEquals(setOf(X.id, BLACKOUT.id), repository.state.value.activePatterns)
-        assertTrue(vm.state.isEntryEnabled)
+        assertTrue(vm.state.isBoardEnabled)
     }
 
     @Test
@@ -138,7 +135,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.onEvent(PlayEvent.DismissPicker)
 
         assertTrue(vm.state.needsPatterns)
-        assertFalse(vm.state.isEntryEnabled)
+        assertFalse(vm.state.isBoardEnabled)
     }
 
     // AC-6, AC-7, AC-8, AC-9
@@ -197,81 +194,6 @@ class PlayViewModelTest : MainDispatcherTest() {
 
     // AC-10 to AC-15
 
-    @Test
-    fun `confirm records the call and clears the entry`() = runTest {
-        playing()
-        val vm = viewModel()
-
-        vm.onEvent(PlayEvent.Digit(0))
-        vm.onEvent(PlayEvent.Digit(7))
-        assertEquals("07", vm.state.entry)
-        vm.onEvent(PlayEvent.ConfirmCall)
-
-        assertEquals(listOf(7), repository.state.value.calls)
-        assertEquals("", vm.state.entry)
-    }
-
-    @Test
-    fun `out of range keeps the digits`() = runTest {
-        playing()
-        val vm = viewModel()
-
-        vm.call(76)
-
-        assertEquals(PlayMessage.OutOfRange, vm.state.message)
-        assertEquals("76", vm.state.entry)
-        assertTrue(repository.state.value.calls.isEmpty())
-    }
-
-    @Test
-    fun `already called clears the entry and records nothing`() = runTest {
-        playing(calls = listOf(7))
-        val vm = viewModel()
-
-        vm.call(7)
-
-        assertEquals(PlayMessage.AlreadyCalled(CallUi(7, "B")), vm.state.message)
-        assertEquals("", vm.state.entry)
-        assertEquals(listOf(7), repository.state.value.calls)
-    }
-
-    @Test
-    fun `entry is disabled when all are called and undo works`() = runTest {
-        // Single line is already won early (by a on 14), so nothing is announced on open or after undo.
-        playing(calls = listOf(14) + (1..75).filter { it != 14 }, wins = listOf(win(a, SINGLE_LINE, 14)))
-        val vm = viewModel()
-        assertNull(vm.state.bingo)
-
-        assertTrue(vm.state.allNumbersCalled)
-        assertFalse(vm.state.isEntryEnabled)
-        vm.onEvent(PlayEvent.Digit(7))
-        assertEquals("", vm.state.entry)
-
-        vm.onEvent(PlayEvent.Undo)
-
-        assertEquals(74, repository.state.value.calls.size)
-        assertFalse(vm.state.allNumbersCalled)
-        assertTrue(vm.state.isEntryEnabled)
-        assertNull(vm.state.bingo)
-    }
-
-    @Test
-    fun `double confirm records one call`() = runTest {
-        playing()
-        val gate = CompletableDeferred<Unit>()
-        repository.writeGate = gate
-        val vm = viewModel()
-
-        vm.onEvent(PlayEvent.Digit(5))
-        vm.onEvent(PlayEvent.Digit(2))
-        vm.onEvent(PlayEvent.ConfirmCall)
-        vm.onEvent(PlayEvent.ConfirmCall)
-        gate.complete(Unit)
-
-        assertEquals(listOf(52), repository.state.value.calls)
-        assertNull(vm.state.message)
-    }
-
     // AC-16 to AC-20
 
     @Test
@@ -320,13 +242,12 @@ class PlayViewModelTest : MainDispatcherTest() {
     // AC-21 to AC-23
 
     @Test
-    fun `recent calls newest first with the count`() = runTest {
+    fun `the latest call and the count`() = runTest {
         playing(calls = listOf(1, 16, 31, 46, 61, 2))
 
         val state = viewModel().state
 
         assertEquals(CallUi(2, "B"), state.latestCall?.call)
-        assertEquals(listOf(61, 46, 31, 16), state.recentCalls.map { it.number })
         assertEquals(6, state.callCount)
     }
 
@@ -342,32 +263,31 @@ class PlayViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `undo unmarks and removes the win and reopens the pattern`() = runTest {
+    fun `removing the last call unmarks removes the win and reopens the pattern`() = runTest {
         playing(calls = (a.row(0) - 61).toList())
         val vm = viewModel()
         vm.call(61)
         assertNotNull(vm.state.bingo)
         vm.onEvent(PlayEvent.DismissBingo)
 
-        vm.onEvent(PlayEvent.Undo)
+        vm.call(61)
 
-        assertEquals(PlayMessage.Undid(CallUi(61, "O")), vm.state.message)
+        assertEquals(PlayMessage.Removed(CallUi(61, "O")), vm.state.message)
         assertTrue(repository.state.value.wins.isEmpty())
         assertFalse(vm.state.activePatterns.single().isWon)
         assertFalse(vm.state.cards.first().cells[4].isMarked)
     }
 
     @Test
-    fun `undo repeats back to no calls`() = runTest {
+    fun `removing every call goes back to no calls`() = runTest {
         playing(calls = listOf(52, 7))
         val vm = viewModel()
 
-        vm.onEvent(PlayEvent.Undo)
-        vm.onEvent(PlayEvent.Undo)
+        vm.call(7)
+        vm.call(52)
 
         assertTrue(repository.state.value.calls.isEmpty())
-        assertFalse(vm.state.canUndo)
-        vm.onEvent(PlayEvent.Undo)
+        assertNull(vm.state.latestCall)
         assertEquals(2, repository.writeCount)
     }
 
@@ -389,21 +309,6 @@ class PlayViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `keypad is ignored while bingo is shown`() = runTest {
-        playing(calls = listOf(16, 17, 18, 19))
-        val vm = viewModel()
-        vm.call(20)
-
-        vm.onEvent(PlayEvent.Digit(5))
-        vm.onEvent(PlayEvent.ConfirmCall)
-        vm.onEvent(PlayEvent.Undo)
-
-        assertEquals("", vm.state.entry)
-        assertFalse(vm.state.isEntryEnabled)
-        assertEquals(5, repository.state.value.calls.size)
-    }
-
-    @Test
     fun `keep playing closes and keeps the wins`() = runTest {
         playing(calls = listOf(16, 17, 18, 19))
         val vm = viewModel()
@@ -412,7 +317,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.onEvent(PlayEvent.DismissBingo)
 
         assertNull(vm.state.bingo)
-        assertTrue(vm.state.isEntryEnabled)
+        assertTrue(vm.state.isBoardEnabled)
         assertEquals(2, repository.state.value.wins.size)
     }
 
@@ -485,14 +390,15 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertNull(state.picker)
         assertNull(state.bingo)
-        assertEquals(listOf(52, 7, 19, 47, 61), (listOfNotNull(state.latestCall?.call) + state.recentCalls).map { it.number })
+        assertEquals(CallUi(52, "G"), state.latestCall?.call)
+        assertEquals(xCalls.size + 1, state.callCount)
         assertEquals(listOf("x" to true), state.activePatterns.map { it.id to it.isWon })
     }
 
     // Errors
 
     @Test
-    fun `a failed call keeps the digits and shows the error`() = runTest {
+    fun `a failed call shows the error`() = runTest {
         playing()
         val vm = viewModel()
         repository.failWrites = true
@@ -500,23 +406,9 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.call(52)
 
         assertTrue(vm.state.saveFailed)
-        assertEquals("52", vm.state.entry)
         assertTrue(repository.state.value.calls.isEmpty())
         vm.onEvent(PlayEvent.DismissMessage)
         assertFalse(vm.state.saveFailed)
-    }
-
-    @Test
-    fun `a failed undo keeps the call`() = runTest {
-        playing(calls = listOf(7))
-        val vm = viewModel()
-        repository.failWrites = true
-
-        vm.onEvent(PlayEvent.Undo)
-
-        assertTrue(vm.state.saveFailed)
-        assertEquals(listOf(7), repository.state.value.calls)
-        assertNull(vm.state.message)
     }
 
     @Test
@@ -562,54 +454,6 @@ class PlayViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `undo waits while a call is saving`() = runTest {
-        playing(calls = listOf(7))
-        val gate = CompletableDeferred<Unit>()
-        val vm = viewModel()
-        repository.writeGate = gate
-
-        vm.call(52)
-        assertFalse(vm.state.canUndo)
-        vm.onEvent(PlayEvent.Undo)
-        gate.complete(Unit)
-
-        assertEquals(listOf(7, 52), repository.state.value.calls)
-        assertNull(vm.state.message)
-    }
-
-    @Test
-    fun `a double undo removes one call`() = runTest {
-        playing(calls = listOf(7, 52))
-        val gate = CompletableDeferred<Unit>()
-        val vm = viewModel()
-        repository.writeGate = gate
-
-        vm.onEvent(PlayEvent.Undo)
-        vm.onEvent(PlayEvent.Undo)
-        gate.complete(Unit)
-
-        assertEquals(listOf(7), repository.state.value.calls)
-    }
-
-    @Test
-    fun `digits typed while a call is saving are kept`() = runTest {
-        playing()
-        val gate = CompletableDeferred<Unit>()
-        val vm = viewModel()
-        repository.writeGate = gate
-        repository.failWrites = true
-
-        vm.call(52)
-        assertTrue(vm.state.isEntryEnabled)
-        vm.onEvent(PlayEvent.Digit(5))
-        gate.complete(Unit)
-
-        // The failed 52 does not overwrite the next number being typed.
-        assertTrue(vm.state.saveFailed)
-        assertEquals("5", vm.state.entry)
-    }
-
-    @Test
     fun `a failed read during a call shows the error instead of crashing`() = runTest {
         playing()
         val vm = viewModel()
@@ -618,7 +462,6 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.call(52)
 
         assertTrue(vm.state.saveFailed)
-        assertEquals("52", vm.state.entry)
         assertTrue(repository.state.value.calls.isEmpty())
     }
 
@@ -642,7 +485,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.onEvent(PlayEvent.DismissPicker)
 
         assertTrue(vm.state.needsPatterns)
-        assertFalse(vm.state.isEntryEnabled)
+        assertFalse(vm.state.isBoardEnabled)
         assertTrue(vm.state.activePatterns.isEmpty())
     }
 
@@ -687,17 +530,15 @@ class PlayViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `cancel finish changes nothing and keeps the entry`() = runTest {
+    fun `cancel finish changes nothing`() = runTest {
         playing(calls = listOf(52))
         val vm = viewModel()
-        vm.onEvent(PlayEvent.Digit(7))
 
         vm.onEvent(PlayEvent.OpenFinish)
         vm.onEvent(PlayEvent.CancelFinish)
 
         assertNull(vm.state.finishPrompt)
-        assertEquals("7", vm.state.entry)
-        assertTrue(vm.state.isEntryEnabled)
+        assertTrue(vm.state.isBoardEnabled)
         assertFalse(repository.state.value.isFinished)
     }
 
@@ -755,18 +596,16 @@ class PlayViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun `digits and confirm are ignored while the finish prompt is open`() = runTest {
+    fun `the board is ignored while the finish prompt is open`() = runTest {
         playing(calls = listOf(52))
         val vm = viewModel()
         vm.onEvent(PlayEvent.OpenFinish)
         val writes = repository.writeCount
 
         vm.call(7)
-        vm.onEvent(PlayEvent.Undo)
+        vm.call(52)
 
-        assertFalse(vm.state.isEntryEnabled)
-        assertFalse(vm.state.canUndo)
-        assertEquals("", vm.state.entry)
+        assertFalse(vm.state.isBoardEnabled)
         assertEquals(writes, repository.writeCount)
         assertEquals(listOf(52), repository.state.value.calls)
     }
@@ -807,23 +646,22 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertNull(vm.state.finishPrompt)
         assertFalse(vm.state.isFinishing)
         assertFalse(repository.state.value.isFinished)
-        assertTrue(vm.state.isEntryEnabled)
+        assertTrue(vm.state.isBoardEnabled)
     }
 
     @Test
-    fun `a finished game blocks calls undo and patterns`() = runTest {
+    fun `a finished game blocks calls removals and patterns`() = runTest {
         playing(calls = listOf(52))
         repository.state.value = repository.state.value.copy(isFinished = true)
         val vm = viewModel()
         val writes = repository.writeCount
 
         vm.call(7)
-        vm.onEvent(PlayEvent.Undo)
+        vm.call(52)
         vm.onEvent(PlayEvent.OpenPicker)
         vm.onEvent(PlayEvent.OpenFinish)
 
-        assertFalse(vm.state.isEntryEnabled)
-        assertFalse(vm.state.canUndo)
+        assertFalse(vm.state.isBoardEnabled)
         assertFalse(vm.state.canFinish)
         assertNull(vm.state.picker)
         assertNull(vm.state.finishPrompt)
@@ -961,7 +799,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         val gate = MutableStateFlow(false)
         val observe = ObservePlayUseCase(GatedPlayRepository(repository, gate), catalog)
         val vm = PlayViewModel(
-            GameId(GAME), observe, EnterCallUseCase(repository), UndoCallUseCase(repository),
+            GameId(GAME), observe,
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
             TapNumberUseCase(EnterCallUseCase(repository), repository),
         )
@@ -1026,7 +864,7 @@ class PlayViewModelTest : MainDispatcherTest() {
 
     // Spec 010: the board
 
-    private fun PlayViewModel.tap(number: Int) = onEvent(PlayEvent.TapNumber(number))
+    private fun PlayViewModel.tap(number: Int) = call(number)
 
     @Test
     fun `board has 75 numbers in five letter groups`() = runTest {

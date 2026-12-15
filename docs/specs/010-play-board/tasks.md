@@ -15,11 +15,11 @@ Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md). Tests come first in each s
 - [x] `/verify`; PR
 
 ## 10b — The new Play screen, portrait, both platforms
-- [ ] Remove the keypad and Undo from the shared logic (plan, Risks): events, state, `CallEntry`, `UndoCallUseCase`, `PlayDao.undoLastCall`, and their tests, after checking that every rule still in force has a board test
-- [ ] [P] Android: `CallBoard`; `PlayScreen` (chips, board, strip, Cards row); `BingleSizes.playCardWidth`; delete `CallKeypad.kt`; strings; previews
-- [ ] [P] iOS: `CallBoardView`; `PlayView`; delete `CallKeypadView.swift`; strings; previews
+- [x] Remove the keypad and Undo from the shared logic (plan, Risks): events, state, `CallEntry`, `UndoCallUseCase`, `PlayDao.undoLastCall`, and their tests, after checking that every rule still in force has a board test
+- [x] [P] Android: `CallBoard`; `PlayScreen` (chips, board, strip, Cards row); `BingleSizes.playCardWidth`; delete `CallKeypad.kt`; strings; previews
+- [x] [P] iOS: `CallBoardView`; `PlayView`; delete `CallKeypadView.swift`; strings; previews
 - [ ] Manual: AC-2, AC-3, AC-11 to AC-15 on both platforms (iPhone 17 Pro Max: 4 Cards; a small phone), TalkBack and VoiceOver
-- [ ] Docs: ARCHITECTURE.md, screen flow
+- [x] Docs: ARCHITECTURE.md, screen flow
 - [ ] `/verify`; PR
 
 ## 10c — Landscape, close-out

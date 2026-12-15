@@ -16,7 +16,7 @@ Use these terms, in English, in code, docs, and UI strings keys. Each row shows 
 | **Daub / Mark** | `mark()` | Marking a called number on a card. The app does this automatically on every card in the game. |
 | **Pattern** | `WinPattern` | The shape needed to win: a line, four corners, X, blackout/coverall, and so on. A round can have several active patterns at once. Patterns are built-in or custom. |
 | **Pattern editor** | `PatternEditor` | The screen where the user draws a custom pattern on a 5×5 grid and names it. |
-| **Bingo** | `Win` | A card that completes an active pattern. A win is stored per card and pattern, with the call that completed it; each pattern is won at most once per card, and an undo of that call removes it. |
+| **Bingo** | `Win` | A card that completes an active pattern. A win is stored per card and pattern, with the call that completed it; each pattern is won at most once per card, and removing that call (spec 010) removes it. |
 | **Card editor** | `CardEditor` | The 5×5 grid screen where the user types or corrects a card's numbers, with live validation. It opens blank for manual entry and pre-filled when reviewing an import. |
 | **Import** | `CardImport` | Turning a photo or PDF into one or more `BingoCard`s through OCR, parsing, user review, and save. |
 | **Ground truth** | `expected.json` | The correct grid for a reference sample. Used by tests. See [bingo-cards](references/bingo-cards/README.md). |

@@ -7,7 +7,7 @@ import androidx.room.Index
 /**
  * A Card that won a Pattern, with its winning Call (spec 003 AC-24). Once per Card and Pattern.
  *
- * Both foreign keys cascade, so the database removes a win with its Call (undo, AC-22) or its Card
+ * Both foreign keys cascade, so the database removes a win with its Call (removing a Call, spec 010) or its Card
  * (delete, AC-32), in the same statement.
  *
  * Invariant: [gameId] is the Game of the Card [cardId]. The database can't check it without a schema

@@ -58,7 +58,7 @@ struct PlayContent: View {
     /// Shown only once no sheet is up: SwiftUI can drop a cover presented in the same update that
     /// dismisses a sheet, as when confirming the picker completes a Pattern (AC-29).
     @State private var isBingoPresented = false
-    @ScaledMetric(relativeTo: .largeTitle) private var latestCallSize: CGFloat = 48
+    @ScaledMetric(relativeTo: .title) private var latestCallSize: CGFloat = 28
 
     private var isReady: Bool { !state.isLoading && !state.loadFailed }
     private var hasSheet: Bool { state.picker != nil || state.allCalls != nil }
@@ -78,13 +78,10 @@ struct PlayContent: View {
             .toolbar {
                 if isReady {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("play_all_calls") { send(PlayEventShowAllCalls.shared) }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
                         Button("play_patterns") { send(PlayEventOpenPicker.shared) }
                             .disabled(state.bingo != nil)
                     }
-                    // Away from the keypad, Call and Undo, so it can't be hit between Calls (spec 004 AC-1, AC-2).
+                    // Away from the board, so it can't be hit between Calls (spec 004 AC-1, AC-2).
                     if state.callCount > 0 {
                         ToolbarItem(placement: .primaryAction) {
                             Menu {
@@ -95,22 +92,6 @@ struct PlayContent: View {
                             }
                         }
                     }
-                }
-            }
-            // Pinned, so the user never scrolls to reach it while the Cards scroll (UX notes).
-            .safeAreaInset(edge: .bottom) {
-                if isReady {
-                    VStack(spacing: 8) {
-                        EntryLine(state: state, send: send)
-                        CallKeypadView(
-                            isEnabled: state.isEntryEnabled,
-                            canCall: !state.entry.isEmpty,
-                            canUndo: state.canUndo,
-                            send: send
-                        )
-                    }
-                    .padding(8)
-                    .background(.bar)
                 }
             }
             .sheet(
@@ -163,25 +144,16 @@ struct PlayContent: View {
         } else if state.isLoading {
             Color.clear
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    PatternsHeader(state: state, send: send)
-                    CallsHeader(state: state, latestCallSize: latestCallSize)
-                    if state.incompleteCards > 0 {
-                        Text("play_incomplete_cards \(state.incompleteCards)")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    LazyVStack(alignment: .leading, spacing: 16) {
-                        ForEach(state.cards, id: \.id) { card in
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(verbatim: PlayText.cardTitle(card)).font(.headline).lineLimit(1)
-                                PlayCardGridView(card: card)
-                            }
-                        }
-                    }
-                }
-                .padding()
+            // Spec 010 portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row,
+            // which stays in place under it (AC-2, AC-12, AC-13).
+            VStack(spacing: 0) {
+                PatternsHeader(state: state, send: send)
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                CallBoardView(board: state.board, isEnabled: state.isBoardEnabled, send: send)
+                Divider()
+                CallStrip(state: state, latestCallSize: latestCallSize, send: send)
+                CardsRow(state: state)
             }
         }
     }
@@ -216,15 +188,17 @@ private struct PatternsHeader: View {
     }
 }
 
-/// The latest Call large, with how many Cards it marked, then the few before it and the count (AC-17, AC-21).
-private struct CallsHeader: View {
+/// Between the board and the Cards: the latest Call with how many Cards it marked, the count and All calls
+/// (spec 010 AC-12), then any message about the last tap. No Undo (Q9).
+private struct CallStrip: View {
     let state: PlayUiState
     let latestCallSize: CGFloat
+    let send: (PlayEvent) -> Void
 
     var body: some View {
-        if let latest = state.latestCall {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 16) {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 16) {
+                if let latest = state.latestCall {
                     Text(verbatim: PlayText.call(latest.call))
                         .font(.system(size: latestCallSize, weight: .bold).monospacedDigit())
                         .accessibilityLabel(Text("play_latest_call_description \(latest.call.letter) \(latest.call.number)"))
@@ -238,24 +212,24 @@ private struct CallsHeader: View {
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
-                }
-                if !state.recentCalls.isEmpty {
-                    let recent = state.recentCalls.map(PlayText.call)
-                    HStack(spacing: 8) {
-                        ForEach(recent, id: \.self) { BingleTextTag(text: $0) }
+                    Spacer(minLength: 0)
+                    Button { send(PlayEventShowAllCalls.shared) } label: {
+                        Text("play_all_calls").frame(minHeight: 48).contentShape(Rectangle())
                     }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("play_recent_calls_description \(recent.joined(separator: ", "))"))
+                } else {
+                    Text("play_no_calls").font(.headline)
+                    Spacer(minLength: 0)
                 }
             }
-        } else {
-            Text("play_no_calls").font(.headline)
+            StatusLine(state: state, send: send)
         }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
     }
 }
 
-/// The number being typed, and any message about the last action.
-private struct EntryLine: View {
+/// "B-7 removed", or a failed save with OK.
+private struct StatusLine: View {
     let state: PlayUiState
     let send: (PlayEvent) -> Void
 
@@ -263,46 +237,24 @@ private struct EntryLine: View {
         if state.saveFailed { return String(localized: "play_error_save") }
         guard let message = state.message else { return nil }
         switch onEnum(of: message) {
-        case .outOfRange: return String(localized: "play_message_out_of_range")
-        case .alreadyCalled(let m): return String(localized: "play_message_already_called \(m.call.letter) \(m.call.number)")
-        case .undid(let m): return String(localized: "play_message_undid \(m.call.letter) \(m.call.number)")
         case .removed(let m): return String(localized: "play_message_removed \(m.call.letter) \(m.call.number)")
         }
     }
 
-    private var isError: Bool {
-        if state.saveFailed { return true }
-        if let message = state.message {
-            switch onEnum(of: message) {
-            case .undid, .removed: return false
-            case .outOfRange, .alreadyCalled: break
-            }
-        }
-        return state.message != nil
-    }
-
     var body: some View {
-        HStack(spacing: 12) {
-            Group {
-                if state.entry.isEmpty {
-                    Text("play_entry_placeholder").font(.headline).foregroundStyle(.secondary)
-                } else {
-                    Text(verbatim: state.entry).font(.title.bold().monospacedDigit())
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityLabel(state.entry.isEmpty ? Text("play_entry_placeholder") : Text("play_entry_description \(state.entry)"))
-            if let message {
-                Text(verbatim: message)
-                    .font(.subheadline)
-                    .foregroundStyle(isError ? BingleColors.error : Color.primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if state.saveFailed {
-                    Button("action_ok") { send(PlayEventDismissMessage.shared) }
+        HStack {
+            // Always laid out, so the board does not jump when a message comes and goes.
+            Text(verbatim: message ?? " ")
+                .font(.subheadline)
+                .foregroundStyle(state.saveFailed ? BingleColors.error : Color.primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(message == nil)
+            if state.saveFailed {
+                Button { send(PlayEventDismissMessage.shared) } label: {
+                    Text("action_ok").frame(minWidth: 48, minHeight: 48).contentShape(Rectangle())
                 }
             }
         }
-        .frame(minHeight: 44)
         // VoiceOver hears each message (Android uses a live region).
         .onChange(of: message) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
@@ -310,9 +262,58 @@ private struct EntryLine: View {
     }
 }
 
+/// The valid Cards in one row, in Game detail's order, each `cardWidth` wide on every device (spec 010
+/// AC-13 to AC-15): 4 fit across a 440pt-wide phone with the padding and gaps; a part of the next one
+/// shows when there are more.
+private struct CardsRow: View {
+    let state: PlayUiState
+
+    private let cardWidth: CGFloat = 96
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if state.incompleteCards > 0 {
+                Text("play_incomplete_cards \(state.incompleteCards)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+            }
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 8) {
+                    ForEach(state.cards, id: \.id) { card in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: PlayText.cardTitle(card))
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .accessibilityHidden(true)
+                            PlayCardGridView(card: card, compact: true)
+                        }
+                        .frame(width: cardWidth)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.bottom, 8)
+    }
+}
+
 #Preview("Playing") {
     NavigationStack {
         PlayContent(state: PlayPreviews.playing, title: "Friday at St. Mary's", send: { _ in })
+    }
+}
+
+#Preview("Save failed") {
+    NavigationStack {
+        PlayContent(state: PlayPreviews.saveFailed, title: "Friday at St. Mary's", send: { _ in })
+    }
+}
+
+#Preview("All called") {
+    NavigationStack {
+        PlayContent(state: PlayPreviews.allCalled, title: "Friday at St. Mary's", send: { _ in })
     }
 }
 

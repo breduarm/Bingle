@@ -2,7 +2,7 @@ import SwiftUI
 import Shared
 
 /// Every win from one action (spec 003 AC-26). Presented as a full-screen cover with interactive dismiss
-/// disabled: only "Keep playing" closes it, and the ViewModel ignores the keypad meanwhile (AC-27).
+/// disabled: only "Keep playing" closes it, and the ViewModel ignores the board meanwhile (AC-27; spec 010 AC-10).
 struct BingoView: View {
     let bingo: BingoUi
     let send: (PlayEvent) -> Void

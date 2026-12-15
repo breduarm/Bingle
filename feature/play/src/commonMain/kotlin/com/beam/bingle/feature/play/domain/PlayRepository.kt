@@ -20,9 +20,6 @@ internal interface PlayRepository {
     /** Records [number] as the next Call, with the [wins] it produced. */
     suspend fun recordCall(gameId: GameId, number: Int, wins: List<Win>): AppResult<Unit>
 
-    /** Deletes the last Call and its wins. Returns its number, or null when there was none. */
-    suspend fun undoLastCall(gameId: GameId): AppResult<Int?>
-
     /**
      * Removes the Call [number] wherever it is in the order, and stores [changes] with it, in one transaction
      * (spec 010 AC-5 to AC-7). Success(false) when [number] is not a Call of the Game.
