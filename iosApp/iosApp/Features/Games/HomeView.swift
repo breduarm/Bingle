@@ -10,6 +10,7 @@ struct HomeView: View {
     let onOpenGame: (String) -> Void
     let onOpenHistory: () -> Void
     let onOpenSettings: () -> Void
+    @State private var deleteFailed = false
 
     var body: some View {
         HomeContent(
@@ -17,11 +18,13 @@ struct HomeView: View {
             onCreateGame: onCreateGame,
             onOpenGame: onOpenGame,
             onOpenHistory: onOpenHistory,
-            onOpenSettings: onOpenSettings
+            onOpenSettings: onOpenSettings,
+            onDeleteGame: { id in model.send(HomeEventDeleteGame(id: id)) }
         )
             .task { await model.observe() }
             // Create game as a sheet over Home, so Cancel shows the empty Home (spec 008 AC-7, AC-8).
-            .task { await model.observeEffects(onOpenCreateGame: onLaunchCreateGame) }
+            .task { await model.observeEffects(onOpenCreateGame: onLaunchCreateGame, onDeleteFailed: { deleteFailed = true }) }
+            .deleteGameErrorAlert(isPresented: $deleteFailed)
     }
 }
 
@@ -32,6 +35,7 @@ struct HomeContent: View {
     let onOpenGame: (String) -> Void
     let onOpenHistory: () -> Void
     let onOpenSettings: () -> Void
+    let onDeleteGame: (String) -> Void
 
     var body: some View {
         content
@@ -91,6 +95,8 @@ struct HomeContent: View {
                     }
                 }
                 .foregroundStyle(.primary)
+                // Spec 009 AC-3, AC-5b.
+                .modifier(DeleteSwipeAction { onDeleteGame(game.id) })
             }
         }
     }
@@ -106,19 +112,20 @@ struct HomeContent: View {
             onCreateGame: {},
             onOpenGame: { _ in },
             onOpenHistory: {},
-            onOpenSettings: {}
+            onOpenSettings: {},
+            onDeleteGame: { _ in }
         )
     }
 }
 
 #Preview("Error") {
     NavigationStack {
-        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {})
+        HomeContent(state: HomeUiStateError.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {}, onDeleteGame: { _ in })
     }
 }
 
 #Preview("Empty") {
     NavigationStack {
-        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {})
+        HomeContent(state: HomeUiStateEmpty.shared, onCreateGame: {}, onOpenGame: { _ in }, onOpenHistory: {}, onOpenSettings: {}, onDeleteGame: { _ in })
     }
 }

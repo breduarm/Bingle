@@ -17,6 +17,6 @@ val historyModule: Module = module {
     factory { ObserveFinishedGamesUseCase(get()) }
     factory { ObserveFinishedGameUseCase(get()) }
     factory { DeleteFinishedGameUseCase(get()) }
-    factory { HistoryViewModel(get()) }
+    factory { HistoryViewModel(get(), get()) }
     factory { params -> FinishedGameViewModel(params.get<GameId>(), get(), get()) }
 }

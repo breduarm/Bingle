@@ -3,18 +3,21 @@ package com.beam.bingle.feature.games.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
+import com.beam.bingle.feature.games.domain.DeleteGameUseCase
 import com.beam.bingle.feature.games.domain.FakeGameRepository
+import com.beam.bingle.feature.games.domain.GameContents
 import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Instant
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 
 class HomeViewModelTest : MainDispatcherTest() {
     private val repository = FakeGameRepository()
-    private fun viewModel() = HomeViewModel(ObserveActiveGamesUseCase(repository))
+    private fun viewModel() = HomeViewModel(ObserveActiveGamesUseCase(repository), DeleteGameUseCase(repository))
 
     @Test
     fun `emits Empty when there are no games`() = runTest {
@@ -129,5 +132,78 @@ class HomeViewModelTest : MainDispatcherTest() {
         val vm = viewModel()
 
         vm.effects.test { expectNoEvents() }
+    }
+
+    // Spec 009 AC-5b: the swipe's "Delete" deletes at once, with no prompt, whatever the Game holds.
+    @Test
+    fun `delete game deletes at once`() = runTest {
+        repository.add(testGame("a"), testGame("b"))
+        repository.contents.value = mapOf(GameId("a") to GameContents(cardCount = 3, callCount = 20))
+        val vm = viewModel()
+
+        vm.uiState.test {
+            expectMostRecentItem()
+            vm.onEvent(HomeEvent.DeleteGame("a"))
+            assertEquals(listOf("b"), assertIs<HomeUiState.Content>(expectMostRecentItem()).games.map { it.id })
+        }
+        assertEquals(1, repository.deleteCalls)
+    }
+
+    // AC-16
+    @Test
+    fun `the same row twice deletes once`() = runTest {
+        repository.add(testGame("a"))
+        val gate = CompletableDeferred<Unit>()
+        repository.deleteGate = gate
+        val vm = viewModel()
+
+        vm.onEvent(HomeEvent.DeleteGame("a"))
+        vm.onEvent(HomeEvent.DeleteGame("a"))
+        gate.complete(Unit)
+
+        assertEquals(1, repository.deleteCalls)
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    @Test
+    fun `two rows can be deleted one after the other`() = runTest {
+        repository.add(testGame("a"), testGame("b"))
+        val vm = viewModel()
+
+        vm.onEvent(HomeEvent.DeleteGame("a"))
+        vm.onEvent(HomeEvent.DeleteGame("b"))
+
+        assertEquals(2, repository.deleteCalls)
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    // AC-17
+    @Test
+    fun `a delete failure keeps the game and is reported`() = runTest {
+        repository.add(testGame("a"))
+        repository.failOnDelete = true
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onEvent(HomeEvent.DeleteGame("a"))
+            assertEquals(HomeEffect.DeleteFailed, awaitItem())
+        }
+        assertEquals(1, repository.saved.size)
+
+        // Not stuck: the row can be tried again.
+        repository.failOnDelete = false
+        vm.onEvent(HomeEvent.DeleteGame("a"))
+        assertEquals(emptyList(), repository.saved)
+    }
+
+    @Test
+    fun `a game already gone is not a failure`() = runTest {
+        repository.add(testGame("a")) // an active Game, so no Create game at launch
+        val vm = viewModel()
+
+        vm.effects.test {
+            vm.onEvent(HomeEvent.DeleteGame("missing"))
+            expectNoEvents()
+        }
     }
 }

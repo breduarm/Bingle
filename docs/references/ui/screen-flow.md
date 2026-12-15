@@ -7,7 +7,7 @@ Agreed 2026-12-12.
 ## Screens
 | Spec | Feature | Screen | Purpose |
 |---|---|---|---|
-| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (since spec 005, AC-1). |
+| 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (since spec 005, AC-1). Swiping a row reveals "Delete", which deletes it at once (spec 009). |
 | 001 | Games | Create game | Pick a date and a nickname. Opens by itself over Home at launch when there are no active games (spec 008). The same form edits a game's nickname and date ("Edit game", spec 008) from Game detail and Finished game. |
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. Its ⋮ menu deletes the game (spec 009); then back to Home. |
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
@@ -16,7 +16,7 @@ Agreed 2026-12-12.
 | 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. A sheet over Play, not a screen of its own: it opens by itself the first time, and from Play's "Patterns" action after that. |
 | 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. A modal (a dialog on Android, a full-screen cover on iOS) that only "Keep playing" closes. |
 | 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
-| 004 | History | History | Finished games, newest first. Stored on the device and needs no account. |
+| 004 | History | History | Finished games, newest first. Stored on the device and needs no account. Swiping a row reveals "Delete", which deletes it at once (spec 009). |
 | 004 | History | Finished game | Read-only view: the cards, the calls in order, and the wins (card, pattern, winning call). Its ⋮ menu deletes the game (spec 009); then back to History. |
 | 005 | Patterns | Settings | Opened from Home. Links to Patterns. Spec 007 adds optional sign-in and logout here. |
 | 005 | Patterns | Patterns | The pattern library: built-in patterns (read-only) and custom ones. |

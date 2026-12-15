@@ -26,7 +26,7 @@ val gamesModule: Module = module {
     factory { ObserveGameContentsUseCase(get()) }
     factory { DeleteGameUseCase(get()) }
     factory { TodayProvider(get()) }
-    factory { HomeViewModel(get()) }
+    factory { HomeViewModel(get(), get()) }
     factory { CreateGameViewModel(get(), get()) }
     factory { UpdateGameUseCase(get()) }
     factory { params -> EditGameViewModel(params.get<GameId>(), get(), get(), get()) }

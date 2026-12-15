@@ -21,6 +21,20 @@ final class HistoryModel {
         }
     }
 
+    /// Spec 009 AC-17: a swipe delete failed.
+    func observeEffects(onDeleteFailed: () -> Void) async {
+        for await effect in viewModel.effects {
+            switch onEnum(of: effect) {
+            case .deleteFailed:
+                onDeleteFailed()
+            }
+        }
+    }
+
+    func send(_ event: HistoryEvent) {
+        viewModel.onEvent(event: event)
+    }
+
     deinit {
         store.clear()
     }

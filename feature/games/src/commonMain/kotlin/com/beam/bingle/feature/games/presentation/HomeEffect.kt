@@ -8,4 +8,7 @@ sealed interface HomeEffect {
      * launch was handled, in state saved with Home.
      */
     data object OpenCreateGame : HomeEffect
+
+    /** A swipe delete failed and nothing was deleted (spec 009 AC-17): say so; the row stays. */
+    data object DeleteFailed : HomeEffect
 }

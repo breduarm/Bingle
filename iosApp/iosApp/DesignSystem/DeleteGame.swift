@@ -42,6 +42,32 @@ struct DeleteGamePrompt {
     }
 }
 
+/// The "Delete" swipe action of a Home or History row (spec 009 AC-3, AC-5b). It never deletes on a full swipe:
+/// the user taps the revealed button. The system keeps one row open, closes it on scroll or tap, follows the layout
+/// direction, and offers the action to VoiceOver.
+struct DeleteSwipeAction: ViewModifier {
+    let onDelete: () -> Void
+
+    func body(content: Content) -> some View {
+        content.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(role: .destructive, action: onDelete) {
+                Label("action_delete", systemImage: "trash")
+            }
+        }
+    }
+}
+
+extension View {
+    /// A swipe delete failed and nothing was deleted (spec 009 AC-17).
+    func deleteGameErrorAlert(isPresented: Binding<Bool>) -> some View {
+        alert("game_delete_error_title", isPresented: isPresented) {
+            Button("action_ok", role: .cancel) {}
+        } message: {
+            Text("game_delete_error_body")
+        }
+    }
+}
+
 /// The delete prompt and the delete error (spec 009 AC-5, AC-6, AC-17). Read-only bindings: each alert closes only
 /// through its buttons, and each button sends its own event.
 struct DeleteGameAlerts: ViewModifier {
