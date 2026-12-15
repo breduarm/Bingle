@@ -6,8 +6,9 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - [x] 2026-12-15: 11a built on `feat/011-i18n-android`: Q8 rule, completeness test, Spanish Compose texts, Binguerito on Android, review CSV, layout fixes (Play strip, dialogs, Pattern names)
 - [x] 11a: merged (#41)
 - [x] 2026-12-15: 11b built on `feat/011-i18n-ios`: iOS completeness checks, Spanish catalog, Binguerito on iOS, `es` region, Play strip and Clear button fixes
-- [ ] 11b: PR open, waiting for review
-- [ ] 11c: client corrections and close-out
+- [x] 11b: merged (#42)
+- [x] 2026-12-15: Card = "cartón" confirmed by the owner ("tabla" only in "Tabla llena"); the app already says "cartón" everywhere
+- [x] 2026-12-15: 11c: the client's review has no corrections, and the owner's manual checks passed (iOS, Android API 26); spec 011 Done
 
 ## Decision log
 - 2026-12-15 (owner): iOS Play strip text is capped at XXXL, because at the AX sizes it took the board's space; written into AC-16a.
@@ -24,4 +25,4 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - `iosApp.xcodeproj/project.pbxproj` has uncommitted Xcode changes that predate 011. The owner must decide on them before 11b edits `knownRegions`.
 
 ## Next session should start by
-- Reading this file and tasks.md. If 11b is merged, wait for the client's spreadsheet corrections, then branch `feat/011-i18n-corrections` for 11c. Apply corrections to `values-es/strings.xml`, then copy them to `Localizable.xcstrings` (the CSV's Spanish column is the source; `TranslationCompletenessTest` checks both match their English).
+- Nothing left for 011. Follow-ups are tech debt #13 (store listing in Spanish), #14 (largest font sizes) and #15 (Compose uses only the first language).

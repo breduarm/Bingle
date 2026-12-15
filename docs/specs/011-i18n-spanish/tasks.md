@@ -23,7 +23,7 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 ### Wrap-up 11a
 - [x] Docs: `GLOSSARY.md` pointer to the Spanish terms, `standards/compose.md` (every new key needs `values-es`), exec plan
 - [x] `/verify` passes; PR #41
-- [ ] Owner: manual check on an API 26 device or emulator (AC-15)
+- [x] Owner: manual check on an API 26 device or emulator, passed (AC-15)
 
 ## 11b: iOS
 - [x] `TranslationCompletenessTest` (iOS half): every `Localizable.xcstrings` key has a non-empty, `translated` `es` value, including every plural variation, with the same placeholders; `InfoPlist.xcstrings` has `es`. It fails first (AC-13, AC-18, AC-19).
@@ -32,11 +32,11 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `InfoPlist.xcstrings`: `CFBundleDisplayName` Bingle / Binguerito; `INFOPLIST_KEY_CFBundleDisplayName` in `Config.xcconfig` (AC-11)
 - [x] Manual pass in es-419 on the iPhone 16e simulator: every main screen, Bingo!, finish, History, Settings, Pattern list and editor ("Blackout" refused), at Large, XXXL and AX5; es-ES Spanish, fr-FR English. Fixed: the Play strip (falls back to two rows, text capped at XXXL so the board keeps its space) and the Pattern editor's "Borrar" button. Landscape not checked on iOS (no way to rotate the simulator from the command line): owner to check by hand. AC-4: iOS restarts the app on a language change (AC-4 accepts this) (AC-15 to AC-17, AC-16a)
 - [x] Docs: `standards/swift.md`, `ARCHITECTURE.md` (languages)
-- [ ] `/verify` passes; PR
-- [ ] Owner: iOS landscape check by hand (AC-15)
+- [x] `/verify` passes; PR (#42)
+- [x] Owner: iOS manual checks by hand, landscape included, passed (AC-15)
 
 ## 11c: client corrections and close-out
-- [ ] Apply the client's corrections from the spreadsheet to both platforms and to `BuiltInPatternNameCatalog`; update the spec's term table and `GLOSSARY.md` (AC-20)
-- [ ] Re-check the screens whose text changed (AC-15)
-- [ ] `/verify` passes
-- [ ] Spec `Status: Done`, exec plan to `completed/`, specs index
+- [x] Client review: no corrections (owner, 2026-12-15). Card = "cartón" confirmed; the term table is final (AC-20)
+- [x] Re-check the screens whose text changed: none changed (AC-15)
+- [x] `/verify` passes
+- [x] Spec `Status: Done`, exec plan to `completed/`, specs index

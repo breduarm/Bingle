@@ -1,6 +1,6 @@
 # Spec 011: Spanish language
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** specs [001](../001-games/spec.md) to [010](../010-play-board/spec.md) (every screen and message they define), [bingo rules](../../references/bingo-rules-us-75.md) (Calls, built-in Patterns, FREE), [glossary](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 4
 - **Source:** client requirement, decisions approved by the owner on 2026-12-15
@@ -30,23 +30,23 @@ Many of the client's players use their phones in Spanish, and today every word i
 3. As the client, I want to review the Spanish before release, so that it uses words my players know.
 
 ## Spanish terms for the domain
-The glossary terms map to these Spanish words in the UI. Rows marked **Owner** were decided by the owner on 2026-12-15. The rest are proposals that the client confirms in the review spreadsheet (AC-20).
+The glossary terms map to these Spanish words in the UI. Rows marked **Owner** were decided by the owner on 2026-12-15. The rest were proposals; the client's review came back with no changes (owner, 2026-12-15, AC-20), so every row is final.
 
 | English (glossary) | Spanish in the UI | Note |
 |---|---|---|
-| Game | partida | Already noted in the glossary. Client to confirm ("juego" is the alternative). |
-| Card | cartón (pl. cartones) | Client to confirm. Blackout is "Tabla llena", so ask whether the players call a Card "tabla". |
-| Sheet | hoja | Not shown in the UI until spec 006. Client to confirm. |
-| Cell | casilla | Client to confirm. |
+| Game | partida | Already noted in the glossary. |
+| Card | cartón (pl. cartones) | **Owner (2026-12-15):** "cartón", never "tabla"; "tabla" appears only in "Tabla llena". |
+| Sheet | hoja | Not shown in the UI until spec 006. |
+| Cell | casilla | |
 | FREE | LIBRE | **Owner** |
 | Pattern | modo de juego (pl. modos de juego) | **Owner**. The Pattern library is titled "Modos de juego". |
-| Call (noun) / call (verb) | número cantado / cantar | Client to confirm ("bola" is the alternative). |
-| Mark | marcar | Client to confirm. |
+| Call (noun) / call (verb) | número cantado / cantar | |
+| Mark | marcar | |
 | Bingo / Bingo! | bingo / ¡Bingo! | |
-| Draft | borrador | Client to confirm. |
-| Card editor | editor de cartón | Client to confirm. |
-| Built-in Patterns: Single line, Four corners, X, Blackout / Coverall | Línea, Cuatro esquinas, X, Tabla llena | Blackout = "Tabla llena": **Owner**. The other names: client to confirm. |
-| Home, History, Settings, Play | Inicio, Historial, Configuración, Jugar | Client to confirm. |
+| Draft | borrador | |
+| Card editor | editor de cartón | |
+| Built-in Patterns: Single line, Four corners, X, Blackout / Coverall | Línea, Cuatro esquinas, X, Tabla llena | Blackout = "Tabla llena": **Owner**. The other names: client review, no changes. |
+| Home, History, Settings, Play | Inicio, Historial, Configuración, Jugar | |
 
 ## Acceptance criteria
 ### Which language
@@ -102,7 +102,7 @@ The glossary terms map to these Spanish words in the UI. Rows marked **Owner** w
 
 ## Open questions
 - [x] **Q1. App name.** Decided (owner, 2026-12-15): "Binguerito" in Spanish, "Bingle" in every other language (AC-11).
-- [x] **Q2. Bingo vocabulary.** Decided (owner, 2026-12-15): Pattern = "modo de juego" ("Modos de juego"), FREE = "LIBRE", Blackout = "Tabla llena". The other words in the table are proposals, which the client confirms in the review spreadsheet (AC-20).
+- [x] **Q2. Bingo vocabulary.** Decided (owner, 2026-12-15): Pattern = "modo de juego" ("Modos de juego"), FREE = "LIBRE", Blackout = "Tabla llena". The other words in the table were proposals; the client's review approved them unchanged (AC-20).
 - [x] **Q3. Form of address.** Decided (owner, 2026-12-15): informal "tú" (AC-8).
 - [x] **Q4. Store listing.** Decided (owner, 2026-12-15): out of scope for 011. A Spanish Play Store and App Store listing is a separate task.
 - [x] **Q5. Several preferred languages.** Decided (owner, 2026-12-15): follow the platform's normal choice (AC-3).
