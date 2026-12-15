@@ -104,6 +104,8 @@ fun BingleNavHost() {
                 onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) },
                 // A finished Game never shows here (spec 004 AC-7). Pops only this entry, once.
                 onFinished = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                // Spec 009 AC-7: back to Home, which Game detail is always opened from.
+                onDeleted = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
             )
         }
         // Back pops Play with no prompt: nothing in it is ever unsaved (spec 003 AC-33).
@@ -128,7 +130,12 @@ fun BingleNavHost() {
         }
         composable<FinishedGame> { entry ->
             val gameId = entry.toRoute<FinishedGame>().gameId
-            FinishedGameRoute(gameId = gameId, onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) })
+            FinishedGameRoute(
+                gameId = gameId,
+                onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) },
+                // Spec 009 AC-8: back to History.
+                onDeleted = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
         }
         composable<EditGame> { entry ->
             // Pops only the editor, once: a repeated close can never pop the screen below.

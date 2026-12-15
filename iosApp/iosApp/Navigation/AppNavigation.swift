@@ -59,6 +59,11 @@ struct AppNavigation: View {
                         onFinished: {
                             guard path.last == .gameDetail(gameId: gameId) else { return }
                             path.removeLast()
+                        },
+                        // Spec 009 AC-7: back to Home.
+                        onDeleted: {
+                            guard path.last == .gameDetail(gameId: gameId) else { return }
+                            path.removeLast()
                         }
                     )
                 case .play(let gameId):
@@ -74,7 +79,11 @@ struct AppNavigation: View {
                         path.append(.finishedGame(gameId: gameId))
                     })
                 case .finishedGame(let gameId):
-                    FinishedGameView(gameId: gameId)
+                    // Spec 009 AC-8: back to History.
+                    FinishedGameView(gameId: gameId, onDeleted: {
+                        guard path.last == .finishedGame(gameId: gameId) else { return }
+                        path.removeLast()
+                    })
                 case .settings:
                     SettingsView(onOpenPatterns: {
                         guard path.last != .patterns else { return }

@@ -46,6 +46,20 @@ final class FinishedGameModel {
         }
     }
 
+    /// Spec 009 AC-8: the Game is deleted.
+    func observeEffects(onDeleted: () -> Void) async {
+        for await effect in viewModel.effects {
+            switch onEnum(of: effect) {
+            case .deleted:
+                onDeleted()
+            }
+        }
+    }
+
+    func send(_ event: FinishedGameEvent) {
+        viewModel.onEvent(event: event)
+    }
+
     deinit {
         store.clear()
     }

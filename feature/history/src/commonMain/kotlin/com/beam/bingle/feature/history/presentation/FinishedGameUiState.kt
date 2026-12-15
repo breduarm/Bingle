@@ -20,6 +20,11 @@ sealed interface FinishedGameUiState {
      * @property wins earliest winning Call first; empty means "No bingo in this game" (AC-15).
      * @property calls first Call first, numbered from 1 (AC-16).
      * @property cards every Card, Drafts included, in list order (AC-17).
+     * @property isDeletePromptShown "Delete game" asks first, always, for a finished Game (spec 009 AC-5); the prompt
+     *   counts [cards] and [calls].
+     * @property isDeleting a delete is under way: ignore further taps (spec 009 AC-16).
+     * @property deleteFailed the last delete failed and nothing was deleted (spec 009 AC-17); show it once, then send
+     *   [FinishedGameEvent.DeleteErrorShown].
      */
     data class Content(
         val nickname: String,
@@ -29,6 +34,9 @@ sealed interface FinishedGameUiState {
         val patterns: List<PatternResultUi>,
         val calls: List<FinishedCallUi>,
         val cards: List<FinishedCardUi>,
+        val isDeletePromptShown: Boolean = false,
+        val isDeleting: Boolean = false,
+        val deleteFailed: Boolean = false,
     ) : FinishedGameUiState
 }
 

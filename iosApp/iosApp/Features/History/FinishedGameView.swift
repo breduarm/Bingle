@@ -6,20 +6,44 @@ struct FinishedGameView: View {
     /// "Edit game" is shown (spec 008 AC-2), as a sheet like Create game.
     @State private var isEditingGame = false
     private let gameId: String
+    private let onDeleted: () -> Void
 
-    init(gameId: String) {
+    /// `onDeleted`: the Game is deleted, so go back to History (spec 009 AC-8).
+    init(gameId: String, onDeleted: @escaping () -> Void) {
         self.gameId = gameId
+        self.onDeleted = onDeleted
         _model = State(initialValue: FinishedGameModel(gameId: gameId))
     }
 
     var body: some View {
-        FinishedGameContent(state: model.state, onEditGame: { isEditingGame = true })
+        FinishedGameContent(
+            state: model.state,
+            onEditGame: { isEditingGame = true },
+            onDeleteGame: { model.send(FinishedGameEventDeleteTapped.shared) }
+        )
+            .modifier(deleteAlerts)
             .task { await model.observe() }
+            .task { await model.observeEffects(onDeleted: onDeleted) }
             .sheet(isPresented: $isEditingGame) {
                 NavigationStack {
                     EditGameView(gameId: gameId, onClose: { isEditingGame = false })
                 }
             }
+    }
+}
+
+private extension FinishedGameView {
+    /// A finished Game always asks first (spec 009 AC-5); the prompt counts its Cards and Calls.
+    var deleteAlerts: DeleteGameAlerts {
+        let game: FinishedGameUiStateContent? = if case .content(let game) = onEnum(of: model.state) { game } else { nil }
+        return DeleteGameAlerts(
+            prompt: game.map { DeleteGamePrompt(nickname: $0.nickname, date: $0.date, cardCount: Int32($0.cards.count), callCount: Int32($0.calls.count)) },
+            isPromptShown: game?.isDeletePromptShown ?? false,
+            failed: game?.deleteFailed ?? false,
+            onConfirm: { model.send(FinishedGameEventDeleteConfirmed.shared) },
+            onDismiss: { model.send(FinishedGameEventDeleteDismissed.shared) },
+            onErrorShown: { model.send(FinishedGameEventDeleteErrorShown.shared) }
+        )
     }
 }
 
@@ -29,14 +53,19 @@ struct FinishedGameView: View {
 struct FinishedGameContent: View {
     let state: FinishedGameUiState
     let onEditGame: () -> Void
+    let onDeleteGame: () -> Void
 
     var body: some View {
         content
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if case .content = onEnum(of: state) {
+                if case .content(let game) = onEnum(of: state) {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("action_edit_game", action: onEditGame)
+                        Button("action_edit_game", action: onEditGame).disabled(game.isDeleting)
+                    }
+                    // Spec 009 AC-2.
+                    ToolbarItem(placement: .primaryAction) {
+                        GameOverflowMenu(isDisabled: game.isDeleting, onDeleteGame: onDeleteGame)
                     }
                 }
             }
@@ -219,23 +248,26 @@ private enum FinishedPreviews {
             cards: [
                 card("a", number: 1, wins: [CardWinUi(patternName: singleLine, winningCells: [15, 16, 17, 18, 19].map { KotlinInt(int: $0) })]),
                 card("d", number: 2, isDraft: true),
-            ]
+            ],
+            isDeletePromptShown: false,
+            isDeleting: false,
+            deleteFailed: false
         )
     }
 }
 
 #Preview("Content") {
-    NavigationStack { FinishedGameContent(state: FinishedPreviews.content, onEditGame: {}) }
+    NavigationStack { FinishedGameContent(state: FinishedPreviews.content, onEditGame: {}, onDeleteGame: {}) }
 }
 
 #Preview("Error") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateError.shared, onEditGame: {}) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateError.shared, onEditGame: {}, onDeleteGame: {}) }
 }
 
 #Preview("Not found") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateNotFound.shared, onEditGame: {}) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateNotFound.shared, onEditGame: {}, onDeleteGame: {}) }
 }
 
 #Preview("Loading") {
-    NavigationStack { FinishedGameContent(state: FinishedGameUiStateLoading.shared, onEditGame: {}) }
+    NavigationStack { FinishedGameContent(state: FinishedGameUiStateLoading.shared, onEditGame: {}, onDeleteGame: {}) }
 }

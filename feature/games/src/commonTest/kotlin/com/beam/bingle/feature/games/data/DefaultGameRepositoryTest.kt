@@ -2,9 +2,11 @@ package com.beam.bingle.feature.games.data
 
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.database.GameContentsRow
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.games.domain.GameContents
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -89,5 +91,31 @@ class DefaultGameRepositoryTest {
 
         dao.updateFailure = CancellationException("cancelled")
         assertFailsWith<CancellationException> { repository.update(GameId("g1"), "X", LocalDate(2026, 12, 12)) }
+    }
+
+    // Spec 009
+    @Test
+    fun `deletes a game and reports a missing one`() = runTest {
+        repository.create(game)
+
+        assertEquals(AppResult.Success(true), repository.delete(GameId("g1")))
+        assertEquals(emptyList(), dao.rows.value)
+        assertEquals(AppResult.Success(false), repository.delete(GameId("g1")))
+    }
+
+    @Test
+    fun `maps a delete exception to a storage error`() = runTest {
+        repository.create(game)
+        dao.deleteFailure = IllegalStateException("disk full")
+
+        assertEquals(AppResult.Failure(AppError.Storage), repository.delete(GameId("g1")))
+    }
+
+    @Test
+    fun `reads what a game holds`() = runTest {
+        dao.contents.value = mapOf("g1" to GameContentsRow(cardCount = 3, callCount = 12))
+
+        assertEquals(GameContents(cardCount = 3, callCount = 12), repository.observeContents(GameId("g1")).first())
+        assertEquals(GameContents(cardCount = 0, callCount = 0), repository.observeContents(GameId("other")).first())
     }
 }

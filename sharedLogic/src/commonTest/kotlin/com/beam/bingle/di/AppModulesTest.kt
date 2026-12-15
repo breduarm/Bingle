@@ -5,6 +5,7 @@ import com.beam.bingle.core.common.IdGenerator
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.FinishedGameRow
+import com.beam.bingle.core.database.GameContentsRow
 import com.beam.bingle.core.database.GameDao
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PatternDao
@@ -84,6 +85,8 @@ class AppModulesTest : KoinTest {
                     override fun observeFinished(): Flow<List<FinishedGameRow>> = flowOf(emptyList())
                     override suspend fun insert(game: GameEntity) = Unit
                     override suspend fun update(id: String, nickname: String, date: String): Int = 0
+                    override fun observeContents(id: String): Flow<GameContentsRow> = flowOf(GameContentsRow(0, 0))
+                    override suspend fun delete(id: String): Int = 0
                 }
             }
             single<CardDao> {

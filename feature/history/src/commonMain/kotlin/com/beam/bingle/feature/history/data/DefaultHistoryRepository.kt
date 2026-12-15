@@ -27,6 +27,16 @@ internal class DefaultHistoryRepository(private val gameDao: GameDao, private va
 
     override fun observeGame(id: GameId): Flow<Game?> = gameDao.observeById(id.value).map { it?.toGame() }
 
+    override suspend fun delete(id: GameId): AppResult<Boolean> =
+        try {
+            AppResult.Success(gameDao.delete(id.value) > 0)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Not logged: there is no logger yet (tech-debt #7).
+            AppResult.Failure(AppError.Storage)
+        }
+
     override suspend fun loadFinishedGame(id: GameId): AppResult<FinishedGame?> =
         try {
             val game = gameDao.getById(id.value)?.toGame()?.takeIf { it.finishedAt != null }

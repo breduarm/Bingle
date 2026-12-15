@@ -20,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -61,6 +63,8 @@ import com.beam.bingle.feature.history.presentation.CardWinUi
 import com.beam.bingle.feature.history.presentation.FinishedCallUi
 import com.beam.bingle.feature.history.presentation.FinishedCardUi
 import com.beam.bingle.feature.history.presentation.FinishedCellUi
+import com.beam.bingle.feature.history.presentation.FinishedGameEffect
+import com.beam.bingle.feature.history.presentation.FinishedGameEvent
 import com.beam.bingle.feature.history.presentation.FinishedGameUiState
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel
 import com.beam.bingle.feature.history.presentation.FinishedWinUi
@@ -69,6 +73,9 @@ import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.DeleteGameDialog
+import com.beam.bingle.ui.designsystem.DeleteGameErrorAlert
+import com.beam.bingle.ui.designsystem.GameOverflowMenu
 import com.beam.bingle.ui.designsystem.GridCell
 import com.beam.bingle.ui.designsystem.ReadOnlyCardGrid
 import com.beam.bingle.ui.designsystem.callText
@@ -87,10 +94,19 @@ import org.koin.core.parameter.parametersOf
 fun FinishedGameRoute(
     gameId: String,
     onEditGame: () -> Unit,
+    onDeleted: () -> Unit,
     viewModel: FinishedGameViewModel = koinViewModel(key = "finished:$gameId") { parametersOf(GameId(gameId)) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    FinishedGameScreen(state, onEditGame)
+    val currentOnDeleted by rememberUpdatedState(onDeleted)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                FinishedGameEffect.Deleted -> currentOnDeleted()
+            }
+        }
+    }
+    FinishedGameScreen(state, onEditGame, viewModel::onEvent)
 }
 
 /**
@@ -99,7 +115,8 @@ fun FinishedGameRoute(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FinishedGameScreen(state: FinishedGameUiState, onEditGame: () -> Unit) {
+fun FinishedGameScreen(state: FinishedGameUiState, onEditGame: () -> Unit, onEvent: (FinishedGameEvent) -> Unit) {
+    if (state is FinishedGameUiState.Content) DeleteDialogs(state, onEvent)
     Scaffold(
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty, as in Game detail.
         topBar = {
@@ -108,7 +125,9 @@ fun FinishedGameScreen(state: FinishedGameUiState, onEditGame: () -> Unit) {
                 actions = {
                     // Spec 008 AC-2: only the nickname and date can change; everything else stays read-only.
                     if (state is FinishedGameUiState.Content) {
-                        TextButton(onClick = onEditGame) { Text(stringResource(Res.string.action_edit_game)) }
+                        TextButton(onClick = onEditGame, enabled = !state.isDeleting) { Text(stringResource(Res.string.action_edit_game)) }
+                        // Spec 009 AC-2.
+                        GameOverflowMenu(onDeleteGame = { onEvent(FinishedGameEvent.DeleteTapped) }, enabled = !state.isDeleting)
                     }
                 },
             )
@@ -121,6 +140,22 @@ fun FinishedGameScreen(state: FinishedGameUiState, onEditGame: () -> Unit) {
             FinishedGameUiState.Error -> CenteredMessage(stringResource(Res.string.finished_error), modifier)
             is FinishedGameUiState.Content -> FinishedGameContent(state, modifier)
         }
+    }
+}
+
+@Composable
+private fun DeleteDialogs(state: FinishedGameUiState.Content, onEvent: (FinishedGameEvent) -> Unit) {
+    when {
+        state.deleteFailed -> DeleteGameErrorAlert(onDismiss = { onEvent(FinishedGameEvent.DeleteErrorShown) })
+        // A finished Game always asks first (spec 009 AC-5).
+        state.isDeletePromptShown -> DeleteGameDialog(
+            nickname = state.nickname,
+            date = state.date,
+            cardCount = state.cards.size,
+            callCount = state.calls.size,
+            onConfirm = { onEvent(FinishedGameEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(FinishedGameEvent.DeleteDismissed) },
+        )
     }
 }
 
@@ -309,6 +344,7 @@ private fun FinishedGameContentPreview() = BingleTheme {
             ),
         ),
         onEditGame = {},
+        onEvent = {},
     )
 }
 
@@ -326,17 +362,37 @@ private fun FinishedGameNoBingoPreview() = BingleTheme {
             cards = listOf(previewCard("a", 1)),
         ),
         onEditGame = {},
+        onEvent = {},
     )
 }
 
 @Preview
 @Composable
-private fun FinishedGameErrorPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Error, onEditGame = {}) }
+private fun FinishedGameDeletePromptPreview() = BingleTheme {
+    FinishedGameScreen(
+        FinishedGameUiState.Content(
+            nickname = "Bingo night",
+            date = LocalDate(2026, 12, 5),
+            finishedAt = LocalDateTime(2026, 12, 5, 22, 5),
+            wins = emptyList(),
+            patterns = emptyList(),
+            calls = previewCallsUi.take(3),
+            cards = listOf(previewCard("a", 1)),
+            isDeletePromptShown = true,
+        ),
+        onEditGame = {},
+        onEvent = {},
+    )
+}
 
 @Preview
 @Composable
-private fun FinishedGameNotFoundPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.NotFound, onEditGame = {}) }
+private fun FinishedGameErrorPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Error, onEditGame = {}, onEvent = {}) }
 
 @Preview
 @Composable
-private fun FinishedGameLoadingPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Loading, onEditGame = {}) }
+private fun FinishedGameNotFoundPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.NotFound, onEditGame = {}, onEvent = {}) }
+
+@Preview
+@Composable
+private fun FinishedGameLoadingPreview() = BingleTheme { FinishedGameScreen(FinishedGameUiState.Loading, onEditGame = {}, onEvent = {}) }
