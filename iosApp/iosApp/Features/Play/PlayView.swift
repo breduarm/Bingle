@@ -144,18 +144,45 @@ struct PlayContent: View {
         } else if state.isLoading {
             Color.clear
         } else {
-            // Spec 010 portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row,
-            // which stays in place under it (AC-2, AC-12, AC-13).
-            VStack(spacing: 0) {
-                PatternsHeader(state: state, send: send)
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                CallBoardView(board: state.board, isEnabled: state.isBoardEnabled, send: send)
-                Divider()
-                CallStrip(state: state, latestCallSize: latestCallSize, send: send)
-                CardsRow(state: state)
+            // Spec 010. Portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row,
+            // which stays in place under it (AC-2, AC-12, AC-13). Wider than tall (AC-19): the board on the
+            // leading side, the rest on the other. Everything lives in the ViewModel, so turning loses nothing.
+            GeometryReader { geometry in
+                if geometry.size.width > geometry.size.height {
+                    HStack(spacing: 0) {
+                        board.frame(maxWidth: .infinity)
+                        Divider()
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 0) {
+                                patterns
+                                CallStrip(state: state, latestCallSize: latestCallSize, send: send)
+                                CardsRow(state: state)
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        patterns
+                        board
+                        Divider()
+                        CallStrip(state: state, latestCallSize: latestCallSize, send: send)
+                        CardsRow(state: state)
+                    }
+                }
             }
         }
+    }
+
+    private var patterns: some View {
+        PatternsHeader(state: state, send: send)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+    }
+
+    private var board: some View {
+        CallBoardView(board: state.board, isEnabled: state.isBoardEnabled, send: send)
     }
 }
 
@@ -300,6 +327,12 @@ private struct CardsRow: View {
 }
 
 #Preview("Playing") {
+    NavigationStack {
+        PlayContent(state: PlayPreviews.playing, title: "Friday at St. Mary's", send: { _ in })
+    }
+}
+
+#Preview("Landscape", traits: .landscapeLeft) {
     NavigationStack {
         PlayContent(state: PlayPreviews.playing, title: "Friday at St. Mary's", send: { _ in })
     }

@@ -23,8 +23,8 @@ Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md). Tests come first in each s
 - [ ] `/verify`; PR
 
 ## 10c — Landscape, close-out
-- [ ] [P] Android: side by side when wider than tall (AC-19)
-- [ ] [P] iOS: the same
+- [x] [P] Android: side by side when wider than tall (AC-19)
+- [x] [P] iOS: the same
 - [ ] Manual: rotate during play on both platforms; nothing lost
-- [ ] Docs: spec `Done`, exec plan to `completed/`, specs README
-- [ ] `/verify`; PR
+- [x] Docs: spec `Done`, exec plan to `completed/`, specs README
+- [x] `/verify`; PR

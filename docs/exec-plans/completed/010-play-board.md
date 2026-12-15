@@ -7,7 +7,8 @@ Spec: ../../specs/010-play-board/spec.md · Branch: feat/010-play-board (10a), t
 - [x] 2026-12-15: 10a review fixed: a kept win must hold at its own winning Call; a win that no longer holds at it is removed, and the same Card completing the reopened Pattern by another shape is announced again, as the client chose (spec AC-7 updated); same-key re-add pinned by a DAO test; a `removeCall` that finds no Call changes nothing; Undo waits for taps; tech debt #12 for deleted custom Patterns and the Card-edit path
 - [x] 2026-12-15: 10a PR #36 merged
 - [x] 2026-12-15: 10b: keypad and Undo removed from shared logic, data and tests (keypad-only and Undo-only tests deleted; the rest now tap the board; Undo's rules kept as board tests: removing the last Call with its win, back to no Calls). `CallBoard`/`CallBoardView`, the strip, and the fixed Cards row of compact Cards (96dp/pt) on both platforms; `CallKeypad.kt` and `CallKeypadView.swift` deleted. Android checked on the emulator (~400dp wide): 4 whole Cards and part of a 5th, taps call and remove. iOS builds and runs on the iPhone 17 Pro Max simulator (layout not driven from the shell; 8 + 4×96 + 3×8 = 416pt of 440). Review fixed: "not called" spoken on both platforms, iOS 48pt All calls and OK, compact Card text at a fixed size on both (it no longer grows with the font scale, which clipped it), iOS board color tokens, a called number's outline on both, `★` in the string catalogs, stale keypad comments
-- [ ] next: 10b manual checks by the client (iPhone 17 Pro Max, a small phone, TalkBack, VoiceOver), PR; then 10c
+- [x] 2026-12-15: 10b PR #37 merged after the client's checks
+- [x] 2026-12-15: 10c: side by side when wider than tall on both platforms (Android `BoxWithConstraints`, iOS `GeometryReader`): the board on the start side; the chips, the strip and the Cards row on the other, which scrolls if the screen is short. Android rotated on the emulator during play, both ways: the Calls, marks and wins stay. iOS builds; rotation left to the client's check
 
 ## Decision log
 - 2026-12-15: a win must hold at its own winning Call, or it is removed. The client chose (over keeping it quietly, moved to another Call) that the same Card completing the reopened Pattern by another shape is a new Bingo!, with the latest remaining Call, like any other Card (spec AC-7).
@@ -18,4 +19,4 @@ Spec: ../../specs/010-play-board/spec.md · Branch: feat/010-play-board (10a), t
 - A new `PlayMessage` case breaks the exhaustive `when`/`switch` on both platforms, so 10a already carries the "B-7 removed" text, though nothing sends it until the board exists.
 
 ## Next session should start by
-- Reading this file and tasks.md, then 10c (landscape) once the 10b PR is merged.
+- Nothing: spec 010 is done once the 10c PR is merged. The roadmap continues with spec 006 (import).
