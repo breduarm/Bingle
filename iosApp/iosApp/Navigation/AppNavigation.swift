@@ -15,13 +15,21 @@ struct AppNavigation: View {
 
     @State private var path: [Route] = []
     @State private var isCreatingGame = false
+    /// Home's model, created once per launch: its one-time "open Create game" effect must not be sent twice (spec 008).
+    @State private var home = HomeModel()
     /// Set when a Game is created; opened once the Create game sheet has gone.
     @State private var createdGameId: String?
 
     var body: some View {
         NavigationStack(path: $path) {
             HomeView(
+                model: home,
                 onCreateGame: { isCreatingGame = true }, // a Bool: a double tap can't open two sheets
+                // Only over Home itself: a late effect never covers a screen the user has moved on to.
+                onLaunchCreateGame: {
+                    guard path.isEmpty else { return }
+                    isCreatingGame = true
+                },
                 onOpenGame: { gameId in
                     // Ignore a second tap that would push the same Game twice.
                     guard path.last != .gameDetail(gameId: gameId) else { return }

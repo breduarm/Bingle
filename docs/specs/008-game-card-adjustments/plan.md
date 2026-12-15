@@ -84,7 +84,7 @@ class HomeViewModel { /* … */ val effects: Flow<HomeEffect> }
 ## Risks & open questions
 - **A forgotten number saves silently as lucky numbers.** This is the client's choice (option C). The empty-Cell note and the live tag are the safeguard, and the client can watch for it in use.
 - **The "Lucky numbers" tag while typing a standard card:** with empty counted as FREE, the tag shows until the 24th number is typed. That's true of what Save would do, but it may read as noise. If the client dislikes it, the tag could be hidden while the empty-Cell note is up. That's a small follow-up.
-- **Launch on Android after the back stack is restored** (process death with Home on top): a new `HomeViewModel` counts as a launch, so Create game may open again. That's acceptable, because it *is* a relaunch.
+- **Launch on Android after the back stack is restored** (process death, or a destroyed activity): a new `HomeViewModel` sends the effect again. *Corrected during 8c:* that is not a cold start (AC-7), and with Create game restored on top it would reopen right after Cancel (AC-8). Home remembers that the launch was handled in `rememberSaveable` state, saved with its back-stack entry, so a restore ignores the new effect; a true cold start has no saved state. No new dependency (a `SavedStateHandle` in the ViewModel would add one).
 
 ## New dependencies / ADRs
 None. No migration (`GameDao.update` is a query).

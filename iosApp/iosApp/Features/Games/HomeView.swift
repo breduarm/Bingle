@@ -2,8 +2,11 @@ import SwiftUI
 import Shared
 
 struct HomeView: View {
-    @State private var model = HomeModel()
+    /// Owned by `AppNavigation`, so it is created once per launch, not on every navigation re-render.
+    let model: HomeModel
     let onCreateGame: () -> Void
+    /// Spec 008 AC-7: the app opened with no active Games.
+    let onLaunchCreateGame: () -> Void
     let onOpenGame: (String) -> Void
     let onOpenHistory: () -> Void
     let onOpenSettings: () -> Void
@@ -17,6 +20,8 @@ struct HomeView: View {
             onOpenSettings: onOpenSettings
         )
             .task { await model.observe() }
+            // Create game as a sheet over Home, so Cancel shows the empty Home (spec 008 AC-7, AC-8).
+            .task { await model.observeEffects(onOpenCreateGame: onLaunchCreateGame) }
     }
 }
 

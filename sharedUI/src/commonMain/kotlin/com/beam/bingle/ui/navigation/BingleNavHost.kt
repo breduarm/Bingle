@@ -76,6 +76,9 @@ fun BingleNavHost() {
                 onOpenGame = { gameId -> if (entry.isResumed()) navController.navigate(GameDetail(gameId)) },
                 onOpenHistory = { if (entry.isResumed()) navController.navigate(History) },
                 onOpenSettings = { if (entry.isResumed()) navController.navigate(Settings) },
+                // Sent once per launch, possibly before Home is resumed; Create game stacks on Home, so Cancel and
+                // back from its Game detail both land on Home (spec 008 AC-7 to AC-9).
+                onLaunchCreateGame = { if (navController.currentBackStackEntry == entry) navController.navigate(CreateGame) },
             )
         }
         composable<CreateGame> {

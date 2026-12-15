@@ -21,6 +21,16 @@ final class HomeModel {
         }
     }
 
+    /// Spec 008 AC-7: the app opened with no active Games. Sent at most once per launch.
+    func observeEffects(onOpenCreateGame: () -> Void) async {
+        for await effect in viewModel.effects {
+            switch onEnum(of: effect) {
+            case .openCreateGame:
+                onOpenCreateGame()
+            }
+        }
+    }
+
     deinit {
         store.clear()
     }

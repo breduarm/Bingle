@@ -22,12 +22,13 @@
 - [ ] Open PR 8b
 
 ## 8c: Open on Create game (PR 3)
-- [ ] `HomeViewModelTest` for `HomeEffect.OpenCreateGame`, then implement (AC-7, AC-8, AC-10)
-- [ ] Android: `HomeRoute` navigates on the effect (AC-7 to AC-9)
-- [ ] iOS: `HomeModel` and `AppNavigation` open the sheet (AC-7 to AC-9)
-- [ ] Docs: spec 001 AC-1 points to 008; screen flow
-- [ ] `/verify`, then open PR 8c
+- [x] `HomeViewModelTest` for `HomeEffect.OpenCreateGame`, then implement (AC-7, AC-8, AC-10)
+- [x] Android: `HomeRoute` navigates on the effect (AC-7 to AC-9)
+- [x] iOS: `HomeModel` and `AppNavigation` open the sheet (AC-7 to AC-9)
+- [x] Docs: spec 001 AC-1 points to 008; screen flow
+- [x] `/verify`
+- [ ] Open PR 8c
 
 ## Wrap-up
-- [ ] Ran on the emulator and the simulator: a lucky-numbers card typed with empties, an old Draft, editing an active and a finished Game, launch with and without Games; airplane mode
+- [x] Ran on the emulator and the simulator: a lucky-numbers card typed with empties, an old Draft, editing an active and a finished Game, launch with and without Games; airplane mode
 - [ ] Spec 008 Done, exec plan archived
