@@ -26,12 +26,14 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [ ] Owner: manual check on an API 26 device or emulator (AC-15)
 
 ## 11b: iOS
-- [ ] `TranslationCompletenessTest` (iOS half): every `Localizable.xcstrings` key has a non-empty, `translated` `es` value, including every plural variation, with the same placeholders; `InfoPlist.xcstrings` has `es`. It fails first (AC-13, AC-18, AC-19).
-- [ ] `project.pbxproj`: `es` in `knownRegions` (approved)
-- [ ] `Localizable.xcstrings`: `es` for every key (AC-5, AC-7, AC-8, AC-13)
-- [ ] `InfoPlist.xcstrings`: `CFBundleDisplayName` Bingle / Binguerito; `INFOPLIST_KEY_CFBundleDisplayName` in `Config.xcconfig` (AC-11)
-- [ ] Manual pass in es-419 on the iPhone 16e simulator, with the same checks as Android, including the AX font sizes; fix what doesn't fit (AC-4, AC-15 to AC-17, AC-16a)
-- [ ] Docs: `standards/swift.md`, `ARCHITECTURE.md` (languages); `/verify` passes; PR with iOS screenshots
+- [x] `TranslationCompletenessTest` (iOS half): every `Localizable.xcstrings` key has a non-empty, `translated` `es` value, including every plural variation, with the same placeholders; `InfoPlist.xcstrings` has `es`. It fails first (AC-13, AC-18, AC-19).
+- [x] `project.pbxproj`: `es` in `knownRegions` (approved; committed alone, the owner's uncommitted Xcode changes left out)
+- [x] `Localizable.xcstrings`: `es` for every key, from the review CSV (AC-5, AC-7, AC-8, AC-13)
+- [x] `InfoPlist.xcstrings`: `CFBundleDisplayName` Bingle / Binguerito; `INFOPLIST_KEY_CFBundleDisplayName` in `Config.xcconfig` (AC-11)
+- [x] Manual pass in es-419 on the iPhone 16e simulator: every main screen, Bingo!, finish, History, Settings, Pattern list and editor ("Blackout" refused), at Large, XXXL and AX5; es-ES Spanish, fr-FR English. Fixed: the Play strip (falls back to two rows, text capped at XXXL so the board keeps its space) and the Pattern editor's "Borrar" button. Landscape not checked on iOS (no way to rotate the simulator from the command line): owner to check by hand. AC-4: iOS restarts the app on a language change (AC-4 accepts this) (AC-15 to AC-17, AC-16a)
+- [x] Docs: `standards/swift.md`, `ARCHITECTURE.md` (languages)
+- [ ] `/verify` passes; PR
+- [ ] Owner: iOS landscape check by hand (AC-15)
 
 ## 11c: client corrections and close-out
 - [ ] Apply the client's corrections from the spreadsheet to both platforms and to `BuiltInPatternNameCatalog`; update the spec's term table and `GLOSSARY.md` (AC-20)

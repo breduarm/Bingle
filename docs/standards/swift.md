@@ -27,6 +27,7 @@ iosApp/iosApp/
 - Use `switch` over SKIE-generated enums (`onEnum(of:)`) for sealed states. Make the switch exhaustive, with no `default`.
 - Views are small and preview-able: give each `View` a `#Preview` with fake state.
 - Strings go in a String Catalog (`Localizable.xcstrings`), with no hard-coded user-facing text. Support Dynamic Type and Dark Mode.
+- Every new key needs a translated `es` entry, with the same placeholders, and a plural needs `one` and `other` (spec 011). `TranslationCompletenessTest` fails `./gradlew build` and `allTests` otherwise; Xcode alone won't show it. Spanish's `many` plural falls back to `other`, which is enough for the app's counts.
 - Style: Swift API Design Guidelines, 4-space indentation, `final class` by default.
 
 ## Xcode project
