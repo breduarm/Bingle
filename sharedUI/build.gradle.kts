@@ -61,3 +61,14 @@ kotlin {
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
 }
+
+// Spec 011: TranslationCompletenessTest reads the iOS catalogs too. Declared as inputs, so a change made only in Xcode
+// runs the test again instead of leaving it up to date.
+tasks.matching { it.name == "testAndroidHostTest" }.configureEach {
+    inputs.files(
+        rootProject.file("iosApp/iosApp/Localizable.xcstrings"),
+        rootProject.file("iosApp/iosApp/InfoPlist.xcstrings"),
+        rootProject.file("androidApp/src/main/res/values/strings.xml"),
+        rootProject.file("androidApp/src/main/res/values-es/strings.xml"),
+    ).withPropertyName("translationFiles").optional()
+}

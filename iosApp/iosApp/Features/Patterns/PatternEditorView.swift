@@ -131,7 +131,9 @@ struct PatternEditorContent: View {
             Text("pattern_cell_count \(state.cellCount)").font(.headline)
             Spacer()
             Button { send(PatternEditorEventClear.shared) } label: {
-                Text("pattern_editor_clear").frame(minHeight: 48).padding(.horizontal, 8).contentShape(Rectangle())
+                // Keeps its width, so "Borrar" never splits at the largest text sizes; the count wraps instead (spec 011 AC-16a).
+                Text("pattern_editor_clear").fixedSize(horizontal: true, vertical: false)
+                    .frame(minHeight: 48).padding(.horizontal, 8).contentShape(Rectangle())
             }
                 .buttonStyle(.bordered)
                 .disabled(!state.canEdit || state.cellCount == 0)

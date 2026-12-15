@@ -9,6 +9,12 @@
             "state" : "translated",
             "value" : "Add card"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar cartón"
+          }
         }
       }
     },
@@ -19,6 +25,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         }
       }
@@ -31,6 +43,12 @@
             "state" : "translated",
             "value" : "Create"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear"
+          }
         }
       }
     },
@@ -41,6 +59,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Create game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear partida"
           }
         }
       }
@@ -53,6 +77,12 @@
             "state" : "translated",
             "value" : "Delete"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar"
+          }
         }
       }
     },
@@ -63,6 +93,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete all"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar todo"
           }
         }
       }
@@ -75,6 +111,12 @@
             "state" : "translated",
             "value" : "Delete all games"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar todas las partidas"
+          }
         }
       }
     },
@@ -85,6 +127,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar partida"
           }
         }
       }
@@ -97,6 +145,12 @@
             "state" : "translated",
             "value" : "Discard"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Descartar"
+          }
         }
       }
     },
@@ -107,6 +161,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listo"
           }
         }
       }
@@ -119,6 +179,12 @@
             "state" : "translated",
             "value" : "Edit game"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar partida"
+          }
         }
       }
     },
@@ -129,6 +195,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep editing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir editando"
           }
         }
       }
@@ -141,6 +213,12 @@
             "state" : "translated",
             "value" : "More options"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más opciones"
+          }
         }
       }
     },
@@ -151,6 +229,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aceptar"
           }
         }
       }
@@ -163,6 +247,12 @@
             "state" : "translated",
             "value" : "Play"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar"
+          }
         }
       }
     },
@@ -173,6 +263,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar"
           }
         }
       }
@@ -185,6 +281,12 @@
             "state" : "translated",
             "value" : "Save"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar"
+          }
         }
       }
     },
@@ -195,6 +297,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save anyway"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar de todos modos"
           }
         }
       }
@@ -207,6 +315,12 @@
             "state" : "translated",
             "value" : "Save as draft"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar como borrador"
+          }
         }
       }
     },
@@ -217,6 +331,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bingo! %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Bingo! %@"
           }
         }
       }
@@ -229,6 +349,12 @@
             "state" : "translated",
             "value" : "Keep playing"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seguir jugando"
+          }
         }
       }
     },
@@ -240,6 +366,12 @@
             "state" : "translated",
             "value" : "BINGO!"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡BINGO!"
+          }
         }
       }
     },
@@ -247,6 +379,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@"
@@ -262,6 +400,12 @@
             "state" : "translated",
             "value" : "Incomplete"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incompleto"
+          }
         }
       }
     },
@@ -272,6 +416,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Card %1$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartón %1$d"
           }
         }
       }
@@ -284,6 +434,12 @@
             "state" : "translated",
             "value" : "Lucky numbers"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números de la suerte"
+          }
         }
       }
     },
@@ -294,6 +450,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add each paper card you're playing, one at a time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega uno por uno los cartones de papel con los que juegas."
           }
         }
       }
@@ -306,6 +468,12 @@
             "state" : "translated",
             "value" : "Couldn't load the cards."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar los cartones."
+          }
         }
       }
     },
@@ -316,6 +484,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fecha"
           }
         }
       }
@@ -328,6 +502,12 @@
             "state" : "translated",
             "value" : "Enter a nickname"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe un nombre"
+          }
         }
       }
     },
@@ -338,6 +518,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use %d characters or fewer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa %d caracteres o menos"
           }
         }
       }
@@ -350,6 +536,12 @@
             "state" : "translated",
             "value" : "Couldn't save the game. Try again."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar la partida. Inténtalo de nuevo."
+          }
         }
       }
     },
@@ -357,6 +549,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d / %2$d"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$d / %2$d"
@@ -372,6 +570,12 @@
             "state" : "translated",
             "value" : "%1$d of %2$d characters"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d de %2$d caracteres"
+          }
         }
       }
     },
@@ -382,6 +586,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nickname"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre"
           }
         }
       }
@@ -394,6 +604,12 @@
             "state" : "translated",
             "value" : "e.g. Friday at St. Mary's"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p. ej., Viernes en el salón"
+          }
         }
       }
     },
@@ -404,6 +620,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva partida"
           }
         }
       }
@@ -428,6 +650,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partida activa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partidas activas"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -438,6 +678,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ will be deleted, with all their cards, calls and wins. Patterns are kept. This can't be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminará lo siguiente: %@, con todos sus cartones, números cantados y bingos. Los modos de juego se conservan. Esta acción no se puede deshacer."
           }
         }
       }
@@ -450,6 +696,12 @@
             "state" : "translated",
             "value" : "All games deleted"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminaron todas las partidas"
+          }
         }
       }
     },
@@ -460,6 +712,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete the games"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron eliminar las partidas"
           }
         }
       }
@@ -484,6 +742,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partida terminada"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d partidas terminadas"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -494,6 +770,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete all games?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar todas las partidas?"
           }
         }
       }
@@ -506,6 +788,12 @@
             "state" : "translated",
             "value" : "No cards yet"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cartones"
+          }
         }
       }
     },
@@ -516,6 +804,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartones"
           }
         }
       }
@@ -528,6 +822,12 @@
             "state" : "translated",
             "value" : "Couldn't load this game."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar esta partida."
+          }
         }
       }
     },
@@ -538,6 +838,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This game no longer exists."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta partida ya no existe."
           }
         }
       }
@@ -562,6 +868,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d número cantado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d números cantados"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -572,6 +896,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a complete card to play"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega un cartón completo para jugar"
           }
         }
       }
@@ -584,6 +914,12 @@
             "state" : "translated",
             "value" : "Edit game"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar partida"
+          }
         }
       }
     },
@@ -594,6 +930,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, row %2$d, %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, fila %2$d, %3$@"
           }
         }
       }
@@ -606,6 +948,12 @@
             "state" : "translated",
             "value" : "duplicate"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "repetido"
+          }
         }
       }
     },
@@ -616,6 +964,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "empty"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "vacía"
           }
         }
       }
@@ -628,6 +982,12 @@
             "state" : "translated",
             "value" : "FREE"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LIBRE"
+          }
         }
       }
     },
@@ -635,6 +995,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "★"
@@ -650,6 +1016,12 @@
             "state" : "translated",
             "value" : "!"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "!"
+          }
         }
       }
     },
@@ -660,6 +1032,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "out of range %1$d to %2$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fuera del rango de %1$d a %2$d"
           }
         }
       }
@@ -672,6 +1050,12 @@
             "state" : "translated",
             "value" : "This can't be undone."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta acción no se puede deshacer."
+          }
         }
       }
     },
@@ -682,6 +1066,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this card?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este cartón?"
           }
         }
       }
@@ -694,6 +1084,12 @@
             "state" : "translated",
             "value" : "Another card has the same numbers in the same cells."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro cartón tiene los mismos números en las mismas casillas."
+          }
         }
       }
     },
@@ -704,6 +1100,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This card is already in the game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este cartón ya está en la partida"
           }
         }
       }
@@ -728,6 +1130,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casilla vacía se guardará como LIBRE"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casillas vacías se guardarán como LIBRE"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -738,6 +1158,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete the card. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar el cartón. Inténtalo de nuevo."
           }
         }
       }
@@ -750,6 +1176,12 @@
             "state" : "translated",
             "value" : "Fix the marked cells."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrige las casillas señaladas."
+          }
         }
       }
     },
@@ -760,6 +1192,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use %1$d characters or fewer"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa %1$d caracteres o menos"
           }
         }
       }
@@ -772,6 +1210,12 @@
             "state" : "translated",
             "value" : "Couldn't open this card."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir este cartón."
+          }
         }
       }
     },
@@ -782,6 +1226,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A card needs at least one number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un cartón necesita al menos un número."
           }
         }
       }
@@ -794,6 +1244,12 @@
             "state" : "translated",
             "value" : "Couldn't save the card. Try again."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el cartón. Inténtalo de nuevo."
+          }
         }
       }
     },
@@ -804,6 +1260,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Card grid, columns B I N G O"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuadrícula del cartón, columnas B I N G O"
           }
         }
       }
@@ -816,6 +1278,12 @@
             "state" : "translated",
             "value" : "Clear cell"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar casilla"
+          }
         }
       }
     },
@@ -826,6 +1294,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FREE"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LIBRE"
           }
         }
       }
@@ -838,6 +1312,12 @@
             "state" : "translated",
             "value" : "Next"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente"
+          }
         }
       }
     },
@@ -849,6 +1329,12 @@
             "state" : "translated",
             "value" : "Number"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Número"
+          }
         }
       }
     },
@@ -856,6 +1342,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d / %2$d"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$d / %2$d"
@@ -871,6 +1363,12 @@
             "state" : "translated",
             "value" : "%1$d of %2$d characters"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d de %2$d caracteres"
+          }
         }
       }
     },
@@ -881,6 +1379,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Label (optional)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etiqueta (opcional)"
           }
         }
       }
@@ -893,6 +1397,12 @@
             "state" : "translated",
             "value" : "e.g. Blue 0042"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p. ej., Azul 0042"
+          }
         }
       }
     },
@@ -903,6 +1413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some cells are empty or need fixing. You can finish this card later."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas casillas están vacías o hay que corregirlas. Puedes terminar este cartón más tarde."
           }
         }
       }
@@ -915,6 +1431,12 @@
             "state" : "translated",
             "value" : "Save as a draft?"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar como borrador?"
+          }
         }
       }
     },
@@ -925,6 +1447,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You have unsaved changes."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tienes cambios sin guardar."
           }
         }
       }
@@ -937,6 +1465,12 @@
             "state" : "translated",
             "value" : "Save this card?"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar este cartón?"
+          }
         }
       }
     },
@@ -947,6 +1481,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Make FREE"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir en LIBRE"
           }
         }
       }
@@ -959,6 +1499,12 @@
             "state" : "translated",
             "value" : "Make number"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir en número"
+          }
         }
       }
     },
@@ -969,6 +1515,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, row %2$d: %3$@ is a duplicate"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, fila %2$d: %3$@ está repetido"
           }
         }
       }
@@ -981,6 +1533,12 @@
             "state" : "translated",
             "value" : "%1$@, row %2$d: %3$@ is out of range %4$d to %5$d"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, fila %2$d: %3$@ está fuera del rango de %4$d a %5$d"
+          }
         }
       }
     },
@@ -991,6 +1549,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit card"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar cartón"
           }
         }
       }
@@ -1003,6 +1567,12 @@
             "state" : "translated",
             "value" : "New card"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo cartón"
+          }
         }
       }
     },
@@ -1013,6 +1583,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar partida"
           }
         }
       }
@@ -1025,6 +1601,12 @@
             "state" : "translated",
             "value" : "%1$@, %2$@. A finished game moves to History and can't be changed."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@. Una partida terminada pasa al Historial y ya no se puede cambiar."
+          }
         }
       }
     },
@@ -1035,6 +1617,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         }
       }
@@ -1047,6 +1635,12 @@
             "state" : "translated",
             "value" : "Finish"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar"
+          }
         }
       }
     },
@@ -1058,6 +1652,12 @@
             "state" : "translated",
             "value" : "Finish this game?"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Terminar esta partida?"
+          }
         }
       }
     },
@@ -1065,6 +1665,24 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d bingo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d bingos"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
           "variations" : {
             "plural" : {
               "one" : {
@@ -1092,6 +1710,12 @@
             "state" : "translated",
             "value" : "%1$d. %2$@-%3$d"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$d. %2$@-%3$d"
+          }
         }
       }
     },
@@ -1102,6 +1726,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$d, call %3$d of %4$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d, número %3$d de %4$d"
           }
         }
       }
@@ -1114,6 +1744,12 @@
             "state" : "translated",
             "value" : "Calls"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números cantados"
+          }
         }
       }
     },
@@ -1124,6 +1760,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Won: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganó: %@"
           }
         }
       }
@@ -1136,6 +1778,12 @@
             "state" : "translated",
             "value" : "Cards"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartones"
+          }
         }
       }
     },
@@ -1146,6 +1794,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, incomplete, not played"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, incompleto, no jugado"
           }
         }
       }
@@ -1158,6 +1812,12 @@
             "state" : "translated",
             "value" : "Couldn't load this game."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar esta partida."
+          }
         }
       }
     },
@@ -1168,6 +1828,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finished %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminada el %@"
           }
         }
       }
@@ -1180,6 +1846,12 @@
             "state" : "translated",
             "value" : "No bingo in this game"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hubo bingo en esta partida"
+          }
         }
       }
     },
@@ -1190,6 +1862,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This game isn't in History."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta partida no está en el Historial."
           }
         }
       }
@@ -1202,6 +1880,12 @@
             "state" : "translated",
             "value" : "Not played"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No jugado"
+          }
         }
       }
     },
@@ -1212,6 +1896,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not won"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin ganar"
           }
         }
       }
@@ -1224,6 +1914,12 @@
             "state" : "translated",
             "value" : "Patterns"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos de juego"
+          }
         }
       }
     },
@@ -1235,6 +1931,12 @@
             "state" : "translated",
             "value" : "Played %@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugada el %@"
+          }
         }
       }
     },
@@ -1242,6 +1944,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@ · %3$@"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$@ · %3$@"
@@ -1257,6 +1965,12 @@
             "state" : "translated",
             "value" : "%1$@, %2$@, winning call %3$@ %4$d"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, número ganador %3$@ %4$d"
+          }
         }
       }
     },
@@ -1267,6 +1981,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wins"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingos"
           }
         }
       }
@@ -1279,6 +1999,12 @@
             "state" : "translated",
             "value" : "%1$@, %2$@.\n%3$@ will be deleted, with any wins. This can't be undone."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@.\nSe eliminará lo siguiente: %3$@, con sus bingos. Esta acción no se puede deshacer."
+          }
         }
       }
     },
@@ -1289,6 +2015,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@.\nIts cards, calls and wins will be deleted. This can't be undone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@.\nSe eliminarán sus cartones, números cantados y bingos. Esta acción no se puede deshacer."
           }
         }
       }
@@ -1309,6 +2041,24 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%d calls"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d número cantado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d números cantados"
                 }
               }
             }
@@ -1336,6 +2086,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cartón"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cartones"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1346,6 +2114,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ and %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ y %2$@"
           }
         }
       }
@@ -1358,6 +2132,12 @@
             "state" : "translated",
             "value" : "Nothing was deleted. Try again."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se eliminó nada. Inténtalo de nuevo."
+          }
         }
       }
     },
@@ -1368,6 +2148,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't delete the game"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar la partida"
           }
         }
       }
@@ -1380,6 +2166,12 @@
             "state" : "translated",
             "value" : "Delete this game?"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar esta partida?"
+          }
         }
       }
     },
@@ -1390,6 +2182,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "When you finish a game from Play, it appears here."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando termines una partida desde Jugar, aparecerá aquí."
           }
         }
       }
@@ -1402,6 +2200,12 @@
             "state" : "translated",
             "value" : "No finished games yet"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay partidas terminadas"
+          }
         }
       }
     },
@@ -1412,6 +2216,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't load your finished games."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar tus partidas terminadas."
           }
         }
       }
@@ -1424,6 +2234,12 @@
             "state" : "translated",
             "value" : "No bingo"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin bingo"
+          }
         }
       }
     },
@@ -1434,6 +2250,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "History"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial"
           }
         }
       }
@@ -1446,6 +2268,12 @@
             "state" : "translated",
             "value" : "Create a game for tonight, then add your cards to it."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una partida para esta noche y luego agrégale tus cartones."
+          }
         }
       }
     },
@@ -1456,6 +2284,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No games yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay partidas"
           }
         }
       }
@@ -1468,6 +2302,12 @@
             "state" : "translated",
             "value" : "Couldn't load your games."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar tus partidas."
+          }
         }
       }
     },
@@ -1478,6 +2318,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "History"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historial"
           }
         }
       }
@@ -1490,6 +2336,12 @@
             "state" : "translated",
             "value" : "Settings"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuración"
+          }
         }
       }
     },
@@ -1501,6 +2353,12 @@
             "state" : "translated",
             "value" : "Games"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partidas"
+          }
         }
       }
     },
@@ -1511,6 +2369,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blackout"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabla llena"
           }
         }
       }
@@ -1535,6 +2399,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casilla"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casillas"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1545,6 +2427,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, row %2$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, fila %2$d"
           }
         }
       }
@@ -1557,6 +2445,12 @@
             "state" : "translated",
             "value" : "Free space"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casilla libre"
+          }
         }
       }
     },
@@ -1567,6 +2461,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This can't be undone. Wins it already has are kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta acción no se puede deshacer. Los bingos que ya tiene se conservan."
           }
         }
       }
@@ -1591,6 +2491,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se está jugando en %d partida y se quitará de ella. Esta acción no se puede deshacer. Los bingos que ya tiene se conservan."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Se está jugando en %d partidas y se quitará de ellas. Esta acción no se puede deshacer. Los bingos que ya tiene se conservan."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1601,6 +2519,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this pattern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este modo de juego?"
           }
         }
       }
@@ -1613,6 +2537,12 @@
             "state" : "translated",
             "value" : "Clear"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Borrar"
+          }
         }
       }
     },
@@ -1623,6 +2553,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "FREE"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "LIBRE"
           }
         }
       }
@@ -1635,6 +2571,12 @@
             "state" : "translated",
             "value" : "Name"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nombre"
+          }
         }
       }
     },
@@ -1645,6 +2587,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "e.g. Letter T"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "p. ej., Letra T"
           }
         }
       }
@@ -1657,6 +2605,12 @@
             "state" : "translated",
             "value" : "Edit pattern"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar modo de juego"
+          }
         }
       }
     },
@@ -1667,6 +2621,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego"
           }
         }
       }
@@ -1679,6 +2639,12 @@
             "state" : "translated",
             "value" : "Couldn't delete the pattern. Try again."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo eliminar el modo de juego. Inténtalo de nuevo."
+          }
         }
       }
     },
@@ -1689,6 +2655,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't open this pattern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo abrir este modo de juego."
           }
         }
       }
@@ -1701,6 +2673,12 @@
             "state" : "translated",
             "value" : "Give the pattern a name."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponle un nombre al modo de juego."
+          }
         }
       }
     },
@@ -1711,6 +2689,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Another pattern already has this name."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro modo de juego ya tiene este nombre."
           }
         }
       }
@@ -1723,6 +2707,12 @@
             "state" : "translated",
             "value" : "Use at most %d characters."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa %d caracteres o menos."
+          }
         }
       }
     },
@@ -1733,6 +2723,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap at least one cell besides FREE."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca al menos una casilla además de LIBRE."
           }
         }
       }
@@ -1745,6 +2741,12 @@
             "state" : "translated",
             "value" : "This pattern no longer exists."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este modo de juego ya no existe."
+          }
         }
       }
     },
@@ -1755,6 +2757,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save the pattern. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar el modo de juego. Inténtalo de nuevo."
           }
         }
       }
@@ -1767,6 +2775,12 @@
             "state" : "translated",
             "value" : "Four corners"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuatro esquinas"
+          }
         }
       }
     },
@@ -1777,6 +2791,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pattern grid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuadrícula del modo de juego"
           }
         }
       }
@@ -1789,6 +2809,12 @@
             "state" : "translated",
             "value" : "It can't be saved yet: it needs a name no other pattern has, and a cell besides FREE."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no se puede guardar: necesita un nombre que ningún otro modo de juego tenga y una casilla además de LIBRE."
+          }
         }
       }
     },
@@ -1799,6 +2825,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard this pattern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Descartar este modo de juego?"
           }
         }
       }
@@ -1811,6 +2843,12 @@
             "state" : "translated",
             "value" : "You have unsaved changes."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tienes cambios sin guardar."
+          }
         }
       }
     },
@@ -1821,6 +2859,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Save this pattern?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Guardar este modo de juego?"
           }
         }
       }
@@ -1833,6 +2877,12 @@
             "state" : "translated",
             "value" : "Another pattern already has exactly these cells. Save this one anyway?"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otro modo de juego ya tiene exactamente estas casillas. ¿Quieres guardar este de todos modos?"
+          }
         }
       }
     },
@@ -1843,6 +2893,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Same shape as %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misma figura que %@"
           }
         }
       }
@@ -1855,6 +2911,12 @@
             "state" : "translated",
             "value" : "Single line"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Línea"
+          }
         }
       }
     },
@@ -1862,6 +2924,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "X"
@@ -1877,6 +2945,12 @@
             "state" : "translated",
             "value" : "Draw the shape the caller announces, give it a name, and play it in any game."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja la figura que anuncia quien canta, ponle un nombre y úsala en cualquier partida."
+          }
         }
       }
     },
@@ -1887,6 +2961,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No patterns of your own yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no tienes modos de juego propios"
           }
         }
       }
@@ -1899,6 +2979,12 @@
             "state" : "translated",
             "value" : "Couldn't load your patterns."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron cargar tus modos de juego."
+          }
         }
       }
     },
@@ -1909,6 +2995,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego"
           }
         }
       }
@@ -1921,6 +3013,12 @@
             "state" : "translated",
             "value" : "Built-in"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluidos"
+          }
         }
       }
     },
@@ -1931,6 +3029,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "My patterns"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mis modos de juego"
           }
         }
       }
@@ -1943,6 +3047,12 @@
             "state" : "translated",
             "value" : "Built-in"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluido"
+          }
         }
       }
     },
@@ -1953,6 +3063,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patterns"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos de juego"
           }
         }
       }
@@ -1965,6 +3081,12 @@
             "state" : "translated",
             "value" : "Choose one or more."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige uno o más."
+          }
         }
       }
     },
@@ -1975,6 +3097,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start playing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar a jugar"
           }
         }
       }
@@ -1987,6 +3115,12 @@
             "state" : "translated",
             "value" : "New pattern"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego"
+          }
         }
       }
     },
@@ -1997,6 +3131,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patterns for this round"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos de juego de esta ronda"
           }
         }
       }
@@ -2009,6 +3149,12 @@
             "state" : "translated",
             "value" : "All calls"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver todos"
+          }
         }
       }
     },
@@ -2019,6 +3165,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every number has been called."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se cantaron todos los números."
           }
         }
       }
@@ -2031,6 +3183,12 @@
             "state" : "translated",
             "value" : "Every pattern is won. You can keep calling numbers."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya se ganaron todos los modos de juego. Puedes seguir cantando números."
+          }
         }
       }
     },
@@ -2041,6 +3199,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Calls this number."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canta este número."
           }
         }
       }
@@ -2053,6 +3217,12 @@
             "state" : "translated",
             "value" : "called"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cantado"
+          }
         }
       }
     },
@@ -2064,6 +3234,12 @@
             "state" : "translated",
             "value" : "not called"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no cantado"
+          }
         }
       }
     },
@@ -2071,6 +3247,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ %2$d"
@@ -2086,6 +3268,12 @@
             "state" : "translated",
             "value" : "Removes this call."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quita este número cantado."
+          }
         }
       }
     },
@@ -2093,6 +3281,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@-%2$d"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@-%2$d"
@@ -2120,6 +3314,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d número cantado"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d números cantados"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2130,6 +3342,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, columns B I N G O"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, columnas B I N G O"
           }
         }
       }
@@ -2142,6 +3360,12 @@
             "state" : "translated",
             "value" : "marked"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "marcada"
+          }
         }
       }
     },
@@ -2152,6 +3376,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "not marked"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sin marcar"
           }
         }
       }
@@ -2164,6 +3394,12 @@
             "state" : "translated",
             "value" : "part of the bingo"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "parte del bingo"
+          }
         }
       }
     },
@@ -2174,6 +3410,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose the patterns being played to start."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para empezar, elige los modos de juego de esta ronda."
           }
         }
       }
@@ -2186,6 +3428,12 @@
             "state" : "translated",
             "value" : "Couldn't load this game's play."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo cargar el juego de esta partida."
+          }
         }
       }
     },
@@ -2196,6 +3444,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Couldn't save that. Try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudo guardar. Inténtalo de nuevo."
           }
         }
       }
@@ -2220,6 +3474,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cartón incompleto no se está revisando"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d cartones incompletos no se están revisando"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2230,6 +3502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Latest call %1$@ %2$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Último número %1$@ %2$d"
           }
         }
       }
@@ -2254,6 +3532,24 @@
               }
             }
           }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Marcado en %d cartón"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Marcado en %d cartones"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2264,6 +3560,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@-%2$d removed"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quitó el %1$@-%2$d"
           }
         }
       }
@@ -2276,6 +3578,12 @@
             "state" : "translated",
             "value" : "More options"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más opciones"
+          }
         }
       }
     },
@@ -2286,6 +3594,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No numbers called yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay números cantados"
           }
         }
       }
@@ -2298,6 +3612,12 @@
             "state" : "translated",
             "value" : "Not on any card"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No está en ningún cartón"
+          }
         }
       }
     },
@@ -2305,6 +3625,12 @@
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@"
+          }
+        },
+        "es" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@"
@@ -2320,6 +3646,12 @@
             "state" : "translated",
             "value" : "%1$@ · %2$@"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
         }
       }
     },
@@ -2330,6 +3662,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pendiente"
           }
         }
       }
@@ -2342,6 +3680,12 @@
             "state" : "translated",
             "value" : "Won"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganado"
+          }
         }
       }
     },
@@ -2352,6 +3696,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patterns"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos de juego"
           }
         }
       }
@@ -2364,6 +3714,12 @@
             "state" : "translated",
             "value" : "Play"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jugar"
+          }
         }
       }
     },
@@ -2374,6 +3730,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datos"
           }
         }
       }
@@ -2386,6 +3748,12 @@
             "state" : "translated",
             "value" : "Patterns"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modos de juego"
+          }
         }
       }
     },
@@ -2397,6 +3765,12 @@
             "state" : "translated",
             "value" : "Built-in patterns and your own"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los modos incluidos y los tuyos"
+          }
         }
       }
     },
@@ -2407,6 +3781,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuración"
           }
         }
       }

@@ -224,26 +224,26 @@ private struct CallStrip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 16) {
-                if let latest = state.latestCall {
-                    Text(verbatim: PlayText.call(latest.call))
-                        .font(.system(size: latestCallSize, weight: .bold).monospacedDigit())
-                        .accessibilityLabel(Text("play_latest_call_description \(latest.call.letter) \(latest.call.number)"))
-                    VStack(alignment: .leading) {
-                        if latest.markedCards == 0 {
-                            Text("play_not_on_any_card")
-                        } else {
-                            Text("play_marked_cards \(latest.markedCards)")
+            if let latest = state.latestCall {
+                // One row when it fits; at the largest text sizes All calls moves under the counts, so nothing is cut
+                // short (spec 011 AC-16a).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        latestCall(latest)
+                        counts(latest)
+                        Spacer(minLength: 0)
+                        allCallsButton
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 16) {
+                            latestCall(latest)
+                            counts(latest).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text("play_call_count \(state.callCount)")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                        allCallsButton
                     }
-                    Spacer(minLength: 0)
-                    Button { send(PlayEventShowAllCalls.shared) } label: {
-                        Text("play_all_calls").frame(minHeight: 48).contentShape(Rectangle())
-                    }
-                } else {
+                }
+            } else {
+                HStack {
                     Text("play_no_calls").font(.headline)
                     Spacer(minLength: 0)
                 }
@@ -252,6 +252,34 @@ private struct CallStrip: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        // Capped at the largest standard size: at the accessibility sizes the strip would take the board's space
+        // (spec 011 AC-17); it stays readable in full at this size (spec 011 AC-16a).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    }
+
+    private func latestCall(_ latest: LatestCallUi) -> some View {
+        Text(verbatim: PlayText.call(latest.call))
+            .font(.system(size: latestCallSize, weight: .bold).monospacedDigit())
+            .accessibilityLabel(Text("play_latest_call_description \(latest.call.letter) \(latest.call.number)"))
+    }
+
+    private func counts(_ latest: LatestCallUi) -> some View {
+        VStack(alignment: .leading) {
+            if latest.markedCards == 0 {
+                Text("play_not_on_any_card")
+            } else {
+                Text("play_marked_cards \(latest.markedCards)")
+            }
+            Text("play_call_count \(state.callCount)")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var allCallsButton: some View {
+        Button { send(PlayEventShowAllCalls.shared) } label: {
+            Text("play_all_calls").frame(minHeight: 48).contentShape(Rectangle())
+        }
     }
 }
 

@@ -4,11 +4,13 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 ## Progress
 - [x] 2026-12-15: spec approved (PR #40); plan and term table approved by the owner
 - [x] 2026-12-15: 11a built on `feat/011-i18n-android`: Q8 rule, completeness test, Spanish Compose texts, Binguerito on Android, review CSV, layout fixes (Play strip, dialogs, Pattern names)
-- [ ] 11a: PR open (stacked on #40), waiting for review
-- [ ] 11b: iOS
+- [x] 11a: merged (#41)
+- [x] 2026-12-15: 11b built on `feat/011-i18n-ios`: iOS completeness checks, Spanish catalog, Binguerito on iOS, `es` region, Play strip and Clear button fixes
+- [ ] 11b: PR
 - [ ] 11c: client corrections and close-out
 
 ## Decision log
+- 2026-12-15: iOS Play strip text is capped at XXXL, because at the AX sizes it took the board's space.
 - 2026-12-15: the agent's Android layout pass on API 34 is enough; the owner checks API 26 by hand (AC-15).
 - 2026-12-15: owner: leave the pre-existing uncommitted pbxproj changes as they are (neither commit nor discard).
 - 2026-12-15: Q8 names in `BuiltInPatternNameCatalog`, kept equal to the string files by a test, because Compose resources has no public API to read another locale at runtime.
@@ -17,9 +19,8 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 ## Surprises / blockers
 - At font scale 2.0 the top bars and the Card editor's FREE cell break in English too. The owner deferred them to tech debt #14.
 - Compose resources use only the device's first language (pt-BR, es-MX shows English): tech debt #15.
-- 11b: declare the `.xcstrings` files as inputs of `:sharedUI:testAndroidHostTest`, or an Xcode-only change can leave the test up to date and skipped (review finding).
 - The review CSV was made by a script in the session scratchpad. 11b reads its Spanish column for the iOS catalog.
 - `iosApp.xcodeproj/project.pbxproj` has uncommitted Xcode changes that predate 011. The owner must decide on them before 11b edits `knownRegions`.
 
 ## Next session should start by
-- Reading this file and tasks.md. If 11a is merged, branch `feat/011-i18n-ios` from main and start 11b; the uncommitted pbxproj changes stay as they are (owner); 11b's `knownRegions` edit must be committed on its own, without them.
+- Reading this file and tasks.md. If 11b is merged, wait for the client's spreadsheet corrections, then branch `feat/011-i18n-corrections` for 11c. Apply corrections to `values-es/strings.xml`, then copy them to `Localizable.xcstrings` (the CSV's Spanish column is the source; `TranslationCompletenessTest` checks both match their English).
