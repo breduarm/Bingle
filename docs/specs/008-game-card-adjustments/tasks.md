@@ -7,7 +7,7 @@
 - [x] Android and iOS: the empty-Cell note; the flagged-Cells message; remove the "missing" Cell style (AC-14)
 - [x] Docs: glossary (FREE space, Draft), bingo rules (card kinds, validation rule 3), spec 002 AC-12/24/25/28/32 point to 008
 - [x] `/verify`
-- [ ] Open PR 8a
+- [x] Open PR 8a
 
 ## 8b: Edit a Game (PR 2)
 - [x] `GameDao.update` with `GameDaoTest` (AC-3, AC-4a)
@@ -19,7 +19,7 @@
 - [x] iOS: the same, as a sheet (AC-1, AC-2)
 - [x] Docs: spec 001 non-goal and spec 004 read-only note point to 008; ARCHITECTURE.md
 - [x] `/verify`
-- [ ] Open PR 8b
+- [x] Open PR 8b
 
 ## 8c: Open on Create game (PR 3)
 - [x] `HomeViewModelTest` for `HomeEffect.OpenCreateGame`, then implement (AC-7, AC-8, AC-10)
@@ -27,8 +27,8 @@
 - [x] iOS: `HomeModel` and `AppNavigation` open the sheet (AC-7 to AC-9)
 - [x] Docs: spec 001 AC-1 points to 008; screen flow
 - [x] `/verify`
-- [ ] Open PR 8c
+- [x] Open PR 8c
 
 ## Wrap-up
 - [x] Ran on the emulator and the simulator: a lucky-numbers card typed with empties, an old Draft, editing an active and a finished Game, launch with and without Games; airplane mode
-- [ ] Spec 008 Done, exec plan archived
+- [x] Spec 008 Done, exec plan archived
