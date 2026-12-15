@@ -73,11 +73,6 @@ internal class TapNumberUseCase(private val enterCall: EnterCallUseCase, private
         }
 }
 
-/** No confirmation (AC-22); its wins go with it. */
-internal class UndoCallUseCase(private val repository: PlayRepository) {
-    suspend operator fun invoke(gameId: GameId): AppResult<Int?> = repository.undoLastCall(gameId)
-}
-
 /**
  * Makes [ids] the active Patterns. Returns the wins that activating them produced, to announce (AC-29).
  * Wins to remove after a Card edit are left to [ReconcileWinsUseCase], which runs on every snapshot.

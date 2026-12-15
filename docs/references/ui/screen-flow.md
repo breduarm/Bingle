@@ -12,7 +12,7 @@ Agreed 2026-12-12.
 | 001 | Games | Game detail | The cards in one game (a card belongs to exactly one game), with entry points to add cards and to play. Its ⋮ menu deletes the game (spec 009); then back to Home. |
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
-| 003 | Play | Play | Enter a called number. Every card in the game is marked automatically. Shows the latest calls and has undo. |
+| 003, 010 | Play | Play | Tap the number the caller calls on the 75-number board; tap it again to remove that call (spec 010). Every card in the game is marked automatically. A strip shows the latest call, the count and All calls; the cards sit in one horizontal row at the bottom. |
 | 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. A sheet over Play, not a screen of its own: it opens by itself the first time, and from Play's "Patterns" action after that. |
 | 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. A modal (a dialog on Android, a full-screen cover on iOS) that only "Keep playing" closes. |
 | 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
@@ -61,7 +61,7 @@ flowchart TD
     Processing -- pre-filled, one per card on sheet --> Editor
     Processing -- retake --> Source
 
-    Detail --> Play[Play<br/>enter number · auto-mark · undo]
+    Detail --> Play[Play<br/>tap board · auto-mark · tap again to remove]
     Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom]
     Pattern --> Play
     Pattern -- new pattern --> PatternEditor

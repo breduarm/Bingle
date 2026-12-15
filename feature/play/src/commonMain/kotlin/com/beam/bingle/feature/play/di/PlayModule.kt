@@ -12,7 +12,6 @@ import com.beam.bingle.feature.play.domain.PlayRepository
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
-import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
 import org.koin.core.module.Module
@@ -28,11 +27,10 @@ val playModule: Module = module {
     factory { ObservePlayUseCase(get(), get()) }
     factory { ObservePlayEntryUseCase(get()) }
     factory { EnterCallUseCase(get()) }
-    factory { UndoCallUseCase(get()) }
     factory { SetActivePatternsUseCase(get()) }
     factory { ReconcileWinsUseCase(get()) }
     factory { FinishGameUseCase(get(), get()) }
     factory { TapNumberUseCase(get(), get()) }
     factory { params -> PlayEntryViewModel(params.get<GameId>(), get()) }
-    factory { params -> PlayViewModel(params.get<GameId>(), get(), get(), get(), get(), get(), get(), get()) }
+    factory { params -> PlayViewModel(params.get<GameId>(), get(), get(), get(), get(), get()) }
 }

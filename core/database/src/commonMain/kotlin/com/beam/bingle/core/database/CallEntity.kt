@@ -7,7 +7,7 @@ import androidx.room.Index
 /**
  * One Call of a Game (spec 003). A number is called at most once per Game, so it is part of the key.
  *
- * @property seq 1, 2, 3… in the order called. Undo deletes the highest.
+ * @property seq increasing in the order called. Removing a Call (spec 010) may leave a gap; the next Call takes the highest + 1.
  */
 @Entity(
     tableName = "calls",

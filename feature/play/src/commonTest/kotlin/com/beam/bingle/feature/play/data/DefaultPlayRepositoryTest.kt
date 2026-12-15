@@ -104,7 +104,6 @@ class DefaultPlayRepositoryTest {
         dao.failure = IllegalStateException("disk full")
 
         assertEquals(AppResult.Failure(AppError.Storage), repository.recordCall(game, 7, emptyList()))
-        assertEquals(AppResult.Failure(AppError.Storage), repository.undoLastCall(game))
         assertEquals(AppResult.Failure(AppError.Storage), repository.removeCall(game, 7, WinChanges.NONE))
         assertEquals(AppResult.Failure(AppError.Storage), repository.finishGame(game, Instant.fromEpochMilliseconds(1)))
     }

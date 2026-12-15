@@ -6,13 +6,11 @@ import com.beam.bingle.core.model.PatternName
  * The Play screen (spec 003). Ids are plain Strings so Swift can read them; text is formatted by each
  * platform from these values.
  *
- * @property isEntryEnabled the keypad takes digits: Patterns are active, not every number is called, and
- *   no picker or Bingo! dialog is open.
  * @property needsPatterns no Pattern is active and the picker is closed: ask the user to choose (AC-4).
- * @property latestCall the last Call, shown large; [recentCalls] are the few before it, newest first (AC-21).
+ * @property latestCall the last Call, shown large, with how many Cards it marked (AC-17, AC-21).
  * @property allCalls every Call, newest first, while that sheet is open; null otherwise.
  * @property incompleteCards Drafts, which are not shown and not checked (AC-19).
- * @property bingo the wins to announce; while set, the keypad and Undo are ignored (AC-27).
+ * @property bingo the wins to announce; while set, the board is ignored (AC-27; spec 010 AC-10).
  * @property canFinish "Finish game" is offered (spec 004 AC-1, AC-2): the Game has a Call, and nothing
  *   else is in progress or open.
  * @property finishPrompt the confirmation while it is open (AC-3); [isFinishing] while it saves.
@@ -24,12 +22,8 @@ data class PlayUiState(
     val picker: PatternPickerUi? = null,
     val needsPatterns: Boolean = false,
     val allPatternsWon: Boolean = false,
-    val entry: String = "",
-    val isEntryEnabled: Boolean = false,
     val allNumbersCalled: Boolean = false,
-    val canUndo: Boolean = false,
     val latestCall: LatestCallUi? = null,
-    val recentCalls: List<CallUi> = emptyList(),
     val callCount: Int = 0,
     val allCalls: List<CallUi>? = null,
     val message: PlayMessage? = null,
@@ -99,15 +93,6 @@ data class BingoUi(val wins: List<WinUi>)
 data class WinUi(val card: PlayCardUi, val patternName: PatternName, val winningCells: List<Int>)
 
 sealed interface PlayMessage {
-    /** "A call must be from 1 to 75" (AC-13). */
-    data object OutOfRange : PlayMessage
-
-    /** "B-7 was already called" (AC-14). */
-    data class AlreadyCalled(val call: CallUi) : PlayMessage
-
-    /** "Undid B-7" (AC-22). */
-    data class Undid(val call: CallUi) : PlayMessage
-
     /** "B-7 removed": a tap on a called number removed its Call (spec 010 AC-5). */
     data class Removed(val call: CallUi) : PlayMessage
 }

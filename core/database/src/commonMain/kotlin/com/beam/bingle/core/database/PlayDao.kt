@@ -65,15 +65,6 @@ public abstract class PlayDao {
         insertWins(wins)
     }
 
-    /** Deletes the last Call, and with it (cascade) the wins it produced. Returns its number, or null if none. */
-    @Transaction
-    public open suspend fun undoLastCall(gameId: String): Int? {
-        requireActive(gameId)
-        val last = lastCall(gameId) ?: return null
-        deleteCall(last)
-        return last.number
-    }
-
     /**
      * Removes the Call [number] wherever it is in the order (spec 010 AC-5), with the wins it won (cascade), then applies
      * the win changes that follow (AC-6, AC-7), in one transaction. The order of the others is kept; `seq` may then have
@@ -159,9 +150,6 @@ public abstract class PlayDao {
 
     @Query("SELECT * FROM calls WHERE gameId = :gameId AND number = :number")
     protected abstract suspend fun callOf(gameId: String, number: Int): CallEntity?
-
-    @Query("SELECT * FROM calls WHERE gameId = :gameId ORDER BY seq DESC LIMIT 1")
-    protected abstract suspend fun lastCall(gameId: String): CallEntity?
 
     @Insert
     protected abstract suspend fun insertCall(call: CallEntity)

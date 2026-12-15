@@ -56,7 +56,6 @@ public class FakePlayDao : PlayDao() {
     override suspend fun recordCall(gameId: String, number: Int, wins: List<WinEntity>) {
         answer(recorded.add(number to wins))
     }
-    override suspend fun undoLastCall(gameId: String): Int? = answer(null)
     override suspend fun removeCall(gameId: String, number: Int, add: List<WinEntity>, remove: List<WinEntity>): Boolean {
         answer(removed.add(Triple(number, add, remove)))
         return removeResult
@@ -76,7 +75,6 @@ public class FakePlayDao : PlayDao() {
     override suspend fun activePatternIds(gameId: String): List<String> = emptyList()
     override suspend fun wins(gameId: String): List<WinEntity> = emptyList()
     override suspend fun lastSeq(gameId: String): Int? = null
-    override suspend fun lastCall(gameId: String): CallEntity? = null
     override suspend fun callOf(gameId: String, number: Int): CallEntity? = null
     override suspend fun insertCall(call: CallEntity): Unit = Unit
     override suspend fun deleteCall(call: CallEntity): Unit = Unit

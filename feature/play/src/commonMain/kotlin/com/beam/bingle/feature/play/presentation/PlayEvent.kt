@@ -2,16 +2,6 @@ package com.beam.bingle.feature.play.presentation
 
 /** Leaving Play needs no event: nothing is ever unsaved (spec 003 AC-33). */
 sealed interface PlayEvent {
-    /** A keypad digit, 0–9. */
-    data class Digit(val value: Int) : PlayEvent
-
-    data object Backspace : PlayEvent
-
-    /** Records the number typed (AC-12). */
-    data object ConfirmCall : PlayEvent
-
-    data object Undo : PlayEvent
-
     /** A board number (spec 010): calls it, or removes its Call if it is called. No confirmation. */
     data class TapNumber(val number: Int) : PlayEvent
 

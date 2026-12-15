@@ -22,9 +22,8 @@ enum PlayPreviews {
         loadFailed: Bool = false,
         activePatterns: [PatternChipUi] = [],
         needsPatterns: Bool = false,
-        entry: String = "",
+        called: Set<Int32> = [],
         latestCall: LatestCallUi? = nil,
-        recentCalls: [CallUi] = [],
         callCount: Int32 = 0,
         message: PlayMessage? = nil,
         cards: [PlayCardUi] = [],
@@ -37,12 +36,8 @@ enum PlayPreviews {
             picker: nil,
             needsPatterns: needsPatterns,
             allPatternsWon: false,
-            entry: entry,
-            isEntryEnabled: !isLoading && !loadFailed,
             allNumbersCalled: false,
-            canUndo: callCount > 0,
             latestCall: latestCall,
-            recentCalls: recentCalls,
             callCount: callCount,
             allCalls: nil,
             message: message,
@@ -53,8 +48,8 @@ enum PlayPreviews {
             canFinish: callCount > 0,
             finishPrompt: nil,
             isFinishing: false,
-            board: [],
-            isBoardEnabled: false
+            board: board(called: called),
+            isBoardEnabled: !isLoading && !loadFailed && !needsPatterns
         )
     }
 
@@ -63,14 +58,46 @@ enum PlayPreviews {
             PatternChipUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), isWon: false),
             PatternChipUi(id: "blackout", name: PatternNameBuiltIn(pattern: .blackout), isWon: true),
         ],
-        entry: "5",
+        called: [14, 16, 17, 18, 61],
         latestCall: LatestCallUi(call: CallUi(number: 61, letter: "O"), markedCards: 2),
-        recentCalls: [CallUi(number: 18, letter: "I"), CallUi(number: 17, letter: "I"), CallUi(number: 14, letter: "B")],
         callCount: 5,
-        message: PlayMessageAlreadyCalled(call: CallUi(number: 7, letter: "B")),
-        cards: [card(id: "a", number: 1), card(id: "b", number: 2, label: "Blue 0042")],
+        message: PlayMessageRemoved(call: CallUi(number: 7, letter: "B")),
+        cards: (1...6).map { card(id: "c\($0)", number: Int32($0), label: $0 == 2 ? "Blue 0042" : nil) },
         incompleteCards: 1
     )
+
+    static func board(called: Set<Int32>) -> [BoardGroupUi] {
+        ["B", "I", "N", "G", "O"].enumerated().map { index, letter in
+            let first = Int32(index * 15 + 1)
+            return BoardGroupUi(
+                letter: letter,
+                numbers: (first..<first + 15).map { BoardNumberUi(number: $0, isCalled: called.contains($0)) }
+            )
+        }
+    }
+
+    static let saveFailed: PlayUiState = {
+        let s = playing
+        return PlayUiState(
+            isLoading: s.isLoading, loadFailed: s.loadFailed, activePatterns: s.activePatterns, picker: nil,
+            needsPatterns: false, allPatternsWon: false, allNumbersCalled: false, latestCall: s.latestCall,
+            callCount: s.callCount, allCalls: nil, message: nil, saveFailed: true, cards: s.cards,
+            incompleteCards: s.incompleteCards, bingo: nil, canFinish: true, finishPrompt: nil, isFinishing: false,
+            board: s.board, isBoardEnabled: true
+        )
+    }()
+
+    static let allCalled: PlayUiState = {
+        let s = playing
+        return PlayUiState(
+            isLoading: false, loadFailed: false, activePatterns: s.activePatterns, picker: nil,
+            needsPatterns: false, allPatternsWon: false, allNumbersCalled: true,
+            latestCall: LatestCallUi(call: CallUi(number: 75, letter: "O"), markedCards: 0),
+            callCount: 75, allCalls: nil, message: nil, saveFailed: false, cards: s.cards,
+            incompleteCards: 0, bingo: nil, canFinish: true, finishPrompt: nil, isFinishing: false,
+            board: board(called: Set(1...75)), isBoardEnabled: true
+        )
+    }()
 
     static let firstOpen = state(needsPatterns: true, cards: [card(id: "a", number: 1, marked: [])])
 

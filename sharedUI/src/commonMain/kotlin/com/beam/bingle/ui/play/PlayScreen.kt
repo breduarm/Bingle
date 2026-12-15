@@ -3,20 +3,20 @@ package com.beam.bingle.ui.play
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -36,11 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,17 +55,12 @@ import bingle.sharedui.generated.resources.play_all_numbers_called
 import bingle.sharedui.generated.resources.play_all_patterns_won
 import bingle.sharedui.generated.resources.play_call_count
 import bingle.sharedui.generated.resources.play_choose_patterns
-import bingle.sharedui.generated.resources.play_entry_description
-import bingle.sharedui.generated.resources.play_entry_placeholder
 import bingle.sharedui.generated.resources.play_error_load
 import bingle.sharedui.generated.resources.play_error_save
 import bingle.sharedui.generated.resources.play_incomplete_cards
 import bingle.sharedui.generated.resources.play_latest_call_description
 import bingle.sharedui.generated.resources.play_marked_cards
-import bingle.sharedui.generated.resources.play_message_already_called
-import bingle.sharedui.generated.resources.play_message_out_of_range
 import bingle.sharedui.generated.resources.play_message_removed
-import bingle.sharedui.generated.resources.play_message_undid
 import bingle.sharedui.generated.resources.play_more
 import bingle.sharedui.generated.resources.play_no_calls
 import bingle.sharedui.generated.resources.play_not_on_any_card
@@ -76,7 +69,6 @@ import bingle.sharedui.generated.resources.play_pattern_chip_won
 import bingle.sharedui.generated.resources.play_pattern_open
 import bingle.sharedui.generated.resources.play_pattern_won
 import bingle.sharedui.generated.resources.play_patterns
-import bingle.sharedui.generated.resources.play_recent_calls_description
 import bingle.sharedui.generated.resources.play_title
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.GameId
@@ -84,6 +76,8 @@ import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.feature.games.presentation.GameDetailUiState
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.play.presentation.BingoUi
+import com.beam.bingle.feature.play.presentation.BoardGroupUi
+import com.beam.bingle.feature.play.presentation.BoardNumberUi
 import com.beam.bingle.feature.play.presentation.CallUi
 import com.beam.bingle.feature.play.presentation.FinishPromptUi
 import com.beam.bingle.feature.play.presentation.LatestCallUi
@@ -100,7 +94,6 @@ import com.beam.bingle.feature.play.presentation.PlayViewModel
 import com.beam.bingle.feature.play.presentation.WinUi
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
-import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import com.beam.bingle.ui.designsystem.patternName
@@ -159,26 +152,14 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit,
                 title = { Text(title ?: stringResource(Res.string.play_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 actions = {
                     if (ready) {
-                        TextButton(onClick = { onEvent(PlayEvent.ShowAllCalls) }) { Text(stringResource(Res.string.play_all_calls)) }
                         TextButton(onClick = { onEvent(PlayEvent.OpenPicker) }, enabled = state.bingo == null) {
                             Text(stringResource(Res.string.play_patterns))
                         }
-                        // Away from the keypad, Call and Undo, so it can't be hit between Calls (spec 004 AC-1, AC-2).
+                        // Away from the board, so it can't be hit between Calls (spec 004 AC-1, AC-2).
                         if (state.callCount > 0) FinishMenu(enabled = state.canFinish, onEvent = onEvent)
                     }
                 },
             )
-        },
-        // Pinned, so the user never scrolls to reach it while the Cards scroll (UX notes).
-        bottomBar = {
-            if (ready) {
-                CallKeypad(
-                    enabled = state.isEntryEnabled,
-                    canCall = state.entry.isNotEmpty(),
-                    canUndo = state.canUndo,
-                    onEvent = onEvent,
-                ) { EntryLine(state, onEvent) }
-            }
         },
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
@@ -244,45 +225,41 @@ internal fun FinishDialog(prompt: FinishPromptUi, isFinishing: Boolean, onEvent:
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Spec 010 portrait: the Pattern chips, the board (which scrolls), the strip, and the Cards row, which stays
+ * in place under it (AC-2, AC-12, AC-13).
+ */
 @Composable
 private fun PlayContent(state: PlayUiState, onEvent: (PlayEvent) -> Unit, modifier: Modifier) {
-    LazyColumn(
-        modifier,
-        contentPadding = PaddingValues(BingleSpacing.medium),
-        verticalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
+    Column(modifier) {
+        PatternsLine(state, onEvent)
+        CallBoard(state.board, enabled = state.isBoardEnabled, onEvent = onEvent, modifier = Modifier.weight(1f).fillMaxWidth())
+        HorizontalDivider()
+        CallStrip(state, onEvent)
+        CardsRow(state)
+    }
+}
+
+/** The active Patterns on one line, or the prompt to choose them (spec 003 AC-4 to AC-9; spec 010 AC-12). */
+@Composable
+private fun PatternsLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
+    Column(
+        Modifier.padding(horizontal = BingleSpacing.medium, vertical = BingleSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(BingleSpacing.small),
     ) {
-        item(key = "patterns") {
-            Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
-                    state.activePatterns.forEach { PatternChip(it) }
-                }
-                if (state.needsPatterns) {
-                    Text(stringResource(Res.string.play_choose_patterns), style = MaterialTheme.typography.bodyLarge)
-                    OutlinedButton(onClick = { onEvent(PlayEvent.OpenPicker) }, modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget)) {
-                        Text(stringResource(Res.string.play_patterns))
-                    }
-                }
-                if (state.allPatternsWon) Text(stringResource(Res.string.play_all_patterns_won), style = MaterialTheme.typography.bodyLarge)
-                if (state.allNumbersCalled) Text(stringResource(Res.string.play_all_numbers_called), style = MaterialTheme.typography.bodyLarge)
+        if (state.activePatterns.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+                items(state.activePatterns, key = { it.id }) { PatternChip(it) }
             }
         }
-        item(key = "calls") { CallsHeader(state) }
-        if (state.incompleteCards > 0) {
-            item(key = "incomplete") {
-                Text(
-                    pluralStringResource(Res.plurals.play_incomplete_cards, state.incompleteCards, state.incompleteCards),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+        if (state.needsPatterns) {
+            Text(stringResource(Res.string.play_choose_patterns), style = MaterialTheme.typography.bodyLarge)
+            OutlinedButton(onClick = { onEvent(PlayEvent.OpenPicker) }, modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget)) {
+                Text(stringResource(Res.string.play_patterns))
             }
         }
-        items(state.cards, key = { it.id }) { card ->
-            Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
-                Text(cardTitle(card), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                PlayCardGrid(card, Modifier.fillMaxWidth())
-            }
-        }
+        if (state.allPatternsWon) Text(stringResource(Res.string.play_all_patterns_won), style = MaterialTheme.typography.bodyMedium)
+        if (state.allNumbersCalled) Text(stringResource(Res.string.play_all_numbers_called), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -307,84 +284,104 @@ private fun PatternChip(chip: PatternChipUi) {
     }
 }
 
-/** The latest Call large, with how many Cards it marked, then the few before it and the count (AC-17, AC-21). */
+/**
+ * Between the board and the Cards: the latest Call with how many Cards it marked, the count and All calls
+ * (spec 010 AC-12), then any message about the last tap. No Undo (Q9).
+ */
 @Composable
-private fun CallsHeader(state: PlayUiState) {
+private fun CallStrip(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
     val latest = state.latestCall
-    Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
-        if (latest == null) {
-            Text(stringResource(Res.string.play_no_calls), style = MaterialTheme.typography.titleMedium)
-            return@Column
-        }
-        val latestDescription = stringResource(Res.string.play_latest_call_description, latest.call.letter, latest.call.number)
+    Column(Modifier.padding(horizontal = BingleSpacing.medium, vertical = BingleSpacing.small)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium)) {
-            Text(
-                callText(latest.call),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.heightIn(min = BingleSizes.latestCallMinHeight)
-                    .semantics { contentDescription = latestDescription; liveRegion = LiveRegionMode.Polite },
-            )
-            Column {
+            if (latest == null) {
+                Text(stringResource(Res.string.play_no_calls), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            } else {
+                val latestDescription = stringResource(Res.string.play_latest_call_description, latest.call.letter, latest.call.number)
                 Text(
-                    if (latest.markedCards == 0) {
-                        stringResource(Res.string.play_not_on_any_card)
-                    } else {
-                        pluralStringResource(Res.plurals.play_marked_cards, latest.markedCards, latest.markedCards)
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
+                    callText(latest.call),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { contentDescription = latestDescription; liveRegion = LiveRegionMode.Polite },
                 )
-                Text(
-                    pluralStringResource(Res.plurals.play_call_count, state.callCount, state.callCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (latest.markedCards == 0) {
+                            stringResource(Res.string.play_not_on_any_card)
+                        } else {
+                            pluralStringResource(Res.plurals.play_marked_cards, latest.markedCards, latest.markedCards)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        pluralStringResource(Res.plurals.play_call_count, state.callCount, state.callCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = { onEvent(PlayEvent.ShowAllCalls) }, modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget)) {
+                    Text(stringResource(Res.string.play_all_calls))
+                }
             }
         }
-        if (state.recentCalls.isNotEmpty()) {
-            val recent = state.recentCalls.map { callText(it) }
-            val recentDescription = stringResource(Res.string.play_recent_calls_description, recent.joinToString(", "))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
-                modifier = Modifier.clearAndSetSemantics { contentDescription = recentDescription },
-            ) { recent.forEach { BingleTag(it) } }
+        StatusLine(state, onEvent)
+    }
+}
+
+/** "B-7 removed", or a failed save with OK. Always composed, so TalkBack announces each change. */
+@Composable
+private fun StatusLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
+    val status = when {
+        state.saveFailed -> stringResource(Res.string.play_error_save)
+        else -> when (val m = state.message) {
+            null -> null
+            is PlayMessage.Removed -> stringResource(Res.string.play_message_removed, m.call.letter, m.call.number)
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            status.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (state.saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (state.saveFailed) {
+            TextButton(onClick = { onEvent(PlayEvent.DismissMessage) }) { Text(stringResource(Res.string.action_ok)) }
         }
     }
 }
 
-/** The number being typed, and any message about the last action. */
+/**
+ * The valid Cards in one row, in Game detail's order, each at [BingleSizes.playCardWidth] on every device
+ * (spec 010 AC-13 to AC-15). The row keeps its height while the board scrolls; a part of the next Card shows
+ * when there are more.
+ */
 @Composable
-private fun EntryLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
-    val message = when (val m = state.message) {
-        null -> null
-        PlayMessage.OutOfRange -> stringResource(Res.string.play_message_out_of_range)
-        is PlayMessage.AlreadyCalled -> stringResource(Res.string.play_message_already_called, m.call.letter, m.call.number)
-        is PlayMessage.Undid -> stringResource(Res.string.play_message_undid, m.call.letter, m.call.number)
-        is PlayMessage.Removed -> stringResource(Res.string.play_message_removed, m.call.letter, m.call.number)
-    }
-    val entryDescription = if (state.entry.isEmpty()) {
-        stringResource(Res.string.play_entry_placeholder)
-    } else {
-        stringResource(Res.string.play_entry_description, state.entry)
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium)) {
-        Text(
-            state.entry.ifEmpty { stringResource(Res.string.play_entry_placeholder) },
-            style = if (state.entry.isEmpty()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineMedium,
-            color = if (state.entry.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).semantics { contentDescription = entryDescription },
-        )
-        val status = if (state.saveFailed) stringResource(Res.string.play_error_save) else message
-        // Always composed, so TalkBack announces each new message as a change of this live region.
-        Text(
-            status.orEmpty(),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (state.saveFailed || (state.message !is PlayMessage.Undid && state.message !is PlayMessage.Removed)) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(2f).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        if (state.saveFailed) {
-            TextButton(onClick = { onEvent(PlayEvent.DismissMessage) }) { Text(stringResource(Res.string.action_ok)) }
+private fun CardsRow(state: PlayUiState) {
+    Column(Modifier.padding(bottom = BingleSpacing.small), verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+        if (state.incompleteCards > 0) {
+            Text(
+                pluralStringResource(Res.plurals.play_incomplete_cards, state.incompleteCards, state.incompleteCards),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = BingleSpacing.medium),
+            )
+        }
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = BingleSpacing.small),
+            horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
+        ) {
+            items(state.cards, key = { it.id }) { card ->
+                Column(Modifier.width(BingleSizes.playCardWidth), verticalArrangement = Arrangement.spacedBy(BingleSizes.compactCellGap)) {
+                    Text(
+                        cardTitle(card),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                    PlayCardGrid(card, Modifier.fillMaxWidth(), compact = true)
+                }
+            }
         }
     }
 }
@@ -401,19 +398,22 @@ private fun previewCard(id: String, number: Int, label: String? = null, marked: 
     )
 }
 
+private fun previewBoard(called: Set<Int>): List<BoardGroupUi> =
+    "BINGO".mapIndexed { i, letter ->
+        BoardGroupUi(letter.toString(), (i * 15 + 1..i * 15 + 15).map { BoardNumberUi(it, it in called) })
+    }
+
 private val previewPlaying = PlayUiState(
     isLoading = false,
     activePatterns = listOf(
         PatternChipUi("single_line", PatternName.BuiltIn(BuiltInPattern.SINGLE_LINE), isWon = false),
         PatternChipUi("blackout", PatternName.BuiltIn(BuiltInPattern.BLACKOUT), isWon = false),
     ),
-    entry = "5",
-    isEntryEnabled = true,
-    canUndo = true,
+    board = previewBoard(setOf(14, 16, 17, 18, 61)),
+    isBoardEnabled = true,
     latestCall = LatestCallUi(CallUi(61, "O"), markedCards = 2),
-    recentCalls = listOf(CallUi(18, "I"), CallUi(17, "I"), CallUi(16, "I"), CallUi(14, "B")),
     callCount = 5,
-    cards = listOf(previewCard("a", 1), previewCard("b", 2, label = "Blue 0042")),
+    cards = listOf(previewCard("a", 1), previewCard("b", 2, label = "Blue 0042"), previewCard("c", 3), previewCard("d", 4), previewCard("e", 5)),
     incompleteCards = 1,
 )
 
@@ -423,20 +423,8 @@ private fun PlayScreenPlayingPreview() = BingleTheme { PlayScreen("Friday at St.
 
 @Preview
 @Composable
-private fun PlayScreenMessagePreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.AlreadyCalled(CallUi(7, "B"))), onEvent = {}, onNewPattern = {})
-}
-
-@Preview
-@Composable
-private fun PlayScreenOutOfRangePreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.OutOfRange), onEvent = {}, onNewPattern = {})
-}
-
-@Preview
-@Composable
-private fun PlayScreenUndidPreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(entry = "", message = PlayMessage.Undid(CallUi(61, "O"))), onEvent = {}, onNewPattern = {})
+private fun PlayScreenRemovedPreview() = BingleTheme {
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(message = PlayMessage.Removed(CallUi(17, "I"))), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
@@ -444,7 +432,7 @@ private fun PlayScreenUndidPreview() = BingleTheme {
 private fun PlayScreenAllCalledPreview() = BingleTheme {
     PlayScreen(
         "Friday at St. Mary's",
-        previewPlaying.copy(entry = "", isEntryEnabled = false, allNumbersCalled = true, callCount = 75),
+        previewPlaying.copy(board = previewBoard((1..75).toSet()), allNumbersCalled = true, callCount = 75),
         onEvent = {},
         onNewPattern = {},
     )
@@ -468,7 +456,7 @@ private fun PlayScreenWonPreview() = BingleTheme {
 @Preview
 @Composable
 private fun PlayScreenSaveFailedPreview() = BingleTheme {
-    PlayScreen("Friday at St. Mary's", previewPlaying.copy(saveFailed = true, entry = "52"), onEvent = {}, onNewPattern = {})
+    PlayScreen("Friday at St. Mary's", previewPlaying.copy(saveFailed = true), onEvent = {}, onNewPattern = {})
 }
 
 @Preview
@@ -476,7 +464,7 @@ private fun PlayScreenSaveFailedPreview() = BingleTheme {
 private fun PlayScreenFirstOpenPreview() = BingleTheme {
     PlayScreen(
         "Friday at St. Mary's",
-        PlayUiState(isLoading = false, needsPatterns = true, cards = listOf(previewCard("a", 1, marked = emptySet()))),
+        PlayUiState(isLoading = false, needsPatterns = true, board = previewBoard(emptySet()), cards = listOf(previewCard("a", 1, marked = emptySet()))),
         onEvent = {},
         onNewPattern = {},
     )

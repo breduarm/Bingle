@@ -36,8 +36,7 @@ Use these when parsing and when the user edits a card.
 
 ## Calls
 - Numbers run from 1 to 75. The letter comes from the range (e.g. 7 → B, 52 → G).
-- A number can be called only once per game. Entering a duplicate gives a warning and is not marked twice.
-- The user can undo the last call, in case of a mistyped number.
+- A number can be called only once per game. On the board (spec 010), tapping a called number removes that call instead, wherever it is in the order, in case of a mis-tap.
 
 ## Win patterns (MVP)
 These are the built-in patterns. Users can add their own (see [custom patterns](#custom-patterns)).

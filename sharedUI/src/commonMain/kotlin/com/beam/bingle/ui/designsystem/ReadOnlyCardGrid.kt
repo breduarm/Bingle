@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.editor_cell_description
 import bingle.sharedui.generated.resources.editor_cell_free
+import bingle.sharedui.generated.resources.editor_cell_free_symbol
 import bingle.sharedui.generated.resources.play_cell_marked
 import bingle.sharedui.generated.resources.play_cell_not_marked
 import bingle.sharedui.generated.resources.play_cell_winning
@@ -42,6 +44,8 @@ internal data class GridCell(val number: Int?, val isFree: Boolean, val isMarked
  * dauber circle, not only a color; Cells of a won shape get a thick outline ([winningCells]).
  *
  * @param description what a screen reader says for the whole Card, e.g. "Card 2".
+ * @param compact the small Card of Play's Cards row (spec 010 AC-14): no letter header, tighter gaps and
+ *   smaller numbers, still at its true 5×5 shape.
  */
 @Composable
 internal fun ReadOnlyCardGrid(
@@ -49,13 +53,15 @@ internal fun ReadOnlyCardGrid(
     description: String,
     modifier: Modifier = Modifier,
     winningCells: Set<Int> = emptySet(),
+    compact: Boolean = false,
 ) {
     val side = CardLayout.SIZE_PER_SIDE
+    val gap = if (compact) BingleSizes.compactCellGap else BingleSizes.cellGap
     Column(
         modifier.semantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(BingleSizes.cellGap),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BingleSizes.cellGap)) {
+        if (!compact) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             // Read as part of each Cell's label instead.
             cells.take(side).forEach { cell ->
                 Text(
@@ -68,10 +74,10 @@ internal fun ReadOnlyCardGrid(
             }
         }
         for (row in 0 until side) {
-            Row(horizontalArrangement = Arrangement.spacedBy(BingleSizes.cellGap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 for (column in 0 until side) {
                     val index = row * side + column
-                    GridCellBox(cells[index], isWinning = index in winningCells, Modifier.weight(1f))
+                    GridCellBox(cells[index], isWinning = index in winningCells, compact, Modifier.weight(1f))
                 }
             }
         }
@@ -79,7 +85,7 @@ internal fun ReadOnlyCardGrid(
 }
 
 @Composable
-private fun GridCellBox(cell: GridCell, isWinning: Boolean, modifier: Modifier) {
+private fun GridCellBox(cell: GridCell, isWinning: Boolean, compact: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val description = cellDescription(cell, isWinning)
     Box(
@@ -95,16 +101,27 @@ private fun GridCellBox(cell: GridCell, isWinning: Boolean, modifier: Modifier) 
         contentAlignment = Alignment.Center,
     ) {
         if (cell.isMarked) {
-            Box(Modifier.fillMaxSize().padding(BingleSizes.cellGap).background(colors.primary, CircleShape))
+            Box(
+                Modifier.fillMaxSize()
+                    .padding(if (compact) BingleSizes.compactCellGap else BingleSizes.cellGap)
+                    .background(colors.primary, CircleShape),
+            )
         }
         val textColor = if (cell.isMarked) colors.onPrimary else colors.onSurface
         if (cell.isFree) {
-            Text(stringResource(Res.string.editor_cell_free), style = MaterialTheme.typography.labelSmall, color = textColor)
+            // "FREE" does not fit a compact Cell, about 17dp wide: a star there. The screen reader still says FREE.
+            Text(
+                stringResource(if (compact) Res.string.editor_cell_free_symbol else Res.string.editor_cell_free),
+                style = if (compact) compactStyle() else MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+                color = textColor,
+            )
         } else {
             Text(
                 cell.number?.toString().orEmpty(),
-                style = MaterialTheme.typography.titleMedium,
+                style = if (compact) compactStyle() else MaterialTheme.typography.titleMedium,
                 fontWeight = if (cell.isMarked) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1,
                 color = textColor,
             )
         }
@@ -122,3 +139,14 @@ private fun cellDescription(cell: GridCell, isWinning: Boolean): String {
     )
     return parts.joinToString(", ")
 }
+
+/**
+ * A compact Card keeps its size on every device (spec 010 AC-14), so its text does not grow with the font
+ * scale, which would clip it: a fixed size, in dp, that fits two digits in a Cell. Large text is read by
+ * TalkBack from each Cell's description.
+ */
+@Composable
+private fun compactStyle() = MaterialTheme.typography.labelMedium.copy(
+    fontSize = with(LocalDensity.current) { BingleSizes.compactCellText.toSp() },
+    lineHeight = with(LocalDensity.current) { BingleSizes.compactCellText.toSp() },
+)

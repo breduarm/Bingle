@@ -631,6 +631,17 @@
         }
       }
     },
+    "editor_cell_free_symbol" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "★"
+          }
+        }
+      }
+    },
     "editor_cell_marker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2023,6 +2034,61 @@
         }
       }
     },
+    "play_board_call_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calls this number."
+          }
+        }
+      }
+    },
+    "play_board_called" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "called"
+          }
+        }
+      }
+    },
+    "play_board_not_called" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not called"
+          }
+        }
+      }
+    },
+    "play_board_number %@ %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ %2$d"
+          }
+        }
+      }
+    },
+    "play_board_remove_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes this call."
+          }
+        }
+      }
+    },
     "play_call %@ %d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2112,28 +2178,6 @@
         }
       }
     },
-    "play_entry_description %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Number being entered: %@"
-          }
-        }
-      }
-    },
-    "play_entry_placeholder" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Number called"
-          }
-        }
-      }
-    },
     "play_error_load" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2179,50 +2223,6 @@
         }
       }
     },
-    "play_key_backspace" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete digit"
-          }
-        }
-      }
-    },
-    "play_key_call" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Call"
-          }
-        }
-      }
-    },
-    "play_key_undo" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo"
-          }
-        }
-      }
-    },
-    "play_key_undo_description" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undo the last call"
-          }
-        }
-      }
-    },
     "play_latest_call_description %@ %d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2257,28 +2257,6 @@
         }
       }
     },
-    "play_message_already_called %@ %d" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@-%2$d was already called"
-          }
-        }
-      }
-    },
-    "play_message_out_of_range" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A call must be from 1 to 75"
-          }
-        }
-      }
-    },
     "play_message_removed %@ %d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2286,17 +2264,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@-%2$d removed"
-          }
-        }
-      }
-    },
-    "play_message_undid %@ %d" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Undid %1$@-%2$d"
           }
         }
       }
@@ -2385,17 +2352,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Patterns"
-          }
-        }
-      }
-    },
-    "play_recent_calls_description %@" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Before that: %@"
           }
         }
       }

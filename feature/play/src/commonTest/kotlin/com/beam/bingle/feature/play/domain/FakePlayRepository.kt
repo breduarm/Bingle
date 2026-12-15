@@ -45,13 +45,6 @@ internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
         state.value = s.copy(calls = s.calls + number, wins = s.wins + wins)
     }
 
-    override suspend fun undoLastCall(gameId: GameId): AppResult<Int?> = write {
-        val s = state.value
-        val last = s.calls.lastOrNull()
-        if (last != null) state.value = s.copy(calls = s.calls.dropLast(1), wins = s.wins.filter { it.callNumber != last })
-        last
-    }
-
     /** Like the real one: the Call goes with the wins it won, then [changes] are applied; false when it isn't a Call. */
     override suspend fun removeCall(gameId: GameId, number: Int, changes: WinChanges): AppResult<Boolean> = write {
         val s = state.value

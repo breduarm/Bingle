@@ -18,24 +18,30 @@ struct ReadOnlyCardGridView: View {
     /// What VoiceOver says for the whole Card, e.g. "Card 2, columns B I N G O".
     let description: String
     var winningCells: Set<Int32> = []
+    /// The small Card of Play's Cards row (spec 010 AC-14): no letter header, tighter gaps and smaller
+    /// numbers, still at its true 5×5 shape.
+    var compact = false
 
     private let side = 5
 
     var body: some View {
-        Grid(horizontalSpacing: 4, verticalSpacing: 4) {
-            GridRow {
-                ForEach(0..<side, id: \.self) { column in
-                    Text(verbatim: cells[column].column)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityHidden(true)
+        let gap: CGFloat = compact ? 2 : 4
+        Grid(horizontalSpacing: gap, verticalSpacing: gap) {
+            if !compact {
+                GridRow {
+                    ForEach(0..<side, id: \.self) { column in
+                        Text(verbatim: cells[column].column)
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
             ForEach(0..<side, id: \.self) { row in
                 GridRow {
                     ForEach(0..<side, id: \.self) { column in
                         let index = row * side + column
-                        GridCellView(cell: cells[index], isWinning: winningCells.contains(Int32(index)))
+                        GridCellView(cell: cells[index], isWinning: winningCells.contains(Int32(index)), compact: compact)
                     }
                 }
             }
@@ -48,6 +54,13 @@ struct ReadOnlyCardGridView: View {
 private struct GridCellView: View {
     let cell: GridCell
     let isWinning: Bool
+    let compact: Bool
+
+    private var cornerRadius: CGFloat { compact ? 3 : 6 }
+
+    /// A compact Card keeps its size on every device (spec 010 AC-14), so its text does not grow with
+    /// Dynamic Type, which would truncate it: a fixed size that fits two digits. VoiceOver reads each Cell.
+    private static let compactFont = Font.system(size: 11).monospacedDigit()
 
     private var valueText: String {
         cell.isFree ? String(localized: "editor_cell_free") : cell.number.map { "\($0)" } ?? ""
@@ -55,16 +68,17 @@ private struct GridCellView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: cornerRadius)
                 .fill(cell.isFree ? BingleColors.freeCellBackground : BingleColors.cellBackground)
             if cell.isMarked {
-                Circle().fill(BingleColors.dauber).padding(3)
+                Circle().fill(BingleColors.dauber).padding(compact ? 1 : 3)
             }
             Group {
                 if cell.isFree {
-                    Text("editor_cell_free").font(.caption2.bold())
+                    // "FREE" does not fit a compact Cell, about 17pt wide: a star there. VoiceOver still says FREE.
+                    if compact { Text("editor_cell_free_symbol").font(Self.compactFont) } else { Text("editor_cell_free").font(.caption2.bold()) }
                 } else {
-                    Text(verbatim: valueText).font(.headline.monospacedDigit())
+                    Text(verbatim: valueText).font(compact ? Self.compactFont : Font.headline.monospacedDigit())
                         .fontWeight(cell.isMarked ? .bold : .regular)
                 }
             }
@@ -74,7 +88,7 @@ private struct GridCellView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: cornerRadius)
                 .stroke(isWinning ? BingleColors.focus : BingleColors.cellBorder, lineWidth: isWinning ? 3 : 1)
         )
         .accessibilityElement(children: .ignore)

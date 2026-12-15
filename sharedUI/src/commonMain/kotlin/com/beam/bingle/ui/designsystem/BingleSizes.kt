@@ -13,6 +13,10 @@ object BingleSizes {
     val cellBorder = 1.dp
     val cellBorderEmphasized = 3.dp
     val cellGap = 4.dp
+    val compactCellGap = 2.dp
+
+    /** The numbers in a compact Card's Cells, which do not scale with the font (spec 010 AC-14). */
+    val compactCellText = 11.dp
     val keypadElevation = 3.dp
     val keyHorizontalPadding = 4.dp
     val tagVerticalPadding = 2.dp
@@ -23,8 +27,11 @@ object BingleSizes {
     /** A pattern preview cell in the Pattern picker. */
     val previewCell = 10.dp
 
-    /** The latest Call on the Play screen: large enough to read at arm's length in a dim hall. */
-    val latestCallMinHeight = 72.dp
+    /**
+     * A Card in Play's Cards row (spec 010 AC-14): the same on every device, so 4 fit across a 440-wide
+     * phone with the row's padding and gaps; a narrower phone shows fewer, at least one.
+     */
+    val playCardWidth = 96.dp
 
     /** The "Delete" a swipe reveals on a list row: room for the icon and the word, well over [minTouchTarget]. */
     val swipeActionWidth = 96.dp

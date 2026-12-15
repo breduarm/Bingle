@@ -12,10 +12,7 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinRules
-import com.beam.bingle.feature.play.domain.CallEntry
 import com.beam.bingle.feature.play.domain.CallOutcome
-import com.beam.bingle.feature.play.domain.EnterCallResult
-import com.beam.bingle.feature.play.domain.EnterCallUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.PlayData
@@ -24,7 +21,6 @@ import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberResult
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
-import com.beam.bingle.feature.play.domain.UndoCallUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -42,9 +38,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Play for one Game (spec 003). Marks and wins come from the shared rules; this adds the keypad, the
- * Pattern picker, undo, the Bingo! dialog and finishing the Game (spec 004), and the board (spec 010): a tap
- * calls a number, or removes it if it is called.
+ * Play for one Game (spec 003). Marks and wins come from the shared rules; this adds the board (spec 010: a tap
+ * calls a number, or removes it if it is called), the Pattern picker, the Bingo! dialog and finishing the Game
+ * (spec 004).
  *
  * Every write, and every reconcile, runs behind one [Mutex] on a snapshot read fresh inside it, so a
  * double tap or a reconcile queued behind a Call never acts on state from before that Call.
@@ -52,8 +48,6 @@ import kotlinx.coroutines.sync.withLock
 class PlayViewModel internal constructor(
     private val gameId: GameId,
     private val observePlay: ObservePlayUseCase,
-    private val enterCall: EnterCallUseCase,
-    private val undoCall: UndoCallUseCase,
     private val setActivePatterns: SetActivePatternsUseCase,
     private val reconcileWins: ReconcileWinsUseCase,
     private val finishGame: FinishGameUseCase,
@@ -62,9 +56,6 @@ class PlayViewModel internal constructor(
     /** What only this screen knows; the rest comes from storage. */
     private data class Local(
         val loadFailed: Boolean = false,
-        val entry: CallEntry = CallEntry.EMPTY,
-        val isCalling: Boolean = false,
-        val isUndoing: Boolean = false,
         /** Board taps waiting for or holding the write lock (spec 010). None is dropped: each runs in turn. */
         val tapsInFlight: Int = 0,
         val pickerSelection: Set<PatternId>? = null,
@@ -116,10 +107,6 @@ class PlayViewModel internal constructor(
 
     fun onEvent(event: PlayEvent) {
         when (event) {
-            is PlayEvent.Digit -> editEntry { it.typeDigit(event.value) }
-            PlayEvent.Backspace -> editEntry { it.backspace() }
-            PlayEvent.ConfirmCall -> confirmCall()
-            PlayEvent.Undo -> undo()
             is PlayEvent.TapNumber -> tap(event.number)
             PlayEvent.OpenPicker -> openPicker()
             is PlayEvent.TogglePattern -> togglePattern(PatternId(event.patternId))
@@ -138,10 +125,10 @@ class PlayViewModel internal constructor(
         }
     }
 
-    /** Spec 004 AC-1, AC-2: a Game with Calls, with no Call, Undo, Pattern change or Bingo! in progress. */
+    /** Spec 004 AC-1, AC-2: a Game with Calls, with no board tap, Pattern change or Bingo! in progress. */
     private fun canFinish(d: PlayData?, l: Local): Boolean =
         d != null && !d.snapshot.isFinished && d.snapshot.calls.isNotEmpty() && l.bingo.isEmpty() &&
-            l.pickerSelection == null && !l.isCalling && !l.isUndoing && l.tapsInFlight == 0 && !l.isSavingPatterns && !l.isFinishing
+            l.pickerSelection == null && l.tapsInFlight == 0 && !l.isSavingPatterns && !l.isFinishing
 
     private fun confirmFinish() {
         val l = local.value
@@ -161,11 +148,6 @@ class PlayViewModel internal constructor(
         if (send) effectChannel.trySend(PlayEffect.Finished)
     }
 
-    /** Digits are taken while a Call is saving, so a fast typist never loses the next number (AC-20). */
-    private fun isEntryEnabled(d: PlayData?, l: Local): Boolean =
-        d != null && !d.snapshot.isFinished && !l.finishPromptOpen && d.knownActive().isNotEmpty() && d.snapshot.calls.size < Calls.COUNT &&
-            l.pickerSelection == null && l.bingo.isEmpty()
-
     /**
      * Spec 010: the board takes taps while playing, even with every number called (a tap then removes, AC-9). Not without
      * an active Pattern (AC-8), nor under the picker, the Bingo! dialog (AC-10) or the finish prompt. Taps are taken
@@ -175,43 +157,8 @@ class PlayViewModel internal constructor(
         d != null && !d.snapshot.isFinished && !l.finishPromptOpen && !l.isFinishing && d.knownActive().isNotEmpty() &&
             l.pickerSelection == null && l.bingo.isEmpty()
 
-    /** Undo waits for a Call or an Undo in progress, and is blocked by the Bingo! dialog (AC-27). */
-    private fun canUndo(d: PlayData?, l: Local): Boolean =
-        d != null && !d.snapshot.isFinished && d.snapshot.calls.isNotEmpty() && l.bingo.isEmpty() &&
-            !l.isCalling && !l.isUndoing && l.tapsInFlight == 0 && !l.finishPromptOpen
-
     /** Active Patterns the catalog knows. An unknown id (e.g. a deleted custom Pattern) is ignored. */
     private fun PlayData.knownActive() = patterns.filter { it.id in snapshot.activePatterns }
-
-    private fun editEntry(change: (CallEntry) -> CallEntry) {
-        if (!isEntryEnabled(data.value, local.value)) return
-        local.update { it.copy(entry = change(it.entry), message = null) }
-    }
-
-    private fun confirmCall() {
-        val l = local.value
-        if (!isEntryEnabled(data.value, l) || l.isCalling) return
-        val number = l.entry.parse() ?: return
-        val typed = l.entry
-        // Clear at once, so a second tap finds nothing to call (one Call per confirm).
-        local.update { it.copy(entry = CallEntry.EMPTY, isCalling = true, message = null) }
-        viewModelScope.launch {
-            val result = writes.withLock { freshData()?.let { enterCall(gameId, it, number) } ?: EnterCallResult.Failed }
-            local.update { current ->
-                // Give the digits back only if nothing new was typed meanwhile.
-                val restored = current.copy(isCalling = false, entry = if (current.entry.digits.isEmpty()) typed else current.entry)
-                when (result) {
-                    EnterCallResult.Failed -> restored.copy(saveFailed = true)
-                    is EnterCallResult.Done -> when (val outcome = result.outcome) {
-                        CallOutcome.OutOfRange -> restored.copy(message = PlayMessage.OutOfRange) // keep the digits (AC-13)
-                        CallOutcome.AllCalled -> current.copy(isCalling = false)
-                        is CallOutcome.AlreadyCalled -> current.copy(isCalling = false, message = PlayMessage.AlreadyCalled(callUi(outcome.number)))
-                        is CallOutcome.Recorded -> current.copy(isCalling = false, bingo = current.bingo + outcome.newWins)
-                    }
-                }
-            }
-        }
-    }
 
     /**
      * Spec 010 AC-4 to AC-7. Each tap waits its turn on [writes] (first in, first out), then decides on the snapshot
@@ -233,20 +180,6 @@ class PlayViewModel internal constructor(
                         // A board number is always in range and not called when this runs.
                         CallOutcome.OutOfRange, CallOutcome.AllCalled, is CallOutcome.AlreadyCalled -> done
                     }
-                }
-            }
-        }
-    }
-
-    private fun undo() {
-        if (!canUndo(data.value, local.value)) return
-        local.update { it.copy(isUndoing = true) }
-        viewModelScope.launch {
-            val result = writes.withLock { undoCall(gameId) }
-            local.update {
-                when (result) {
-                    is AppResult.Failure -> it.copy(isUndoing = false, saveFailed = true)
-                    is AppResult.Success -> it.copy(isUndoing = false, message = result.value?.let { n -> PlayMessage.Undid(callUi(n)) })
                 }
             }
         }
@@ -390,16 +323,12 @@ class PlayViewModel internal constructor(
             },
             needsPatterns = known.isEmpty() && l.pickerSelection == null,
             allPatternsWon = known.isNotEmpty() && known.all { PlayRules.isWon(s, it.id) },
-            entry = l.entry.digits,
-            isEntryEnabled = isEntryEnabled(d, l),
             allNumbersCalled = s.calls.size >= Calls.COUNT,
             board = board(called),
             isBoardEnabled = isBoardEnabled(d, l),
-            canUndo = canUndo(d, l),
             latestCall = s.calls.lastOrNull()?.let { n ->
                 LatestCallUi(callUi(n), markedCards = playable.count { card -> card.layout.cells.any { it == Cell.Number(n) } })
             },
-            recentCalls = newestFirst.drop(1).take(RECENT_CALLS),
             callCount = s.calls.size,
             allCalls = if (l.showAllCalls) newestFirst else null,
             message = l.message,
@@ -440,8 +369,4 @@ class PlayViewModel internal constructor(
         .groupBy { Calls.columnOf(it) }
         .map { (column, numbers) -> BoardGroupUi(column.name, numbers.map { BoardNumberUi(it, it in called) }) }
 
-    private companion object {
-        /** Calls shown under the latest one. */
-        const val RECENT_CALLS = 4
-    }
 }
