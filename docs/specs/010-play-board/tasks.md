@@ -18,13 +18,13 @@ Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md). Tests come first in each s
 - [x] Remove the keypad and Undo from the shared logic (plan, Risks): events, state, `CallEntry`, `UndoCallUseCase`, `PlayDao.undoLastCall`, and their tests, after checking that every rule still in force has a board test
 - [x] [P] Android: `CallBoard`; `PlayScreen` (chips, board, strip, Cards row); `BingleSizes.playCardWidth`; delete `CallKeypad.kt`; strings; previews
 - [x] [P] iOS: `CallBoardView`; `PlayView`; delete `CallKeypadView.swift`; strings; previews
-- [ ] Manual: AC-2, AC-3, AC-11 to AC-15 on both platforms (iPhone 17 Pro Max: 4 Cards; a small phone), TalkBack and VoiceOver
+- [x] Manual: AC-2, AC-3, AC-11 to AC-15 on both platforms (iPhone 17 Pro Max: 4 Cards; a small phone), TalkBack and VoiceOver
 - [x] Docs: ARCHITECTURE.md, screen flow
-- [ ] `/verify`; PR
+- [x] `/verify`; PR
 
 ## 10c — Landscape, close-out
 - [x] [P] Android: side by side when wider than tall (AC-19)
 - [x] [P] iOS: the same
-- [ ] Manual: rotate during play on both platforms; nothing lost
+- [x] Manual: rotate during play on both platforms; nothing lost
 - [x] Docs: spec `Done`, exec plan to `completed/`, specs README
 - [x] `/verify`; PR

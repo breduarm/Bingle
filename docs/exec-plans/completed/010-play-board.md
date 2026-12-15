@@ -19,4 +19,4 @@ Spec: ../../specs/010-play-board/spec.md · Branch: feat/010-play-board (10a), t
 - A new `PlayMessage` case breaks the exhaustive `when`/`switch` on both platforms, so 10a already carries the "B-7 removed" text, though nothing sends it until the board exists.
 
 ## Next session should start by
-- Nothing: spec 010 is done once the 10c PR is merged. The roadmap continues with spec 006 (import).
+- Nothing: spec 010 is done (10c PR #38 merged 2026-12-15; the client checked iOS rotation and the 10b manual checks). The roadmap continues with spec 006 (import).
