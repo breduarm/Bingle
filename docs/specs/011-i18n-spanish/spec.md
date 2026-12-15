@@ -35,7 +35,7 @@ The glossary terms map to these Spanish words in the UI. Rows marked **Owner** w
 | English (glossary) | Spanish in the UI | Note |
 |---|---|---|
 | Game | partida | Already noted in the glossary. Client to confirm ("juego" is the alternative). |
-| Card | cartón (pl. cartones) | Client to confirm. Blackout is "Tabla llena", so ask whether the players call a Card "tabla". |
+| Card | cartón (pl. cartones) | **Owner (2026-12-15):** "cartón", never "tabla"; "tabla" appears only in "Tabla llena". |
 | Sheet | hoja | Not shown in the UI until spec 006. Client to confirm. |
 | Cell | casilla | Client to confirm. |
 | FREE | LIBRE | **Owner** |
