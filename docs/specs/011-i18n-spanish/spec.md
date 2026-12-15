@@ -1,6 +1,6 @@
 # Spec 011: Spanish language
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** <human>
 - **Related:** specs [001](../001-games/spec.md) to [010](../010-play-board/spec.md) (every screen and message they define), [bingo rules](../../references/bingo-rules-us-75.md) (Calls, built-in Patterns, FREE), [glossary](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 4
 - **Source:** client requirement, decisions approved by the owner on 2026-12-15
