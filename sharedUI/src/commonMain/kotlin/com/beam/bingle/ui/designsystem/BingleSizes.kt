@@ -25,4 +25,7 @@ object BingleSizes {
 
     /** The latest Call on the Play screen: large enough to read at arm's length in a dim hall. */
     val latestCallMinHeight = 72.dp
+
+    /** The "Delete" a swipe reveals on a list row: room for the icon and the word, well over [minTouchTarget]. */
+    val swipeActionWidth = 96.dp
 }

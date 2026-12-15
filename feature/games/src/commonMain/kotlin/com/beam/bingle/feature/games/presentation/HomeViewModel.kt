@@ -2,6 +2,9 @@ package com.beam.bingle.feature.games.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.GameId
+import com.beam.bingle.feature.games.domain.DeleteGameUseCase
 import com.beam.bingle.feature.games.domain.ObserveActiveGamesUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -16,10 +19,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Home has no events of its own: "Create game" and row taps are navigation, wired by the app layer. Its one effect
- * opens Create game when the app starts with no active Games (spec 008 AC-7 to AC-10).
+ * "Create game" and row taps are navigation, wired by the app layer. Home's one event is a row's swipe delete
+ * (spec 009 AC-5b). Its effects open Create game when the app starts with no active Games (spec 008 AC-7 to AC-10),
+ * and report a failed delete.
  */
-class HomeViewModel internal constructor(observeActiveGames: ObserveActiveGamesUseCase) : ViewModel() {
+class HomeViewModel internal constructor(
+    observeActiveGames: ObserveActiveGamesUseCase,
+    private val deleteGame: DeleteGameUseCase,
+) : ViewModel() {
     private val effectChannel = Channel<HomeEffect>(Channel.BUFFERED)
     val effects: Flow<HomeEffect> = effectChannel.receiveAsFlow()
 
@@ -35,6 +42,25 @@ class HomeViewModel internal constructor(observeActiveGames: ObserveActiveGamesU
                 false
             }
             if (noActiveGames) effectChannel.send(HomeEffect.OpenCreateGame)
+        }
+    }
+
+    /** Games being deleted, so a second tap on the same row deletes once (AC-16). Touched only on the main thread. */
+    private val deleting = mutableSetOf<String>()
+
+    fun onEvent(event: HomeEvent) {
+        when (event) {
+            is HomeEvent.DeleteGame -> {
+                if (!deleting.add(event.id)) return
+                viewModelScope.launch {
+                    try {
+                        // Success(false): already gone, which is what the user wanted.
+                        if (deleteGame(GameId(event.id)) is AppResult.Failure) effectChannel.send(HomeEffect.DeleteFailed)
+                    } finally {
+                        deleting.remove(event.id)
+                    }
+                }
+            }
         }
     }
 

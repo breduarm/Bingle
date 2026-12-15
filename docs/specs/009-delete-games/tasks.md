@@ -26,12 +26,12 @@ Three PRs: 9a (delete from the Game's screen), 9b (swipe on Home and History), 9
 - [ ] `/verify`; emulator and simulator run; PR
 
 ## 9b — Swipe to delete on Home and History
-- [ ] `HomeViewModelTest`: `DeleteGame` deletes at once; same id twice deletes once; failure → `DeleteFailed` (AC-5b, AC-16, AC-17), then `HomeEvent` and the ViewModel
-- [ ] `HistoryViewModelTest`: the same, then `HistoryEvent`, `HistoryEffect`
-- [ ] [P] Android: `SwipeToRevealRow` (anchors, one open row, close on scroll/tap, RTL, accessibility action); Home and History use it; error snackbar
-- [ ] [P] iOS: `.swipeActions` on Home and History rows; error alert
-- [ ] Manual: AC-3, AC-4 on both platforms, RTL, TalkBack and VoiceOver
-- [ ] `/verify`; emulator and simulator run; PR
+- [x] `HomeViewModelTest`: `DeleteGame` deletes at once; same id twice deletes once; failure → `DeleteFailed` (AC-5b, AC-16, AC-17), then `HomeEvent` and the ViewModel
+- [x] `HistoryViewModelTest`: the same, then `HistoryEvent`, `HistoryEffect`
+- [x] [P] Android: `SwipeToRevealRow` (anchors, one open row, close on scroll/tap, RTL, accessibility action); Home and History use it; error alert
+- [x] [P] iOS: `.swipeActions` on Home and History rows; error alert
+- [x] Manual: AC-3, AC-4 on both platforms, RTL, TalkBack and VoiceOver
+- [x] `/verify`; emulator and simulator run; PR
 
 ## 9c — Delete all games in Settings
 - [ ] `GameDaoTest`: `deleteAll` keeps custom Patterns (AC-15); `observeCounts` (AC-11)

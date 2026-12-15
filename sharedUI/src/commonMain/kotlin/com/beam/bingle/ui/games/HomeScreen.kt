@@ -1,6 +1,5 @@
 package com.beam.bingle.ui.games
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -23,12 +23,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -45,11 +45,14 @@ import bingle.sharedui.generated.resources.home_settings
 import bingle.sharedui.generated.resources.home_title
 import com.beam.bingle.feature.games.presentation.GameRow
 import com.beam.bingle.feature.games.presentation.HomeEffect
+import com.beam.bingle.feature.games.presentation.HomeEvent
 import com.beam.bingle.feature.games.presentation.HomeUiState
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.DeleteGameErrorAlert
+import com.beam.bingle.ui.designsystem.SwipeToRevealRow
 import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -69,6 +72,7 @@ fun HomeRoute(
     // a restore after process death or a destroyed activity (a new ViewModel, a new effect) never reopens it (AC-8).
     var launchHandled by rememberSaveable { mutableStateOf(false) }
     val currentOnLaunchCreateGame by rememberUpdatedState(onLaunchCreateGame)
+    var deleteFailed by remember { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -76,15 +80,18 @@ fun HomeRoute(
                     launchHandled = true
                     currentOnLaunchCreateGame()
                 }
+                HomeEffect.DeleteFailed -> deleteFailed = true // spec 009 AC-17
             }
         }
     }
+    if (deleteFailed) DeleteGameErrorAlert(onDismiss = { deleteFailed = false })
     HomeScreen(
         state = state,
         onCreateGame = onCreateGame,
         onOpenGame = onOpenGame,
         onOpenHistory = onOpenHistory,
         onOpenSettings = onOpenSettings,
+        onDeleteGame = { id -> viewModel.onEvent(HomeEvent.DeleteGame(id)) },
     )
 }
 
@@ -97,6 +104,7 @@ fun HomeScreen(
     onOpenGame: (gameId: String) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onDeleteGame: (gameId: String) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -122,14 +130,30 @@ fun HomeScreen(
             HomeUiState.Loading -> Box(modifier) // Local reads are near-instant: show nothing rather than flash a spinner.
             HomeUiState.Empty -> EmptyGames(onCreateGame, modifier)
             HomeUiState.Error -> CenteredMessage(stringResource(Res.string.home_error), modifier)
-            is HomeUiState.Content -> LazyColumn(modifier, contentPadding = PaddingValues(bottom = BingleSpacing.fabClearance)) {
-                items(state.games, key = { it.id }) { game ->
-                    ListItem(
-                        headlineContent = { Text(game.nickname, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        supportingContent = { Text(game.date.formatMedium()) },
-                        modifier = Modifier.clickable(role = Role.Button) { onOpenGame(game.id) },
-                    )
-                    HorizontalDivider()
+            is HomeUiState.Content -> {
+                // Spec 009 AC-3, AC-4: at most one row shows its "Delete" button; scrolling closes it.
+                val listState = rememberLazyListState()
+                var openRowId by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) openRowId = null }
+                LazyColumn(modifier, state = listState, contentPadding = PaddingValues(bottom = BingleSpacing.fabClearance)) {
+                    items(state.games, key = { it.id }) { game ->
+                        SwipeToRevealRow(
+                            isOpen = openRowId == game.id,
+                            onOpenChange = { open -> openRowId = if (open) game.id else openRowId.takeUnless { it == game.id } },
+                            // A tap while any row is open only closes it, as on iOS (AC-4).
+                            onClick = { if (openRowId != null) openRowId = null else onOpenGame(game.id) },
+                            onDelete = {
+                                openRowId = null
+                                onDeleteGame(game.id)
+                            },
+                        ) {
+                            ListItem(
+                                headlineContent = { Text(game.nickname, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                supportingContent = { Text(game.date.formatMedium()) },
+                            )
+                        }
+                        HorizontalDivider()
+                    }
                 }
             }
         }
@@ -171,23 +195,24 @@ private fun HomeScreenContentPreview() = BingleTheme {
         onOpenGame = {},
         onOpenHistory = {},
         onOpenSettings = {},
+        onDeleteGame = {},
     )
 }
 
 @Preview
 @Composable
 private fun HomeScreenEmptyPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
+    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenLoadingPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
+    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenErrorPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {})
+    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }

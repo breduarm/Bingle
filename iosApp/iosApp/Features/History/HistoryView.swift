@@ -4,10 +4,17 @@ import Shared
 struct HistoryView: View {
     @State private var model = HistoryModel()
     let onOpenGame: (String) -> Void
+    @State private var deleteFailed = false
 
     var body: some View {
-        HistoryContent(state: model.state, onOpenGame: onOpenGame)
+        HistoryContent(
+            state: model.state,
+            onOpenGame: onOpenGame,
+            onDeleteGame: { id in model.send(HistoryEventDeleteGame(id: id)) }
+        )
             .task { await model.observe() }
+            .task { await model.observeEffects(onDeleteFailed: { deleteFailed = true }) }
+            .deleteGameErrorAlert(isPresented: $deleteFailed)
     }
 }
 
@@ -15,6 +22,7 @@ struct HistoryView: View {
 struct HistoryContent: View {
     let state: HistoryUiState
     let onOpenGame: (String) -> Void
+    let onDeleteGame: (String) -> Void
 
     var body: some View {
         content.navigationTitle("history_title")
@@ -52,6 +60,8 @@ struct HistoryContent: View {
                 }
                 .buttonStyle(.plain)
                 .frame(minHeight: 48)
+                // Spec 009 AC-3, AC-5b.
+                .modifier(DeleteSwipeAction { onDeleteGame(row.gameId) })
             }
         }
     }
@@ -66,19 +76,20 @@ struct HistoryContent: View {
                 HistoryRowUi(gameId: "1", nickname: "Friday at St. Mary's", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12), winCount: 2),
                 HistoryRowUi(gameId: "2", nickname: "A very long nickname that fills forty ch", date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 5), winCount: 0),
             ]),
-            onOpenGame: { _ in }
+            onOpenGame: { _ in },
+            onDeleteGame: { _ in }
         )
     }
 }
 
 #Preview("Empty") {
-    NavigationStack { HistoryContent(state: HistoryUiStateEmpty.shared, onOpenGame: { _ in }) }
+    NavigationStack { HistoryContent(state: HistoryUiStateEmpty.shared, onOpenGame: { _ in }, onDeleteGame: { _ in }) }
 }
 
 #Preview("Error") {
-    NavigationStack { HistoryContent(state: HistoryUiStateError.shared, onOpenGame: { _ in }) }
+    NavigationStack { HistoryContent(state: HistoryUiStateError.shared, onOpenGame: { _ in }, onDeleteGame: { _ in }) }
 }
 
 #Preview("Loading") {
-    NavigationStack { HistoryContent(state: HistoryUiStateLoading.shared, onOpenGame: { _ in }) }
+    NavigationStack { HistoryContent(state: HistoryUiStateLoading.shared, onOpenGame: { _ in }, onDeleteGame: { _ in }) }
 }
