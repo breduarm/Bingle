@@ -206,6 +206,22 @@
     <string name="settings_title">Settings</string>
     <string name="settings_patterns">Patterns</string>
     <string name="settings_patterns_body">Built-in patterns and your own</string>
+    <!-- Spec 009: Delete all games -->
+    <string name="settings_data">Data</string>
+    <string name="action_delete_all_games">Delete all games</string>
+    <string name="delete_all_title">Delete all games?</string>
+    <string name="delete_all_body">%1$s will be deleted, with all their cards, calls and wins. Patterns are kept. This can't be undone.</string>
+    <plurals name="delete_all_active_count">
+        <item quantity="one">%1$d active game</item>
+        <item quantity="other">%1$d active games</item>
+    </plurals>
+    <plurals name="delete_all_finished_count">
+        <item quantity="one">%1$d finished game</item>
+        <item quantity="other">%1$d finished games</item>
+    </plurals>
+    <string name="action_delete_all">Delete all</string>
+    <string name="delete_all_done">All games deleted</string>
+    <string name="delete_all_error_title">Couldn't delete the games</string>
     <string name="patterns_title">Patterns</string>
     <string name="patterns_section_builtin">Built-in</string>
     <string name="patterns_section_custom">My patterns</string>

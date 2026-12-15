@@ -12,7 +12,7 @@ import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.history.data.DefaultHistoryRepository
-import com.beam.bingle.feature.history.data.FakeGameDao
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.feature.history.domain.DeleteFinishedGameUseCase
 import com.beam.bingle.feature.history.domain.FinishedGame
 import com.beam.bingle.feature.history.domain.FinishedGameSummary
@@ -43,7 +43,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
     }
 
     private fun seedFinished() {
-        gameDao.rows.value = listOf(
+        gameDao.setRows(
             FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0),
             FinishedGameRow(GameEntity("g2", "Other", "2026-12-06", 2, 200), 0),
         )
@@ -58,7 +58,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `shows the finished game`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+        gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
         playDao.rows = PlayRows(
             cards = listOf(CardEntity("a", "g1", null, "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 1)),
             calls = listOf(CallEntity("g1", 7, 1)),
@@ -77,7 +77,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `an unknown or active game is not found`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("active", "Tonight", "2026-12-14", 1, null), 0))
+        gameDao.setRows(FinishedGameRow(GameEntity("active", "Tonight", "2026-12-14", 1, null), 0))
 
         viewModel("active").uiState.test { assertEquals(FinishedGameUiState.NotFound, expectMostRecentItem()) }
         viewModel("missing").uiState.test { assertEquals(FinishedGameUiState.NotFound, expectMostRecentItem()) }
@@ -102,7 +102,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `a read failure is error`() = runTest {
-        gameDao.failure = IllegalStateException("disk")
+        gameDao.readFailure = IllegalStateException("disk")
 
         viewModel().uiState.test { assertEquals(FinishedGameUiState.Error, expectMostRecentItem()) }
     }
@@ -110,7 +110,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
     // Spec 008 AC-2, AC-3: only the nickname and date of a finished Game can change, and the view follows them.
     @Test
     fun `the header follows an edit`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+        gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
         playDao.rows = PlayRows(cards = emptyList(), calls = listOf(CallEntity("g1", 7, 1)), activePatternIds = emptyList(), wins = emptyList(), isFinished = true)
 
         viewModel().uiState.test {
@@ -129,7 +129,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
 
     @Test
     fun `a game deleted while shown is not found`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+        gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
         playDao.rows = PlayRows(cards = emptyList(), calls = emptyList(), activePatternIds = emptyList(), wins = emptyList(), isFinished = true)
 
         viewModel().uiState.test {
@@ -178,7 +178,7 @@ class FinishedGameViewModelTest : MainDispatcherTest() {
             // AC-8: no "not found" flash while leaving.
             assertIs<FinishedGameUiState.Content>(expectMostRecentItem())
         }
-        assertEquals(listOf("g2"), gameDao.rows.value.map { it.game.id })
+        assertEquals(listOf("g2"), gameDao.rows.value.map { it.id })
     }
 
     // AC-6

@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
+import com.beam.bingle.feature.games.presentation.DeleteAllGamesViewModel
 import com.beam.bingle.feature.games.presentation.EditGameViewModel
 import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
@@ -31,6 +32,9 @@ class GamesViewModelStore : KoinComponent {
 
     fun gameDetail(gameId: String): GameDetailViewModel =
         provide("gameDetail:$gameId", GameDetailViewModel::class) { get { parametersOf(GameId(gameId)) } }
+
+    /** Settings' "Delete all games" (spec 009 AC-11 to AC-17). */
+    fun deleteAllGames(): DeleteAllGamesViewModel = provide("deleteAllGames", DeleteAllGamesViewModel::class) { get() }
 
     fun clear() {
         store.clear()

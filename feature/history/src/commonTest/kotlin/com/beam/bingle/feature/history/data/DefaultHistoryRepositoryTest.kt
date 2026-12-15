@@ -9,6 +9,7 @@ import com.beam.bingle.core.database.FinishedGameRow
 import com.beam.bingle.core.database.GameEntity
 import com.beam.bingle.core.database.PlayRows
 import com.beam.bingle.core.database.WinEntity
+import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
@@ -38,7 +39,7 @@ class DefaultHistoryRepositoryTest {
     // AC-11
     @Test
     fun `finished games keep the dao order and their win counts`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(game("late", 300), 2), FinishedGameRow(game("early", 100), 0))
+        gameDao.setRows(FinishedGameRow(game("late", 300), 2), FinishedGameRow(game("early", 100), 0))
 
         val summaries = repository.observeFinishedGames().first()
 
@@ -50,7 +51,7 @@ class DefaultHistoryRepositoryTest {
     // AC-6, AC-17
     @Test
     fun `loads a finished game unchanged with drafts`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(game("g1", 900), 1))
+        gameDao.setRows(FinishedGameRow(game("g1", 900), 1))
         playDao.rows = PlayRows(
             cards = listOf(
                 CardEntity("a", "g1", null, cells, 1),
@@ -74,7 +75,7 @@ class DefaultHistoryRepositoryTest {
 
     @Test
     fun `loads the custom patterns copied at the finish`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(game("g1", 900), 1))
+        gameDao.setRows(FinishedGameRow(game("g1", 900), 1))
         playDao.rows = PlayRows(emptyList(), listOf(CallEntity("g1", 7, 1)), listOf("p1"), emptyList(), isFinished = true)
         playDao.finishedPatterns = listOf(
             FinishedGamePatternEntity("g1", "p1", "Stamp", "0,1,5,6"),
@@ -88,7 +89,7 @@ class DefaultHistoryRepositoryTest {
 
     @Test
     fun `an unknown or active game is not loaded`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(game("active", null), 0))
+        gameDao.setRows(FinishedGameRow(game("active", null), 0))
 
         assertNull(success(repository.loadFinishedGame(GameId("active"))))
         assertNull(success(repository.loadFinishedGame(GameId("missing"))))
@@ -96,14 +97,14 @@ class DefaultHistoryRepositoryTest {
 
     @Test
     fun `a storage exception becomes a storage error`() = runTest {
-        gameDao.failure = IllegalStateException("disk")
+        gameDao.readFailure = IllegalStateException("disk")
 
         assertEquals(AppResult.Failure(AppError.Storage), repository.loadFinishedGame(GameId("g1")))
     }
 
     @Test
     fun `cancellation is not turned into an error`() = runTest {
-        gameDao.failure = CancellationException("left the screen")
+        gameDao.readFailure = CancellationException("left the screen")
 
         assertFailsWith<CancellationException> { repository.loadFinishedGame(GameId("g1")) }
     }
@@ -115,7 +116,7 @@ class DefaultHistoryRepositoryTest {
     // Spec 009 AC-8, AC-17
     @Test
     fun `deletes a game and reports a missing one or a failure`() = runTest {
-        gameDao.rows.value = listOf(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
+        gameDao.setRows(FinishedGameRow(GameEntity("g1", "Bingo night", "2026-12-05", 1, 100), 0))
 
         assertEquals(AppResult.Success(true), repository.delete(GameId("g1")))
         assertEquals(AppResult.Success(false), repository.delete(GameId("g1")))

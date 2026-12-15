@@ -57,7 +57,7 @@ internal class FakeGameRepository : GameRepository {
     /** When true, [delete] removes the Game before waiting on [deleteGate], as Room's observer can see the row go before the call returns. */
     var removeBeforeDeleteGate = false
 
-    /** Every call to [delete], including failed ones. */
+    /** Every call to [delete] and [deleteAll], including failed ones. */
     var deleteCalls = 0
         private set
 
@@ -112,5 +112,19 @@ internal class FakeGameRepository : GameRepository {
         games.value = games.value.filterNot { it.id == id }
         contents.value = contents.value - id
         return AppResult.Success(true)
+    }
+
+    override fun observeCounts(): Flow<GameCounts> = readFailure?.let { failure -> flow { throw failure } }
+        ?: games.map { all -> GameCounts(active = all.count { it.finishedAt == null }, finished = all.count { it.finishedAt != null }) }
+
+    /** Fails and waits like [delete]: [failOnDelete], [deleteGate]. */
+    override suspend fun deleteAll(): AppResult<Int> {
+        deleteCalls++
+        deleteGate?.await()
+        if (failOnDelete) return AppResult.Failure(AppError.Storage)
+        val count = games.value.size
+        games.value = emptyList()
+        contents.value = emptyMap()
+        return AppResult.Success(count)
     }
 }

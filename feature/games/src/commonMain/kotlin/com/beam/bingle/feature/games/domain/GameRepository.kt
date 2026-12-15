@@ -23,4 +23,10 @@ internal interface GameRepository {
 
     /** Deletes a Game, active or finished, with everything in it, atomically (spec 009). Success(false) when there is no such Game. */
     suspend fun delete(id: GameId): AppResult<Boolean>
+
+    /** How many Games are active and how many finished (spec 009 AC-11). */
+    fun observeCounts(): Flow<GameCounts>
+
+    /** Deletes every Game, active and finished, atomically; Patterns stay (spec 009 AC-15, AC-17). @return Games deleted. */
+    suspend fun deleteAll(): AppResult<Int>
 }

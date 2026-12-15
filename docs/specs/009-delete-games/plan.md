@@ -24,6 +24,8 @@ Each feature keeps its own repository over the shared `GameDao` (as today), so `
 
 ## Domain model & interfaces
 > **Updated during 9a** (see the exec plan's decision log): the prompt's counts and flags live on each screen's `Content` (`cardCount`, `callCount`, `isDeletePromptShown`, `isDeleting`, `deleteFailed`) instead of a `DeletePromptUi`; `DeleteRules.needsConfirm(isFinished, GameContents)`; the error event is `DeleteErrorShown`; a failed delete shows an alert, not a snackbar; the shared delete UI is in `ui/designsystem` and `DesignSystem/`.
+>
+> **Updated during 9c:** `DeleteRules.showsDeleteAll(GameCounts)`; `DeleteAllGamesUseCase` returns `AppResult<Int>` (Games deleted); the events are `DeleteAllTapped`, `DeleteAllConfirmed`, `DeleteAllDismissed` and `DeleteErrorShown`; a failed count read hides the section.
 
 ```kotlin
 // core/database

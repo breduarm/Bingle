@@ -18,7 +18,7 @@ Agreed 2026-12-12.
 | 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
 | 004 | History | History | Finished games, newest first. Stored on the device and needs no account. Swiping a row reveals "Delete", which deletes it at once (spec 009). |
 | 004 | History | Finished game | Read-only view: the cards, the calls in order, and the wins (card, pattern, winning call). Its ⋮ menu deletes the game (spec 009); then back to History. |
-| 005 | Patterns | Settings | Opened from Home. Links to Patterns. Spec 007 adds optional sign-in and logout here. |
+| 005 | Patterns | Settings | Opened from Home. Links to Patterns. A "Data" section with "Delete all games" shows from two Games (spec 009). Spec 007 adds optional sign-in and logout here. |
 | 005 | Patterns | Patterns | The pattern library: built-in patterns (read-only) and custom ones. |
 | 005 | Patterns | Pattern editor | Create or edit a custom pattern by tapping cells on a 5×5 grid, then give it a name. |
 | 006 | Import | Import source | Camera, photo library, or PDF. |
