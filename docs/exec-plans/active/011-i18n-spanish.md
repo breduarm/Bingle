@@ -6,11 +6,12 @@ Spec: ../../specs/011-i18n-spanish/spec.md · Plan: ../../specs/011-i18n-spanish
 - [x] 2026-12-15: 11a built on `feat/011-i18n-android`: Q8 rule, completeness test, Spanish Compose texts, Binguerito on Android, review CSV, layout fixes (Play strip, dialogs, Pattern names)
 - [x] 11a: merged (#41)
 - [x] 2026-12-15: 11b built on `feat/011-i18n-ios`: iOS completeness checks, Spanish catalog, Binguerito on iOS, `es` region, Play strip and Clear button fixes
-- [ ] 11b: PR
+- [ ] 11b: PR open, waiting for review
 - [ ] 11c: client corrections and close-out
 
 ## Decision log
-- 2026-12-15: iOS Play strip text is capped at XXXL, because at the AX sizes it took the board's space.
+- 2026-12-15 (owner): iOS Play strip text is capped at XXXL, because at the AX sizes it took the board's space; written into AC-16a.
+- 2026-12-15 (owner): kept the one-line `INFOPLIST_KEY_CFBundleDisplayName=Bingle` in `Config.xcconfig` (listed in the plan; approved after the edit).
 - 2026-12-15: the agent's Android layout pass on API 34 is enough; the owner checks API 26 by hand (AC-15).
 - 2026-12-15: owner: leave the pre-existing uncommitted pbxproj changes as they are (neither commit nor discard).
 - 2026-12-15: Q8 names in `BuiltInPatternNameCatalog`, kept equal to the string files by a test, because Compose resources has no public API to read another locale at runtime.
