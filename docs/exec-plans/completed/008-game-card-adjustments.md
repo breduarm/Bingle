@@ -8,7 +8,8 @@ Spec: ../../specs/008-game-card-adjustments/spec.md · Plan: ../../specs/008-gam
 - [x] 2026-12-14: 8b, edit a Game: `GameDao.update` (a query, no migration), `UpdateGameUseCase`, `EditGameViewModel`, `ObserveFinishedGameUseCase` (the header follows an edit); "Edit game" on both platforms from Game detail and the Finished game view; checked on the Pixel emulator and iPhone 17 Pro simulator
 - [x] 2026-12-14: PR 8b (#30) merged
 - [x] 2026-12-14: 8c, open on Create game: `HomeEffect.OpenCreateGame`, decided once by `HomeViewModel`'s first read; Android navigates over Home, iOS opens the sheet; checked with no active Games (Android with the database moved aside and restored, iOS on a temporary simulator) and with Games
-- [ ] next: open PR 8c; after merge, a close-out docs PR (spec 008 Done, exec plan to completed/), then spec 009
+- [x] 2026-12-14: PR 8a (#29), 8b (#30) and 8c (#31) merged; spec 008 Done
+- Next: spec 009 (delete a Game, even one in Play, and "delete everything" with a warning), then 010 (Play redesign), then 006
 
 ## Decision log
 - 2026-12-14: one new spec for the three changes, replacing criteria of specs 001 and 002 (as spec 004 replaced part of 001 AC-5), rather than reopening the finished specs.
@@ -26,4 +27,4 @@ Spec: ../../specs/008-game-card-adjustments/spec.md · Plan: ../../specs/008-gam
 - Accepted: on Android, if the user leaves Home in the moment before the launch read finishes, the buffered effect is delivered when Home shows again, and Create game opens then. The window is one Room read at launch.
 
 ## Next session should start by
-- Opening PR 8c if not yet open; then the spec 008 close-out.
+- Nothing: spec 008 is done. Spec 009 starts with a new spec; its open client questions are where "Delete game" and "Delete everything" live, whether "everything" includes custom Patterns, and confirm dialog vs undo.

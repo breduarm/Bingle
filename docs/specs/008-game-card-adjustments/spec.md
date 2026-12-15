@@ -1,6 +1,6 @@
 # Spec 008: Game and Card adjustments
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** [spec 001](../001-games/spec.md) (Home AC-1, Create game, Game detail), [spec 002](../002-cards-manual/spec.md) (Card editor AC-12, AC-24 to AC-28, AC-32; Drafts), [spec 004](../004-game-history/spec.md) (History, the Finished game view), spec 006 (import, not written yet; it reuses the Card editor), [bingo rules: card kinds and validation](../../references/bingo-rules-us-75.md#validation-rules), [glossary: Game, FREE space, Lucky-numbers card, Draft](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 3
 - **Source:** client feedback on the build of specs 001–005, 2026-12-14
