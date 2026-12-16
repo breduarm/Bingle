@@ -25,21 +25,22 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `/verify`, code review, PR 1
 
 ## PR 2: Android UI
-- [ ] [P] `SetupStepIndicator` with its accessibility text (AC-5)
-- [ ] [P] Strings in `values` + `values-es` (AC-24); `TranslationCompletenessTest` green
-- [ ] `PatternPickerContent` takes callbacks; Play's sheet unchanged
-- [ ] Routes `SetupGame`, `SetupCards`, `SetupPatterns`; Create game's Next goes to step 2 (AC-1, AC-3, AC-4, AC-9)
-- [ ] `SetupCardsScreen`: list, Add card, Next, Skip for now (AC-6 to AC-8)
-- [ ] `SetupPatternsScreen`: full-screen picker, Done, New pattern hand-back (AC-10 to AC-12)
-- [ ] Done → Game detail on top of Home (AC-11, AC-13)
-- [ ] Home row tap routes by `setupStep`, building the earlier steps underneath (AC-15, AC-16)
-- [ ] Game detail: Patterns section, Change sheet, primary "Start playing" / "Resume" (AC-18 to AC-20)
-- [ ] Run on the emulator in English and Spanish: new Game, skip Cards, resume at each step, Change, Play and back, TalkBack on the indicator; screenshots
-- [ ] `/verify`, code review, PR 2
+- [x] [P] `SetupStepIndicator` with its accessibility text (AC-5)
+- [x] [P] Strings in `values` + `values-es` (AC-24); `TranslationCompletenessTest` green
+- [x] `PatternPickerContent` takes callbacks; Play's sheet unchanged
+- [x] Routes `SetupGame`, `SetupCards`, `SetupPatterns`; Create game's Next goes to step 2 (AC-1, AC-3, AC-4, AC-9)
+- [x] `SetupCardsScreen`: list, Add card, Next, Skip for now (AC-6 to AC-8)
+- [x] `SetupPatternsScreen`: full-screen picker, Done, New pattern hand-back (AC-10 to AC-12)
+- [x] Done → Game detail on top of Home (AC-11, AC-13)
+- [x] Home row tap routes by `setupStep`, building the earlier steps underneath (AC-15, AC-16)
+- [x] Game detail: Patterns section, Change sheet, primary "Start playing" / "Resume" (AC-18 to AC-20)
+- [x] Run on the emulator in English and Spanish: new Game, skip Cards, resume, step 1 ↔ 2 three times then back to Home, Change, Play and back; screenshots (TalkBack reading of the indicator: left to the owner's device check)
+- [x] `/verify`, code review, PR 2
 
 ## PR 3: iOS UI
 - [ ] [P] `SetupStepIndicator.swift` with VoiceOver label (AC-5)
 - [ ] [P] String Catalog `en` + `es` (AC-24)
+- [ ] Remove `action_play` and `action_confirm_create` from the String Catalog **and** both Compose `strings.xml` files (unused on Android since PR 2; kept there until iOS drops them, as `TranslationCompletenessTest` checks iOS keys against Android), and drop `action_done` from that test's `iosOnly` set
 - [ ] `PatternPickerView` takes closures; Play's sheet unchanged
 - [ ] `AppNavigation`: `.createGame` pushed (also at launch, spec 008 AC-7, AC-8), `.setupGame`, `.setupCards`, `.setupPatterns` (AC-1 to AC-4, AC-9)
 - [ ] `SetupGameView`, `SetupCardsView`, `SetupPatternsView`, `GamePatternsModel` (AC-6 to AC-12)

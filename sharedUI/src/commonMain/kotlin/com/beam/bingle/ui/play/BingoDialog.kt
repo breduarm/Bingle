@@ -29,7 +29,6 @@ import bingle.sharedui.generated.resources.bingo_keep_playing
 import bingle.sharedui.generated.resources.bingo_title
 import bingle.sharedui.generated.resources.bingo_win
 import com.beam.bingle.feature.play.presentation.BingoUi
-import com.beam.bingle.feature.play.presentation.PlayEvent
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.patternName
@@ -40,17 +39,17 @@ import org.jetbrains.compose.resources.stringResource
  * and not the board, which the ViewModel ignores while it is open (AC-27; spec 010 AC-10).
  */
 @Composable
-internal fun BingoDialog(bingo: BingoUi, onEvent: (PlayEvent) -> Unit) {
+internal fun BingoDialog(bingo: BingoUi, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false, usePlatformDefaultWidth = false),
     ) {
-        BingoContent(bingo, onEvent)
+        BingoContent(bingo, onDismiss)
     }
 }
 
 @Composable
-internal fun BingoContent(bingo: BingoUi, onEvent: (PlayEvent) -> Unit) {
+internal fun BingoContent(bingo: BingoUi, onDismiss: () -> Unit) {
     val winLines = bingo.wins.map { stringResource(Res.string.bingo_win, cardTitle(it.card), patternName(it.patternName)) }
     val announcement = stringResource(Res.string.bingo_announcement, winLines.joinToString(", "))
     // TalkBack reads a new window's pane title, so the win is announced as the dialog opens.
@@ -79,7 +78,7 @@ internal fun BingoContent(bingo: BingoUi, onEvent: (PlayEvent) -> Unit) {
                 PlayCardGrid(win.card, Modifier.fillMaxWidth(), winningCells = win.winningCells.toSet())
             }
             Button(
-                onClick = { onEvent(PlayEvent.DismissBingo) },
+                onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton),
             ) { Text(stringResource(Res.string.bingo_keep_playing), style = MaterialTheme.typography.titleMedium) }
         }

@@ -62,7 +62,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeRoute(
     onCreateGame: () -> Unit,
-    onOpenGame: (gameId: String) -> Unit,
+    /** [step] is where the Game reopens: a setup step, or Game detail (spec 012 AC-15, AC-16). */
+    onOpenGame: (gameId: String, step: SetupStep) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onLaunchCreateGame: () -> Unit,
@@ -102,7 +103,8 @@ fun HomeRoute(
 fun HomeScreen(
     state: HomeUiState,
     onCreateGame: () -> Unit,
-    onOpenGame: (gameId: String) -> Unit,
+    /** [step] is where the Game reopens: a setup step, or Game detail (spec 012 AC-15, AC-16). */
+    onOpenGame: (gameId: String, step: SetupStep) -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
     onDeleteGame: (gameId: String) -> Unit,
@@ -142,7 +144,7 @@ fun HomeScreen(
                             isOpen = openRowId == game.id,
                             onOpenChange = { open -> openRowId = if (open) game.id else openRowId.takeUnless { it == game.id } },
                             // A tap while any row is open only closes it, as on iOS (AC-4).
-                            onClick = { if (openRowId != null) openRowId = null else onOpenGame(game.id) },
+                            onClick = { if (openRowId != null) openRowId = null else onOpenGame(game.id, game.setupStep) },
                             onDelete = {
                                 openRowId = null
                                 onDeleteGame(game.id)
@@ -193,7 +195,7 @@ private fun HomeScreenContentPreview() = BingleTheme {
             ),
         ),
         onCreateGame = {},
-        onOpenGame = {},
+        onOpenGame = { _, _ -> },
         onOpenHistory = {},
         onOpenSettings = {},
         onDeleteGame = {},
@@ -203,17 +205,17 @@ private fun HomeScreenContentPreview() = BingleTheme {
 @Preview
 @Composable
 private fun HomeScreenEmptyPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
+    HomeScreen(state = HomeUiState.Empty, onCreateGame = {}, onOpenGame = { _, _ -> }, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenLoadingPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
+    HomeScreen(state = HomeUiState.Loading, onCreateGame = {}, onOpenGame = { _, _ -> }, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }
 
 @Preview
 @Composable
 private fun HomeScreenErrorPreview() = BingleTheme {
-    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = {}, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
+    HomeScreen(state = HomeUiState.Error, onCreateGame = {}, onOpenGame = { _, _ -> }, onOpenHistory = {}, onOpenSettings = {}, onDeleteGame = {})
 }

@@ -37,8 +37,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.action_back
 import bingle.sharedui.generated.resources.action_cancel
-import bingle.sharedui.generated.resources.action_confirm_create
+import bingle.sharedui.generated.resources.action_next
 import bingle.sharedui.generated.resources.action_ok
 import bingle.sharedui.generated.resources.action_save
 import bingle.sharedui.generated.resources.create_date_change
@@ -61,6 +62,8 @@ import com.beam.bingle.feature.games.presentation.CreateGameViewModel
 import com.beam.bingle.feature.games.presentation.EditGameViewModel
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
+import com.beam.bingle.ui.designsystem.SetupStepIndicator
+import com.beam.bingle.ui.designsystem.SetupStepUi
 import com.beam.bingle.ui.designsystem.formatMedium
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
@@ -85,7 +88,34 @@ fun CreateGameRoute(
             }
         }
     }
-    CreateGameScreen(state = state, onEvent = viewModel::onEvent)
+    // Create game is always step 1 of the setup flow (spec 012 AC-1).
+    CreateGameScreen(state = state, onEvent = viewModel::onEvent, mode = GameFormMode.SetupNew)
+}
+
+/**
+ * Step 1 again, for a Game already saved (spec 012 AC-9): the Edit game form with the step indicator. "Next" saves any
+ * change and goes on to step 2; Cancel or back leaves for Home with the Game kept.
+ */
+@Composable
+fun SetupGameRoute(
+    gameId: String,
+    onNext: () -> Unit,
+    onClose: () -> Unit,
+    viewModel: EditGameViewModel = koinViewModel(key = "setupGame:$gameId") { parametersOf(GameId(gameId)) },
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnNext by rememberUpdatedState(onNext)
+    val currentOnClose by rememberUpdatedState(onClose)
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                CreateGameEffect.Confirmed -> currentOnNext()
+                CreateGameEffect.Close -> currentOnClose()
+                is CreateGameEffect.NavigateToDetail -> Unit // never sent when editing
+            }
+        }
+    }
+    CreateGameScreen(state = state, onEvent = viewModel::onEvent, mode = GameFormMode.SetupSaved)
 }
 
 /** "Edit game" (spec 008 AC-1 to AC-6): the Create game form, filled in with the Game's nickname and date. */
@@ -106,32 +136,39 @@ fun EditGameRoute(
             }
         }
     }
-    CreateGameScreen(state = state, onEvent = viewModel::onEvent, isEditing = true)
+    CreateGameScreen(state = state, onEvent = viewModel::onEvent, mode = GameFormMode.Edit)
 }
+
+/** Which form this is: setup step 1 for a new or an already saved Game (spec 012 AC-1, AC-9), or "Edit game" (spec 008). */
+enum class GameFormMode { SetupNew, SetupSaved, Edit }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateGameScreen(state: CreateGameUiState, onEvent: (CreateGameEvent) -> Unit, isEditing: Boolean = false) {
+fun CreateGameScreen(state: CreateGameUiState, onEvent: (CreateGameEvent) -> Unit, mode: GameFormMode) {
+    val isSetupStep = mode != GameFormMode.Edit
     // Back during a save is swallowed, like Cancel: the save can't be taken back (AC-14).
     BackHandler(enabled = state.isSaving) {}
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
     // Create game: open, type, confirm (Principle 1). Editing opens without the keyboard (spec 008 UX notes).
-    LaunchedEffect(Unit) { if (!isEditing) focusRequester.requestFocus() }
+    LaunchedEffect(Unit) { if (mode == GameFormMode.SetupNew) focusRequester.requestFocus() }
     val enabled = !state.isSaving && !state.isLoading
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (isEditing) Res.string.edit_game_title else Res.string.create_title)) },
+                // In setup, step 1 is "New game" whether or not it was saved yet (spec 012 AC-1, AC-9).
+                title = { Text(stringResource(if (isSetupStep) Res.string.create_title else Res.string.edit_game_title)) },
                 navigationIcon = {
                     TextButton(onClick = { onEvent(CreateGameEvent.Cancel) }, enabled = !state.isSaving) {
-                        Text(stringResource(Res.string.action_cancel))
+                        // A saved step 1 has nothing to cancel: it goes back to Home with the Game kept.
+                        Text(stringResource(if (mode == GameFormMode.SetupSaved) Res.string.action_back else Res.string.action_cancel))
                     }
                 },
                 actions = {
                     TextButton(onClick = { onEvent(CreateGameEvent.Confirm) }, enabled = enabled) {
-                        Text(stringResource(if (isEditing) Res.string.action_save else Res.string.action_confirm_create))
+                        // Spec 012 AC-3, AC-9: "Next" in setup; "Save" in Edit game.
+                        Text(stringResource(if (isSetupStep) Res.string.action_next else Res.string.action_save))
                     }
                 },
             )
@@ -141,6 +178,7 @@ fun CreateGameScreen(state: CreateGameUiState, onEvent: (CreateGameEvent) -> Uni
             modifier = Modifier.fillMaxSize().padding(padding).padding(BingleSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
         ) {
+            if (isSetupStep) SetupStepIndicator(SetupStepUi.Game)
             val nicknameError = when (state.error) {
                 CreateGameError.NicknameRequired -> stringResource(Res.string.create_error_nickname_required)
                 CreateGameError.NicknameTooLong ->
@@ -226,19 +264,20 @@ private fun CreateGameScreenSavingPreview() = BingleTheme {
     CreateGameScreen(
         CreateGameUiState(date = LocalDate(2026, 12, 12), nickname = "Friday", nicknameLength = 6, isSaving = true),
         onEvent = {},
+        mode = GameFormMode.SetupNew,
     )
 }
 
 @Preview
 @Composable
 private fun CreateGameScreenPreview() = BingleTheme {
-    CreateGameScreen(CreateGameUiState(date = LocalDate(2026, 12, 12), nickname = "Friday", nicknameLength = 6), onEvent = {})
+    CreateGameScreen(CreateGameUiState(date = LocalDate(2026, 12, 12), nickname = "Friday", nicknameLength = 6), onEvent = {}, mode = GameFormMode.SetupNew)
 }
 
 @Preview
 @Composable
 private fun CreateGameScreenRequiredErrorPreview() = BingleTheme {
-    CreateGameScreen(CreateGameUiState(date = LocalDate(2026, 12, 12), error = CreateGameError.NicknameRequired), onEvent = {})
+    CreateGameScreen(CreateGameUiState(date = LocalDate(2026, 12, 12), error = CreateGameError.NicknameRequired), onEvent = {}, mode = GameFormMode.SetupNew)
 }
 
 @Preview
@@ -247,7 +286,7 @@ private fun EditGameScreenPreview() = BingleTheme {
     CreateGameScreen(
         CreateGameUiState(date = LocalDate(2026, 12, 5), nickname = "Bingo night", nicknameLength = 11),
         onEvent = {},
-        isEditing = true,
+        mode = GameFormMode.Edit,
     )
 }
 
@@ -257,5 +296,16 @@ private fun CreateGameScreenSaveFailedPreview() = BingleTheme {
     CreateGameScreen(
         CreateGameUiState(date = LocalDate(2026, 12, 12), nickname = "Friday", nicknameLength = 6, error = CreateGameError.SaveFailed),
         onEvent = {},
+        mode = GameFormMode.SetupNew,
+    )
+}
+
+@Preview
+@Composable
+private fun SetupGameScreenSavedPreview() = BingleTheme {
+    CreateGameScreen(
+        CreateGameUiState(date = LocalDate(2026, 12, 5), nickname = "Bingo night", nicknameLength = 11),
+        onEvent = {},
+        mode = GameFormMode.SetupSaved,
     )
 }

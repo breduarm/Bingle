@@ -262,4 +262,20 @@
         <item quantity="other">It's being played in %1$d games and will be removed from them. This can't be undone. Wins it already has are kept.</item>
     </plurals>
     <string name="picker_new_pattern">New pattern</string>
+    <!-- Spec 012: game setup flow -->
+    <string name="setup_step_progress">Step %1$d of %2$d</string>
+    <string name="setup_step_description">Step %1$d of %2$d, %3$s</string>
+    <string name="setup_step_game">Game</string>
+    <string name="setup_step_cards">Cards</string>
+    <string name="setup_step_patterns">Patterns</string>
+    <string name="action_next">Next</string>
+    <string name="action_back">Back</string>
+    <string name="action_skip_for_now">Skip for now</string>
+    <string name="action_done">Done</string>
+    <string name="action_start_playing">Start playing</string>
+    <string name="action_change">Change</string>
+    <string name="setup_cards_title">Add your cards</string>
+    <string name="setup_cards_body">Type each paper card. You can also add cards later from the game page.</string>
+    <string name="detail_patterns_title">Patterns</string>
+    <string name="detail_patterns_error">Couldn't load the patterns.</string>
 </resources>
