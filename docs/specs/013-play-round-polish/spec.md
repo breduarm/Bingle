@@ -1,6 +1,6 @@
 # Spec 013: Play round polish
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** specs [002](../002-cards-manual/spec.md) (Card editor, Edit and Delete card), [003](../003-play/spec.md) (Pattern picker AC-5 to AC-9, wins AC-24 to AC-32), [005](../005-pattern-editor/spec.md) (custom Patterns, "New pattern" AC-27, AC-28), [010](../010-play-board/spec.md) (Play board, Cards row), [011](../011-i18n-spanish/spec.md) (Spanish), [012](../012-game-setup-flow/spec.md) (Game detail "Change", setup step 3), [glossary](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 5
 - **Source:** client feedback, decisions taken by the owner on 2026-12-16 (see Open questions)

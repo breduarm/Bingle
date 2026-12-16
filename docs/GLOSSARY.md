@@ -20,5 +20,6 @@ The Spanish UI uses the terms in [spec 011](specs/011-i18n-spanish/spec.md#spani
 | **Pattern editor** | `PatternEditor` | The screen where the user draws a custom pattern on a 5×5 grid and names it. |
 | **Bingo** | `Win` | A card that completes an active pattern. A win is stored per card and pattern, with the call that completed it; each pattern is won at most once per card, and removing that call (spec 010) removes it. |
 | **Card editor** | `CardEditor` | The 5×5 grid screen where the user types or corrects a card's numbers, with live validation. It opens blank for manual entry and pre-filled when reviewing an import. |
+| **Card detail** | `CardDetail` | The screen opened by tapping a card in Play's cards row: the card large with its marks and won cells, its bingos, and "Edit card" / "Delete card" (spec 013). Only from Play. |
 | **Import** | `CardImport` | Turning a photo or PDF into one or more `BingoCard`s through OCR, parsing, user review, and save. |
 | **Ground truth** | `expected.json` | The correct grid for a reference sample. Used by tests. See [bingo-cards](references/bingo-cards/README.md). |

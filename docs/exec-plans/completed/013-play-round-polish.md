@@ -6,7 +6,10 @@ Spec: ../../specs/013-play-round-polish/spec.md · Plan: ../../specs/013-play-ro
 - [x] 2026-12-16: PR 1: all shared logic (save on each tap, Card detail state and delete, won Cells) + the picker sheet on Android and iOS; code review fixes (glow after an edit, revert on a failed read, reopening while a tap saves)
 - [x] 2026-12-16: PR 2: Android Card detail (landscape side by side, Play's scroll kept while open) and the gold glow (one remembered clock, halo inside the Cell gap, sparkle on full-size Cards only, live "Remove animations"); code review fixes
 - [x] 2026-12-16: PR 3: iOS Card detail and gold glow; Play's state is now observed for the model's lifetime
-- [ ] next: wrap-up docs (spec Done, index, screen flow, GLOSSARY), after the client reviews the Spanish
+- [x] 2026-12-16: PRs #49, #50, #51 merged; the client approved the Spanish strings (AC-23); the owner checked TalkBack
+- [x] 2026-12-16: wrap-up: screen flow, GLOSSARY "Card detail", spec Done, this plan moved to completed
+- [ ] open: the owner runs a 36-Card Game on a device (glow performance, AC-22)
+- [ ] open: iOS landscape for Card detail and Play: rotating did nothing in the owner's check. The app allows landscape on iPhone (built Info.plist) and nothing in Swift locks it; checking whether the device's Portrait Orientation Lock was on
 
 ## Decision log
 - 2026-12-16: Card detail is state of `PlayViewModel` (not its own ViewModel), so Play stays the single owner of win reconciliation and the Bingo! dialog shows over Card detail (plan, Approach 2).
@@ -26,4 +29,4 @@ Spec: ../../specs/013-play-round-polish/spec.md · Plan: ../../specs/013-play-ro
 - A FREE Cell outside the center never counts on a lucky-numbers Card (WinRules), and a win is only found on a Call that marks the Card: worth knowing when setting up a test bingo.
 
 ## Next session should start by
-- Checking the client's review of the Spanish strings, then the wrap-up block in tasks.md (spec Done, specs index, screen flow, GLOSSARY "Card detail"), and moving this plan to completed.
+- The two open checks above. Otherwise spec 013 is done; next is spec 006 (import), when the owner says go.
