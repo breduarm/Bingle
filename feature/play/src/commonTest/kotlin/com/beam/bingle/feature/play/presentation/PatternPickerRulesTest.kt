@@ -9,6 +9,7 @@ import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
+import com.beam.bingle.feature.play.presentation.PatternPickerRules.Toggle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -40,13 +41,26 @@ class PatternPickerRulesTest {
 
     @Test
     fun `toggle adds and removes a known pattern`() {
-        assertEquals(setOf(X.id, SINGLE_LINE.id), PatternPickerRules.toggle(setOf(X.id), SINGLE_LINE.id, known))
-        assertEquals(emptySet(), PatternPickerRules.toggle(setOf(X.id), X.id, known))
+        assertEquals(Toggle.Changed(setOf(X.id, SINGLE_LINE.id)), PatternPickerRules.toggle(setOf(X.id), SINGLE_LINE.id, known))
+        assertEquals(Toggle.Changed(emptySet()), PatternPickerRules.toggle(setOf(X.id), X.id, known))
     }
 
     @Test
     fun `toggle of an unknown pattern changes nothing`() {
-        assertNull(PatternPickerRules.toggle(setOf(X.id), PatternId("gone"), known))
+        assertEquals(Toggle.Unchanged, PatternPickerRules.toggle(setOf(X.id), PatternId("gone"), known))
+    }
+
+    // Spec 013 AC-3: a picker that saves on each tap keeps at least one Pattern.
+    @Test
+    fun `unticking the only selected pattern needs one when keeping one`() {
+        assertEquals(Toggle.NeedsOne, PatternPickerRules.toggle(setOf(X.id), X.id, known, keepOne = true))
+    }
+
+    // Spec 013 AC-2: other taps work as usual when keeping one.
+    @Test
+    fun `other toggles still change the selection when keeping one`() {
+        assertEquals(Toggle.Changed(setOf(X.id)), PatternPickerRules.toggle(setOf(X.id, SINGLE_LINE.id), SINGLE_LINE.id, known, keepOne = true))
+        assertEquals(Toggle.Changed(setOf(X.id)), PatternPickerRules.toggle(emptySet(), X.id, known, keepOne = true))
     }
 
     // Spec 005 AC-28: a new Pattern comes back selected, other selections kept.
@@ -78,5 +92,17 @@ class PatternPickerRulesTest {
         val saving = PatternPickerRules.toUi(setOf(X.id), known, emptyList(), isSaving = true)
         assertFalse(saving.canConfirm)
         assertFalse(saving.canCreate)
+    }
+
+    // Spec 013 AC-1, AC-3: the sheet from Play or Game detail has no confirm, and shows the hint when asked.
+    @Test
+    fun `ui carries saves on tap and the needs one hint`() {
+        val ui = PatternPickerRules.toUi(setOf(X.id), known, emptyList(), isSaving = false, savesOnTap = true, needsOneHint = true)
+        assertTrue(ui.savesOnTap)
+        assertTrue(ui.needsOneHint)
+
+        val step3 = PatternPickerRules.toUi(setOf(X.id), known, emptyList(), isSaving = false)
+        assertFalse(step3.savesOnTap)
+        assertFalse(step3.needsOneHint)
     }
 }

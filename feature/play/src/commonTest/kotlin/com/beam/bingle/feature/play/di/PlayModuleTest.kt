@@ -9,6 +9,7 @@ import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
+import com.beam.bingle.feature.play.domain.DeleteCardUseCase
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayEntryUseCase
@@ -52,6 +53,7 @@ class PlayModuleTest : MainDispatcherTest() {
         assertNotNull(koin.get<ObservePlayEntryUseCase>())
         assertNotNull(koin.get<EnterCallUseCase>())
         assertNotNull(koin.get<TapNumberUseCase>())
+        assertNotNull(koin.get<DeleteCardUseCase>())
         assertNotNull(koin.get<SetActivePatternsUseCase>())
         assertNotNull(koin.get<ReconcileWinsUseCase>())
         assertNotNull(koin.get<FinishGameUseCase>())

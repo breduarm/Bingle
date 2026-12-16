@@ -34,7 +34,6 @@ import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
 import bingle.sharedui.generated.resources.action_edit_game
 import bingle.sharedui.generated.resources.action_change
-import bingle.sharedui.generated.resources.action_save
 import bingle.sharedui.generated.resources.action_start_playing
 import bingle.sharedui.generated.resources.detail_patterns_error
 import bingle.sharedui.generated.resources.detail_patterns_title
@@ -165,13 +164,12 @@ fun GameDetailScreen(
     onNewPattern: () -> Unit,
 ) {
     if (state is GameDetailUiState.Content) DeleteDialogs(state, onEvent)
-    // AC-20: "Change" opens the picker over Game detail; Save keeps it, closing it keeps the old selection.
+    // AC-20: "Change" opens the picker over Game detail; each tap is saved at once (spec 013 AC-1, AC-2).
     patterns.picker?.let { picker ->
         PatternPickerSheet(
             picker,
             PatternPickerActions(
                 onToggle = { onPatternsEvent(GamePatternsEvent.TogglePattern(it)) },
-                onConfirm = { onPatternsEvent(GamePatternsEvent.ConfirmPicker) },
                 onNewPattern = onNewPattern,
             ),
             // A save error belongs to this opening of the sheet; the next "Change" starts clean.
@@ -179,7 +177,6 @@ fun GameDetailScreen(
                 onPatternsEvent(GamePatternsEvent.DismissPicker)
                 onPatternsEvent(GamePatternsEvent.SaveErrorShown)
             },
-            confirmLabel = Res.string.action_save,
             errorMessage = if (patterns.saveFailed) stringResource(Res.string.play_error_save) else null,
         )
     }

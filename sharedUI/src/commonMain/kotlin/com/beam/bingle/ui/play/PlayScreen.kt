@@ -515,8 +515,11 @@ private fun PatternPickerPreview() = BingleTheme {
                 PatternOptionUi("t", PatternName.Custom("Letter T"), listOf(0, 1, 2, 3, 4, 7, 12, 17, 22), isSelected = true, isWon = false),
             ),
             canConfirm = true,
+            savesOnTap = true,
+            needsOneHint = true,
         ),
-        PatternPickerActions(onToggle = {}, onConfirm = {}, onNewPattern = {}),
+        PatternPickerActions(onToggle = {}, onNewPattern = {}),
+        onClose = {},
     )
 }
 

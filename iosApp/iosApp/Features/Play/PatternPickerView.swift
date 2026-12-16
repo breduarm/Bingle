@@ -2,16 +2,16 @@ import SwiftUI
 import Shared
 
 /// What the picker does with a tap. Play, setup step 3 and Game detail each send their own events (spec 012).
+/// `onConfirm` is used only where taps are not saved at once: setup step 3 (spec 013 AC-8).
 struct PatternPickerActions {
     let onToggle: (String) -> Void
-    let onConfirm: () -> Void
+    var onConfirm: () -> Void = {}
     /// A Pattern drawn with "New pattern" was saved; it comes back selected (spec 005 AC-28).
     let onCreated: (String) -> Void
 
     static func play(_ send: @escaping (PlayEvent) -> Void) -> PatternPickerActions {
         PatternPickerActions(
             onToggle: { send(PlayEventTogglePattern(patternId: $0)) },
-            onConfirm: { send(PlayEventConfirmPicker.shared) },
             onCreated: { send(PlayEventPatternCreated(patternId: $0)) }
         )
     }
@@ -25,29 +25,35 @@ struct PatternPickerActions {
     }
 }
 
-/// The picker as a sheet with its own title and Cancel: Play (spec 003 AC-4 to AC-9) and Game detail's "Change"
-/// (spec 012 AC-20).
+/// The picker as a sheet with its own title and Close: Play (spec 003 AC-4 to AC-9) and Game detail's "Change"
+/// (spec 012 AC-20). Each tap is saved at once, so there is no confirm (spec 013 AC-1, AC-2).
 struct PatternPickerView: View {
     let picker: PatternPickerUi
     let actions: PatternPickerActions
     let onDismiss: () -> Void
-    var confirmLabel: LocalizedStringKey = "picker_confirm"
     /// Already localized, so VoiceOver can announce it.
     var errorMessage: String?
+    /// A win a tap just made (spec 013 AC-4). Shown from inside the sheet, so it covers the sheet at once and the
+    /// sheet is still there after "Keep playing". The screen under the sheet must not present it too.
+    var bingo: BingoUi?
+    var onDismissBingo: () -> Void = {}
 
     var body: some View {
         NavigationStack {
-            PatternPickerList(picker: picker, actions: actions, confirmLabel: confirmLabel, errorMessage: errorMessage)
+            PatternPickerList(picker: picker, actions: actions, confirmLabel: "picker_confirm", errorMessage: errorMessage)
                 .navigationTitle(Text("picker_title"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("action_cancel", action: onDismiss)
+                        Button("action_close", action: onDismiss)
                     }
                 }
         }
-        // While a selection saves (`canCreate` is off), a swipe can't hide the sheet the save will close.
-        .interactiveDismissDisabled(!picker.canCreate)
+        .fullScreenCover(isPresented: Binding(get: { bingo != nil }, set: { _ in })) {
+            if let bingo {
+                BingoView(bingo: bingo, onDismiss: onDismissBingo)
+            }
+        }
     }
 }
 
@@ -79,27 +85,42 @@ struct PatternPickerList<Header: View>: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                // A failed save keeps the selection; the next confirm clears this.
-                if let errorMessage {
-                    Text(verbatim: errorMessage)
-                        .font(.subheadline)
-                        .foregroundStyle(BingleColors.error)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            if errorMessage != nil || picker.needsOneHint || !picker.savesOnTap {
+                VStack(spacing: 8) {
+                    // A failed save; the next tap or confirm clears this.
+                    if let errorMessage {
+                        Text(verbatim: errorMessage)
+                            .font(.subheadline)
+                            .foregroundStyle(BingleColors.error)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    // Spec 013 AC-3: the only selected Pattern stays; say why the tap did nothing.
+                    if picker.needsOneHint {
+                        Text("picker_needs_one")
+                            .font(.subheadline)
+                            .foregroundStyle(BingleColors.error)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    // Setup step 3 only: elsewhere each tap is saved (spec 013 AC-1, AC-8).
+                    if !picker.savesOnTap {
+                        Button(action: actions.onConfirm) {
+                            Text(confirmLabel).frame(maxWidth: .infinity, minHeight: 48)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .disabled(!picker.canConfirm)
+                    }
                 }
-                Button(action: actions.onConfirm) {
-                    Text(confirmLabel).frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .disabled(!picker.canConfirm)
+                .padding()
+                .background(.bar)
             }
-            .padding()
-            .background(.bar)
         }
-        // VoiceOver hears a failed save (Android uses a live region).
+        // VoiceOver hears a failed save and the "at least one" hint (Android uses a live region).
         .onChange(of: errorMessage) { _, message in
             if let message { AccessibilityNotification.Announcement(message).post() }
+        }
+        .onChange(of: picker.needsOneHint) { _, shown in
+            if shown { AccessibilityNotification.Announcement(String(localized: "picker_needs_one")).post() }
         }
         .fullScreenCover(isPresented: $isCreatingPattern) {
             NavigationStack {

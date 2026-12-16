@@ -67,7 +67,8 @@ struct GameDetailView: View {
         .fullScreenCover(item: $editing) { target in
             CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
         }
-        // Save keeps the selection; Cancel or a swipe keeps the old one. A save error belongs to this opening.
+        // Each tap is saved at once; Close or a swipe only hides the sheet (spec 013 AC-1, AC-2). A save error belongs to
+        // this opening. A win a tap makes is shown from inside the sheet (spec 013 AC-4).
         .sheet(
             isPresented: Binding(get: { patterns.state.picker != nil }, set: { if !$0 { dismissPicker() } }),
             onDismiss: {
@@ -80,8 +81,9 @@ struct GameDetailView: View {
                     picker: picker,
                     actions: .gamePatterns(patterns.send),
                     onDismiss: dismissPicker,
-                    confirmLabel: "action_save",
-                    errorMessage: patterns.state.saveFailed ? String(localized: "play_error_save") : nil
+                    errorMessage: patterns.state.saveFailed ? String(localized: "play_error_save") : nil,
+                    bingo: patterns.state.bingo,
+                    onDismissBingo: { patterns.send(GamePatternsEventDismissBingo.shared) }
                 )
                 .onAppear { isPickerShown = true }
             }

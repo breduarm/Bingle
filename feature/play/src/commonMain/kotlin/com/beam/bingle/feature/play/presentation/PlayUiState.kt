@@ -14,6 +14,7 @@ import com.beam.bingle.core.model.PatternName
  * @property canFinish "Finish game" is offered (spec 004 AC-1, AC-2): the Game has a Call, and nothing
  *   else is in progress or open.
  * @property finishPrompt the confirmation while it is open (AC-3); [isFinishing] while it saves.
+ * @property cardDetail Card detail while it is open (spec 013 AC-9 to AC-16); draw the Bingo! dialog over it.
  */
 data class PlayUiState(
     val isLoading: Boolean = true,
@@ -38,7 +39,22 @@ data class PlayUiState(
     val board: List<BoardGroupUi> = emptyList(),
     /** Spec 010: a tap calls or removes; false without an active Pattern, or under the picker, Bingo! or the finish prompt (AC-8, AC-10). */
     val isBoardEnabled: Boolean = false,
+    val cardDetail: CardDetailUi? = null,
 )
+
+/**
+ * Card detail (spec 013 AC-10): the Card as stored, with its marks and [PlayCardUi.wonCells], and its wins in the order
+ * won. [deletePromptOpen] while "Delete" asks to confirm; [isDeleting] while it deletes.
+ */
+data class CardDetailUi(
+    val card: PlayCardUi,
+    val wins: List<CardWinUi>,
+    val deletePromptOpen: Boolean = false,
+    val isDeleting: Boolean = false,
+)
+
+/** One win of a Card: "Single line · B-7" (spec 013 AC-10). */
+data class CardWinUi(val patternName: PatternName, val call: CallUi)
 
 /** One letter of the board: its 15 numbers, in order (spec 010 AC-1). */
 data class BoardGroupUi(val letter: String, val numbers: List<BoardNumberUi>)
@@ -60,8 +76,16 @@ data class PatternChipUi(val id: String, val name: PatternName, val isWon: Boole
 /**
  * @property canConfirm at least one Pattern is selected (AC-5).
  * @property canCreate "New pattern" is offered (spec 005 AC-28): not while the selection is saving.
+ * @property savesOnTap each tap is saved at once: show a close action, no confirm button (spec 013 AC-1).
+ * @property needsOneHint the user tried to untick the only selected Pattern: say at least one is needed (spec 013 AC-3).
  */
-data class PatternPickerUi(val options: List<PatternOptionUi>, val canConfirm: Boolean, val canCreate: Boolean = true)
+data class PatternPickerUi(
+    val options: List<PatternOptionUi>,
+    val canConfirm: Boolean,
+    val canCreate: Boolean = true,
+    val savesOnTap: Boolean = false,
+    val needsOneHint: Boolean = false,
+)
 
 /** @property preview the cell indices of the shape to draw on a 5×5 grid, row-major. */
 data class PatternOptionUi(
@@ -78,13 +102,28 @@ data class PatternOptionUi(
  * @property label the Card's label, or null: then it is "Card [number]", its position among all the Game's
  *   Cards, Drafts included, as in Game detail.
  */
-data class PlayCardUi(val id: String, val label: String?, val number: Int, val cells: List<PlayCellUi>)
+data class PlayCardUi(
+    val id: String,
+    val label: String?,
+    val number: Int,
+    val cells: List<PlayCellUi>,
+    /** Spec 013 AC-17 to AC-19: the cell indices of every shape this Card won, to glow gold; empty without a win. */
+    val wonCells: List<Int> = emptyList(),
+)
 
 /**
  * @property number null for a FREE Cell.
  * @property column the column letter and [row] 1–5, for accessibility ("B, row 2, 7, marked").
+ * @property isWon part of a shape this Card won: read as "won" (spec 013 AC-21).
  */
-data class PlayCellUi(val number: Int?, val isFree: Boolean, val isMarked: Boolean, val column: String, val row: Int)
+data class PlayCellUi(
+    val number: Int?,
+    val isFree: Boolean,
+    val isMarked: Boolean,
+    val column: String,
+    val row: Int,
+    val isWon: Boolean = false,
+)
 
 /** Every win from one action (a Call, a Pattern change, or a Card change), in one dialog (AC-26). */
 data class BingoUi(val wins: List<WinUi>)

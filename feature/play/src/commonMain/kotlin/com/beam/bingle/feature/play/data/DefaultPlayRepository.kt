@@ -5,6 +5,7 @@ import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.database.CardDao
 import com.beam.bingle.core.database.PlayDao
 import com.beam.bingle.core.database.toCard
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
@@ -41,6 +42,14 @@ internal class DefaultPlayRepository(private val cardDao: CardDao, private val p
 
     override suspend fun applyWinChanges(gameId: GameId, changes: WinChanges): AppResult<Unit> = storage {
         playDao.applyWinChanges(add = changes.add.map { it.toEntity(gameId) }, remove = changes.remove.map { it.toEntity(gameId) })
+    }
+
+    // Wins go with the Card through WinEntity's cascade; the next snapshot reconciles the rest (spec 003 AC-32).
+    override suspend fun deleteCard(gameId: GameId, cardId: CardId): AppResult<Boolean> = storage {
+        val card = cardDao.getById(cardId.value)
+        if (card == null || card.gameId != gameId.value) return@storage false
+        cardDao.delete(cardId.value)
+        true
     }
 
     override suspend fun finishGame(gameId: GameId, at: Instant): AppResult<Boolean> =

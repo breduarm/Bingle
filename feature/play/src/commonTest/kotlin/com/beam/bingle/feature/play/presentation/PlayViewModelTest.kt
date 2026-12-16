@@ -14,6 +14,7 @@ import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.play.GAME
+import com.beam.bingle.feature.play.domain.DeleteCardUseCase
 import com.beam.bingle.feature.play.domain.FakePatternCatalog
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
@@ -74,7 +75,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         return PlayViewModel(
             GameId(GAME), observe,
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
-            TapNumberUseCase(EnterCallUseCase(repository), repository),
+            TapNumberUseCase(EnterCallUseCase(repository), repository), DeleteCardUseCase(repository),
         )
     }
 
@@ -110,22 +111,78 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertEquals(listOf(0, 4, 20, 24), option.preview)
     }
 
+    // Spec 013 AC-1, AC-2: each tap is saved at once; there is no confirm.
     @Test
-    fun `picker needs at least one pattern`() = runTest {
+    fun `picker saves each tap and the board opens once it is closed`() = runTest {
         val vm = viewModel()
-
-        assertFalse(assertNotNull(vm.state.picker).canConfirm)
-        vm.onEvent(PlayEvent.ConfirmPicker)
-        assertNotNull(vm.state.picker)
+        assertTrue(assertNotNull(vm.state.picker).savesOnTap)
         assertEquals(0, repository.writeCount)
 
         vm.onEvent(PlayEvent.TogglePattern("x"))
+        assertEquals(setOf(X.id), repository.state.value.activePatterns)
         vm.onEvent(PlayEvent.TogglePattern("blackout"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
+        assertEquals(setOf(X.id, BLACKOUT.id), repository.state.value.activePatterns)
+        vm.onEvent(PlayEvent.DismissPicker)
 
         assertNull(vm.state.picker)
         assertEquals(setOf(X.id, BLACKOUT.id), repository.state.value.activePatterns)
         assertTrue(vm.state.isBoardEnabled)
+    }
+
+    // Spec 013 AC-3 (spec 003 AC-5): at least one Pattern stays selected.
+    @Test
+    fun `unticking the only pattern keeps it and says one is needed`() = runTest {
+        playing(X)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+
+        val picker = assertNotNull(vm.state.picker)
+        assertTrue(picker.needsOneHint)
+        assertEquals(listOf("x"), picker.options.filter { it.isSelected }.map { it.id })
+        assertEquals(setOf(X.id), repository.state.value.activePatterns)
+        assertEquals(0, repository.writeCount)
+
+        vm.onEvent(PlayEvent.TogglePattern("blackout"))
+        assertFalse(assertNotNull(vm.state.picker).needsOneHint)
+    }
+
+    // Spec 013 AC-2: closing saves nothing more and discards nothing.
+    @Test
+    fun `closing the picker after a tap keeps the change`() = runTest {
+        playing(SINGLE_LINE)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        val writes = repository.writeCount
+
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        assertEquals(writes, repository.writeCount)
+        assertEquals(listOf("single_line", "x"), vm.state.activePatterns.map { it.id })
+    }
+
+    // Spec 013 AC-7: fast taps end on the selection shown, and each win is announced once.
+    @Test
+    fun `fast taps end on the shown selection and announce once`() = runTest {
+        playing(BLACKOUT, calls = a.row(0).toList() + 75)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+
+        vm.onEvent(PlayEvent.TogglePattern("single_line"))
+        vm.onEvent(PlayEvent.TogglePattern("single_line"))
+        vm.onEvent(PlayEvent.TogglePattern("single_line"))
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        gate.complete(Unit)
+
+        val shown = assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }.toSet()
+        assertEquals(setOf("single_line", "blackout", "x"), shown)
+        assertEquals(setOf(SINGLE_LINE.id, BLACKOUT.id, X.id), repository.state.value.activePatterns)
+        assertEquals(listOf(win(a, SINGLE_LINE, 75)), repository.state.value.wins)
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
     }
 
     @Test
@@ -168,12 +225,9 @@ class PlayViewModelTest : MainDispatcherTest() {
         val vm = viewModel()
         vm.onEvent(PlayEvent.OpenPicker)
         vm.onEvent(PlayEvent.TogglePattern("blackout"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
         assertEquals(listOf("single_line"), vm.state.activePatterns.map { it.id })
 
-        vm.onEvent(PlayEvent.OpenPicker)
         vm.onEvent(PlayEvent.TogglePattern("blackout"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
 
         assertEquals(listOf("single_line", "blackout"), vm.state.activePatterns.map { it.id })
     }
@@ -185,9 +239,8 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         vm.onEvent(PlayEvent.OpenPicker)
         vm.onEvent(PlayEvent.TogglePattern("x"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
-        vm.onEvent(PlayEvent.OpenPicker)
 
+        assertEquals(setOf(BLACKOUT.id), repository.state.value.activePatterns)
         assertEquals(listOf(win(a, X, 7)), repository.state.value.wins)
         assertTrue(assertNotNull(vm.state.picker).options.first { it.id == "x" }.isWon)
     }
@@ -334,17 +387,19 @@ class PlayViewModelTest : MainDispatcherTest() {
 
     // AC-29 to AC-32
 
+    // Spec 013 AC-4: announced at once; after "Keep playing" the sheet is still open.
     @Test
-    fun `confirming the picker announces a card that already completes`() = runTest {
+    fun `ticking a pattern announces a card that already completes and keeps the picker`() = runTest {
         playing(BLACKOUT, calls = a.row(0).toList() + 75)
         val vm = viewModel()
 
         vm.onEvent(PlayEvent.OpenPicker)
         vm.onEvent(PlayEvent.TogglePattern("single_line"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
 
         assertEquals(listOf(win(a, SINGLE_LINE, 75)), repository.state.value.wins)
         assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+        vm.onEvent(PlayEvent.DismissBingo)
+        assertEquals(setOf("blackout", "single_line"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }.toSet())
     }
 
     @Test
@@ -423,17 +478,19 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertFalse(vm.state.saveFailed)
     }
 
+    // Spec 013 edge case: a failed tap goes back to what is stored, with the picker open.
     @Test
-    fun `a failed pattern change keeps the picker open`() = runTest {
+    fun `a failed pattern change reverts the tap and keeps the picker open`() = runTest {
+        playing(SINGLE_LINE)
         val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
         repository.failWrites = true
 
         vm.onEvent(PlayEvent.TogglePattern("x"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
 
         assertTrue(vm.state.saveFailed)
-        assertEquals(listOf("x"), vm.state.picker?.options?.filter { it.isSelected }?.map { it.id })
-        assertTrue(repository.state.value.activePatterns.isEmpty())
+        assertEquals(listOf("single_line"), vm.state.picker?.options?.filter { it.isSelected }?.map { it.id })
+        assertEquals(setOf(SINGLE_LINE.id), repository.state.value.activePatterns)
     }
 
     @Test
@@ -483,10 +540,10 @@ class PlayViewModelTest : MainDispatcherTest() {
         repository.observeFailure = IllegalStateException("disk")
 
         vm.onEvent(PlayEvent.TogglePattern("x"))
-        vm.onEvent(PlayEvent.ConfirmPicker)
 
         assertTrue(vm.state.saveFailed)
-        assertNotNull(vm.state.picker)
+        // Spec 013 edge case: the tick goes back to what is stored.
+        assertTrue(assertNotNull(vm.state.picker).options.none { it.isSelected })
     }
 
     @Test
@@ -769,6 +826,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertEquals(listOf(Win(a.id, PatternId("gone"), 14)), repository.state.value.wins)
     }
 
+    // Spec 013 AC-6: the new Pattern is selected and saved at once.
     @Test
     fun `pattern created selects it in the open picker`() = runTest {
         val vm = viewModel()
@@ -779,6 +837,7 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         val selected = assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }
         assertEquals(listOf("x", "p1"), selected)
+        assertEquals(setOf(X.id, PatternId("p1")), repository.state.value.activePatterns)
     }
 
     @Test
@@ -790,6 +849,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
 
         assertEquals(listOf("p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id })
+        assertEquals(setOf(PatternId("p1")), repository.state.value.activePatterns)
     }
 
     @Test
@@ -802,6 +862,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         vm.onEvent(PlayEvent.PatternCreated("p1"))
 
         assertEquals(listOf("single_line", "p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id })
+        assertEquals(setOf(SINGLE_LINE.id, PatternId("p1")), repository.state.value.activePatterns)
     }
 
     @Test
@@ -813,7 +874,7 @@ class PlayViewModelTest : MainDispatcherTest() {
         val vm = PlayViewModel(
             GameId(GAME), observe,
             SetActivePatternsUseCase(repository), ReconcileWinsUseCase(repository), FinishGameUseCase(repository, clock),
-            TapNumberUseCase(EnterCallUseCase(repository), repository),
+            TapNumberUseCase(EnterCallUseCase(repository), repository), DeleteCardUseCase(repository),
         )
 
         vm.onEvent(PlayEvent.PatternCreated("p1"))
@@ -858,20 +919,20 @@ class PlayViewModelTest : MainDispatcherTest() {
         assertNull(vm.state.picker)
     }
 
+    // Spec 013 AC-6, AC-7: writes queue in order, so a Pattern created while a tap saves is saved after it.
     @Test
-    fun `pattern created while the selection is saving is ignored`() = runTest {
+    fun `pattern created while a tap is saving is saved after it`() = runTest {
         val vm = viewModel()
-        vm.onEvent(PlayEvent.TogglePattern("x"))
         val gate = CompletableDeferred<Unit>()
         repository.writeGate = gate
-        vm.onEvent(PlayEvent.ConfirmPicker)
+        vm.onEvent(PlayEvent.TogglePattern("x"))
         catalog.custom.value = listOf(custom("p1", "Letter T", topRow))
 
         vm.onEvent(PlayEvent.PatternCreated("p1"))
         gate.complete(Unit)
 
-        assertNull(vm.state.picker)
-        assertEquals(setOf(X.id), repository.state.value.activePatterns)
+        assertEquals(setOf("x", "p1"), assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }.toSet())
+        assertEquals(setOf(X.id, PatternId("p1")), repository.state.value.activePatterns)
     }
 
     // Spec 010: the board
@@ -1087,6 +1148,283 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertEquals(36, vm.state.cards.size)
         assertTrue(vm.state.cards.all { card -> card.cells.none { it.isMarked && it.number == 16 } })
+    }
+    // Spec 013 AC-7: a picker reopened before a queued tap lands shows that tap, so the next one builds on it.
+    @Test
+    fun `reopening the picker while a tap saves shows the tap`() = runTest {
+        playing(SINGLE_LINE)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        vm.onEvent(PlayEvent.TogglePattern("x"))
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.TogglePattern("blackout"))
+        gate.complete(Unit)
+
+        val shown = assertNotNull(vm.state.picker).options.filter { it.isSelected }.map { it.id }.toSet()
+        assertEquals(setOf("single_line", "x", "blackout"), shown)
+        assertEquals(setOf(SINGLE_LINE.id, X.id, BLACKOUT.id), repository.state.value.activePatterns)
+    }
+
+    // Spec 013 AC-2, AC-4: closing doesn't cancel a queued tap; its win is still announced.
+    @Test
+    fun `a tap still saves and announces after the picker is closed`() = runTest {
+        playing(BLACKOUT, calls = a.row(0).toList() + 75)
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+        vm.onEvent(PlayEvent.TogglePattern("single_line"))
+        vm.onEvent(PlayEvent.DismissPicker)
+
+        gate.complete(Unit)
+
+        assertNull(vm.state.picker)
+        assertEquals(setOf(BLACKOUT.id, SINGLE_LINE.id), repository.state.value.activePatterns)
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    @Test
+    fun `card detail closes when the game is finished elsewhere`() = runTest {
+        playing(calls = listOf(14))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.state.value = repository.state.value.copy(isFinished = true)
+
+        assertNull(vm.state.cardDetail)
+    }
+
+    @Test
+    fun `card detail does not open on a finished game`() = runTest {
+        playing(calls = listOf(14))
+        repository.state.value = repository.state.value.copy(isFinished = true)
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        assertNull(vm.state.cardDetail)
+    }
+
+    // Spec 013: Card detail
+
+    // AC-9, AC-10, AC-11
+    @Test
+    fun `tapping a card opens card detail with its wins and back closes it`() = runTest {
+        playing(SINGLE_LINE, X, calls = xCalls, wins = listOf(win(a, X, 7), win(a, SINGLE_LINE, 7)))
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        val detail = assertNotNull(vm.state.cardDetail)
+        assertEquals("a", detail.card.id)
+        assertEquals(1, detail.card.number)
+        assertEquals(listOf(PatternName.BuiltIn(X), PatternName.BuiltIn(SINGLE_LINE)), detail.wins.map { it.patternName })
+        assertEquals(listOf(CallUi(7, "B"), CallUi(7, "B")), detail.wins.map { it.call })
+        assertTrue(detail.card.wonCells.isNotEmpty())
+        assertFalse(vm.state.isBoardEnabled)
+        assertFalse(vm.state.canFinish)
+
+        vm.onEvent(PlayEvent.CloseCard)
+
+        assertNull(vm.state.cardDetail)
+        assertTrue(vm.state.isBoardEnabled)
+    }
+
+    @Test
+    fun `a card with no win has an empty wins list`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenCard("b"))
+
+        assertEquals("Blue 42", vm.state.cardDetail?.card?.label)
+        assertTrue(assertNotNull(vm.state.cardDetail).wins.isEmpty())
+    }
+
+    @Test
+    fun `a draft or unknown card does not open`() = runTest {
+        playing()
+        val vm = viewModel()
+
+        vm.onEvent(PlayEvent.OpenCard("d"))
+        assertNull(vm.state.cardDetail)
+        vm.onEvent(PlayEvent.OpenCard("nope"))
+        assertNull(vm.state.cardDetail)
+    }
+
+    @Test
+    fun `a card does not open under the picker or the bingo dialog`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenPicker)
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        assertNull(vm.state.cardDetail)
+
+        vm.onEvent(PlayEvent.DismissPicker)
+        vm.call(20)
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        assertNull(vm.state.cardDetail)
+    }
+
+    // AC-12, AC-16: Card detail always shows the Card as stored.
+    @Test
+    fun `card detail follows an edited card`() = runTest {
+        playing(calls = listOf(9))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(9, 16, 31, 46, 61) }, createdAt = 1), draft, b)
+
+        val cell = assertNotNull(vm.state.cardDetail).card.cells[0]
+        assertEquals(9, cell.number)
+        assertTrue(cell.isMarked)
+    }
+
+    // AC-13: a win made by the edit is announced over Card detail.
+    @Test
+    fun `an edit that completes a pattern is announced with card detail open`() = runTest {
+        playing(calls = listOf(2, 21, 36, 51, 66, 9))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(2, 21, 36, 51, 66) }, createdAt = 1), draft, b)
+
+        assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+        assertEquals(listOf(PatternName.BuiltIn(SINGLE_LINE)), vm.state.cardDetail?.wins?.map { it.patternName })
+    }
+
+    @Test
+    fun `an edit that breaks a win removes it from card detail`() = runTest {
+        playing(calls = a.row(0).toList(), wins = listOf(win(a, SINGLE_LINE, 61)))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(9, 16, 31, 46, 61) }, createdAt = 1), draft, b)
+
+        assertTrue(assertNotNull(vm.state.cardDetail).wins.isEmpty())
+        assertTrue(assertNotNull(vm.state.cardDetail).card.wonCells.isEmpty())
+    }
+
+    // AC-14
+    @Test
+    fun `delete asks then removes the card and closes card detail`() = runTest {
+        playing(calls = a.row(0).toList(), wins = listOf(win(a, SINGLE_LINE, 61)))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+        assertTrue(assertNotNull(vm.state.cardDetail).deletePromptOpen)
+        assertEquals(listOf(a, draft, b), repository.state.value.cards)
+
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+
+        assertNull(vm.state.cardDetail)
+        assertEquals(listOf("b"), vm.state.cards.map { it.id })
+        assertTrue(repository.state.value.wins.isEmpty())
+    }
+
+    @Test
+    fun `cancelling delete keeps the card and card detail`() = runTest {
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+
+        vm.onEvent(PlayEvent.CancelDeleteCard)
+
+        assertFalse(assertNotNull(vm.state.cardDetail).deletePromptOpen)
+        assertEquals(3, repository.state.value.cards.size)
+    }
+
+    @Test
+    fun `a double confirm deletes once`() = runTest {
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+        val gate = CompletableDeferred<Unit>()
+        repository.writeGate = gate
+
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+        assertTrue(assertNotNull(vm.state.cardDetail).isDeleting)
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+        gate.complete(Unit)
+
+        assertEquals(1, repository.writeCount)
+        assertNull(vm.state.cardDetail)
+    }
+
+    @Test
+    fun `a failed delete keeps card detail and shows the error`() = runTest {
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+        repository.failWrites = true
+
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+
+        assertTrue(vm.state.saveFailed)
+        val detail = assertNotNull(vm.state.cardDetail)
+        assertFalse(detail.deletePromptOpen)
+        assertFalse(detail.isDeleting)
+    }
+
+    // Edge case: deleting the only winner reopens the Pattern; another Card that completes it wins at once.
+    @Test
+    fun `deleting the only winner re-awards a card that completes the pattern`() = runTest {
+        playing(calls = listOf(16, 17, 18, 19, 20), wins = listOf(win(a, SINGLE_LINE, 20)))
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+
+        assertEquals(listOf(win(b, SINGLE_LINE, 20)), repository.state.value.wins)
+        assertEquals(listOf("b"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    // AC-15 and edge case: the Card left the playable list elsewhere (deleted in the editor, or now a Draft).
+    @Test
+    fun `card detail closes when the card is deleted elsewhere`() = runTest {
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.cards = listOf(draft, b)
+
+        assertNull(vm.state.cardDetail)
+        assertTrue(vm.state.isBoardEnabled)
+    }
+
+    @Test
+    fun `card detail closes when the card becomes a draft`() = runTest {
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+
+        repository.cards = listOf(testCard("a", *standardRows().also { it[0] = listOf(null, 16, 31, 46, 61) }, createdAt = 1), draft, b)
+
+        assertNull(vm.state.cardDetail)
+    }
+
+    // Edge case: the only Card deleted leaves an empty row.
+    @Test
+    fun `deleting the last card leaves an empty row`() = runTest {
+        repository.cards = listOf(a)
+        playing()
+        val vm = viewModel()
+        vm.onEvent(PlayEvent.OpenCard("a"))
+        vm.onEvent(PlayEvent.OpenDeleteCard)
+
+        vm.onEvent(PlayEvent.ConfirmDeleteCard)
+
+        assertNull(vm.state.cardDetail)
+        assertTrue(vm.state.cards.isEmpty())
     }
 }
 

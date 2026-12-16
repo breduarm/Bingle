@@ -3,6 +3,7 @@ package com.beam.bingle.feature.play.domain
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
@@ -66,6 +67,13 @@ internal class FakePlayRepository(vararg cards: BingoCard) : PlayRepository {
         val kept = s.wins - changes.remove.toSet()
         check(changes.add.none { w -> kept.any { it.sameKey(w) } })
         state.value = s.copy(wins = kept + changes.add)
+    }
+
+    /** Like the real one: the Card's wins go with it (FK cascade); false when the Game has no such Card. */
+    override suspend fun deleteCard(gameId: GameId, cardId: CardId): AppResult<Boolean> = write {
+        if (state.value.cards.none { it.id == cardId }) return@write false
+        cards = state.value.cards.filterNot { it.id == cardId }
+        true
     }
 
     /** When each finish happened, so a test can check a Game is finished once. */
