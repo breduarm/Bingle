@@ -20,10 +20,10 @@ Tasks are ordered. `[P]` marks tasks that can run in parallel. Three PRs, as in 
 
 ## Android UI
 - [x] `PatternPickerSheet`: no confirm when `savesOnTap`, close action, `needsOneHint` (AC-1, AC-3)
-- [ ] `designsystem/WinGlow.kt` + reduced-motion `expect`/`actual`; `ReadOnlyCardGrid` `WinStyle.Glow`; used in Play row and Bingo! (AC-17, AC-20, AC-21)
-- [ ] Clickable Cards row; `CardDetailScreen`; Play → CardEditor in `BingleNavHost` (AC-9 to AC-15)
-- [ ] Strings in `values` and `values-es` (AC-23)
-- [ ] Run on the emulator: English, Spanish, TalkBack, "Remove animations", 36 Cards, landscape
+- [x] `designsystem/WinGlow.kt` + reduced-motion `expect`/`actual`; `ReadOnlyCardGrid` `WinStyle.Glow`; used in Play row and Bingo! (AC-17, AC-20, AC-21)
+- [x] Clickable Cards row; `CardDetailScreen`; Play → CardEditor in `BingleNavHost` (AC-9 to AC-15)
+- [x] Strings in `values` and `values-es` (AC-23)
+- [x] Run on the emulator: English, Spanish, "Remove animations" (also switched on and off mid-round), landscape, edit and delete from Card detail; TalkBack labels and actions checked through the accessibility tree. Not run: TalkBack by ear, 36 Cards
 
 ## iOS UI
 - [x] [P] `PatternPickerView`: same as Android (AC-1, AC-3)

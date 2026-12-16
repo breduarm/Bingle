@@ -13,6 +13,9 @@ object BingleSizes {
     val cellBorder = 1.dp
     val cellBorderEmphasized = 3.dp
     val cellGap = 4.dp
+
+    /** The corner of a Card's Cell, as `MaterialTheme.shapes.small`; the win glow follows it (spec 013). */
+    val cellCornerRadius = 8.dp
     val compactCellGap = 2.dp
 
     /** The numbers in a compact Card's Cells, which do not scale with the font (spec 010 AC-14). */

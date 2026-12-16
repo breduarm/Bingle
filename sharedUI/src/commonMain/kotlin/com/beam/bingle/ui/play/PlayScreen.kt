@@ -1,5 +1,6 @@
 package com.beam.bingle.ui.play
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,14 +36,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +65,8 @@ import bingle.sharedui.generated.resources.play_all_calls
 import bingle.sharedui.generated.resources.play_all_numbers_called
 import bingle.sharedui.generated.resources.play_all_patterns_won
 import bingle.sharedui.generated.resources.play_call_count
+import bingle.sharedui.generated.resources.play_card_open
+import bingle.sharedui.generated.resources.play_card_won
 import bingle.sharedui.generated.resources.play_choose_patterns
 import bingle.sharedui.generated.resources.play_error_load
 import bingle.sharedui.generated.resources.play_error_save
@@ -102,6 +109,7 @@ import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.WinGlowProvider
 import com.beam.bingle.ui.designsystem.patternName
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -119,6 +127,7 @@ fun PlayRoute(
     onNewPattern: () -> Unit,
     createdPatternId: String?,
     onCreatedPatternHandled: () -> Unit,
+    onEditCard: (cardId: String) -> Unit,
     viewModel: PlayViewModel = koinViewModel(key = "play:$gameId") { parametersOf(GameId(gameId)) },
     gameViewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
 ) {
@@ -145,12 +154,40 @@ fun PlayRoute(
             currentOnCreatedPatternHandled()
         }
     }
-    PlayScreen(title = title, state = state, onEvent = viewModel::onEvent, onNewPattern = onNewPattern)
+    PlayScreen(title = title, state = state, onEvent = viewModel::onEvent, onNewPattern = onNewPattern, onEditCard = onEditCard)
+}
+
+/**
+ * Play, or Card detail over it while it is open (spec 013 AC-9). Won Cells glow on one shared clock, which runs only
+ * while some Card has a win (AC-17, AC-22). The dialogs are drawn last, so Bingo! shows over Card detail (AC-13).
+ */
+@Composable
+fun PlayScreen(
+    title: String?,
+    state: PlayUiState,
+    onEvent: (PlayEvent) -> Unit,
+    onNewPattern: () -> Unit,
+    onEditCard: (cardId: String) -> Unit = {},
+) {
+    WinGlowProvider(active = state.bingo != null || state.cards.any { it.wonCells.isNotEmpty() }) {
+        // Play's scroll positions (the Cards row, the board) are kept while Card detail is open.
+        val saveable = rememberSaveableStateHolder()
+        val detail = state.cardDetail
+        if (detail != null) {
+            CardDetailScreen(detail, onEvent, onEditCard)
+        } else {
+            saveable.SaveableStateProvider(PLAY_STATE_KEY) { PlayScaffold(title, state, onEvent) }
+        }
+        state.picker?.let { PatternPickerSheet(it, playPickerActions(onEvent, onNewPattern), onDismiss = { onEvent(PlayEvent.DismissPicker) }) }
+        state.allCalls?.let { AllCallsSheet(it, onEvent) }
+        state.bingo?.let { BingoDialog(it, onDismiss = { onEvent(PlayEvent.DismissBingo) }) }
+        state.finishPrompt?.let { FinishDialog(it, isFinishing = state.isFinishing, onEvent = onEvent) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) {
+private fun PlayScaffold(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
     val ready = !state.isLoading && !state.loadFailed
     Scaffold(
         topBar = {
@@ -175,10 +212,6 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit,
             else -> PlayContent(state, onEvent, modifier)
         }
     }
-    state.picker?.let { PatternPickerSheet(it, playPickerActions(onEvent, onNewPattern), onDismiss = { onEvent(PlayEvent.DismissPicker) }) }
-    state.allCalls?.let { AllCallsSheet(it, onEvent) }
-    state.bingo?.let { BingoDialog(it, onDismiss = { onEvent(PlayEvent.DismissBingo) }) }
-    state.finishPrompt?.let { FinishDialog(it, isFinishing = state.isFinishing, onEvent = onEvent) }
 }
 
 /** No icon library yet: a "⋮" text glyph, read as "More options". */
@@ -248,7 +281,7 @@ private fun PlayContent(state: PlayUiState, onEvent: (PlayEvent) -> Unit, modifi
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
                     PatternsLine(state, onEvent)
                     CallStrip(state, onEvent)
-                    CardsRow(state)
+                    CardsRow(state, onEvent)
                 }
             }
         } else {
@@ -257,7 +290,7 @@ private fun PlayContent(state: PlayUiState, onEvent: (PlayEvent) -> Unit, modifi
                 CallBoard(state.board, enabled = state.isBoardEnabled, onEvent = onEvent, modifier = Modifier.weight(1f).fillMaxWidth())
                 HorizontalDivider()
                 CallStrip(state, onEvent)
-                CardsRow(state)
+                CardsRow(state, onEvent)
             }
         }
     }
@@ -381,10 +414,10 @@ private fun StatusLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
 /**
  * The valid Cards in one row, in Game detail's order, each at [BingleSizes.playCardWidth] on every device
  * (spec 010 AC-13 to AC-15). The row keeps its height while the board scrolls; a part of the next Card shows
- * when there are more.
+ * when there are more. A tap opens Card detail (spec 013 AC-9); TalkBack reads one button per Card.
  */
 @Composable
-private fun CardsRow(state: PlayUiState) {
+private fun CardsRow(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
     Column(Modifier.padding(bottom = BingleSpacing.small), verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
         if (state.incompleteCards > 0) {
             Text(
@@ -399,9 +432,27 @@ private fun CardsRow(state: PlayUiState) {
             horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
         ) {
             items(state.cards, key = { it.id }) { card ->
-                Column(Modifier.width(BingleSizes.playCardWidth), verticalArrangement = Arrangement.spacedBy(BingleSizes.compactCellGap)) {
+                val name = cardTitle(card)
+                val description = if (card.wonCells.isEmpty()) name else stringResource(Res.string.play_card_won, name)
+                val openLabel = stringResource(Res.string.play_card_open)
+                Column(
+                    Modifier
+                        .width(BingleSizes.playCardWidth)
+                        .clickable(role = Role.Button, onClickLabel = openLabel) { onEvent(PlayEvent.OpenCard(card.id)) }
+                        // One button per Card for TalkBack: "Card 3, won", double tap to open. Clearing the children
+                        // drops the click's own semantics too, so the role and action are set again here.
+                        .clearAndSetSemantics {
+                            contentDescription = description
+                            role = Role.Button
+                            onClick(label = openLabel) {
+                                onEvent(PlayEvent.OpenCard(card.id))
+                                true
+                            }
+                        },
+                    verticalArrangement = Arrangement.spacedBy(BingleSizes.compactCellGap),
+                ) {
                     Text(
-                        cardTitle(card),
+                        name,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -547,3 +598,5 @@ private fun FinishDialogPreview() = BingleTheme {
 private fun PlayScreenLoadErrorPreview() = BingleTheme {
     PlayScreen("Friday at St. Mary's", PlayUiState(isLoading = false, loadFailed = true), onEvent = {}, onNewPattern = {})
 }
+
+private const val PLAY_STATE_KEY = "play"
