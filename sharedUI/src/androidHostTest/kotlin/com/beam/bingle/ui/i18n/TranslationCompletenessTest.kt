@@ -138,7 +138,7 @@ class TranslationCompletenessTest {
     // AC-7: the same Spanish on both platforms. iOS keys are the Compose key plus its format ("play_call %@ %d").
     @Test
     fun `iOS and Android Spanish are the same`() {
-        val iosOnly = setOf("action_done", "play_board_call_hint", "play_board_remove_hint")
+        val iosOnly = setOf("play_board_call_hint", "play_board_remove_hint")
         val differ = catalog.mapNotNull { (key, langs) ->
             val base = key.substringBefore(' ')
             if (base in iosOnly) return@mapNotNull null

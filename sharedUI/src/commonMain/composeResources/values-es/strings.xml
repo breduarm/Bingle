@@ -4,7 +4,6 @@
 
     <string name="action_create_game">Crear partida</string>
     <string name="action_cancel">Cancelar</string>
-    <string name="action_confirm_create">Crear</string>
     <string name="action_ok">Aceptar</string>
 
     <string name="home_title">Partidas</string>
@@ -104,7 +103,6 @@
     <string name="editor_duplicate_body">Otro cartón tiene los mismos números en las mismas casillas.</string>
     <string name="editor_delete_title">¿Eliminar este cartón?</string>
     <string name="editor_delete_body">Esta acción no se puede deshacer.</string>
-    <string name="action_play">Jugar</string>
     <string name="action_resume">Continuar</string>
     <plurals name="detail_play_calls">
         <item quantity="one">%1$d número cantado</item>

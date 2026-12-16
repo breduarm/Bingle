@@ -99,7 +99,7 @@ struct PlayContent: View {
                 onDismiss: syncBingo
             ) {
                 if let picker = state.picker {
-                    PatternPickerView(picker: picker, send: send)
+                    PatternPickerView(picker: picker, actions: .play(send), onDismiss: { send(PlayEventDismissPicker.shared) })
                 }
             }
             .sheet(
@@ -123,7 +123,7 @@ struct PlayContent: View {
             }
             .fullScreenCover(isPresented: $isBingoPresented) {
                 if let bingo = state.bingo {
-                    BingoView(bingo: bingo, send: send)
+                    BingoView(bingo: bingo, onDismiss: { send(PlayEventDismissBingo.shared) })
                 }
             }
             .onChange(of: state.bingo != nil) { syncBingo() }
@@ -385,7 +385,7 @@ private struct CardsRow: View {
 }
 
 #Preview("Bingo") {
-    BingoView(bingo: PlayPreviews.bingo, send: { _ in })
+    BingoView(bingo: PlayPreviews.bingo, onDismiss: {})
 }
 
 #Preview("Load error") {

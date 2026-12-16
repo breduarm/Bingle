@@ -5,6 +5,13 @@ struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var cards: CardListModel
     @State private var playEntry: PlayEntryModel
+    @State private var patterns: GamePatternsModel
+    /// Shown only once the picker sheet is gone: SwiftUI can drop a cover presented in the same update that
+    /// dismisses a sheet, as when a change completes a Pattern (plan R1).
+    @State private var isBingoPresented = false
+    /// True from the sheet's show until its `onDismiss`, so the Bingo! cover waits for the sheet to be gone,
+    /// not just for the picker state to clear.
+    @State private var isPickerShown = false
     /// The Card editor being shown, if any. A full-screen cover, so no swipe can skip the leave prompt.
     @State private var editing: EditorTarget?
     /// "Edit game" is shown (spec 008 AC-1), as a sheet like Create game.
@@ -24,6 +31,7 @@ struct GameDetailView: View {
         _playEntry = State(initialValue: PlayEntryModel(gameId: gameId))
         _model = State(initialValue: GameDetailModel(gameId: gameId))
         _cards = State(initialValue: CardListModel(gameId: gameId))
+        _patterns = State(initialValue: GamePatternsModel(gameId: gameId, openPickerAtStart: false))
     }
 
     var body: some View {
@@ -31,19 +39,23 @@ struct GameDetailView: View {
             state: model.state,
             cards: cards.state,
             playEntry: playEntry.state,
+            patterns: patterns.state,
             // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
             onAddCard: { openEditor(cardId: nil) },
             onOpenCard: { cardId in openEditor(cardId: cardId) },
             // Nothing else opens while the Game is being deleted (spec 009).
             onPlay: { if !isDeleting { onPlay() } },
             onEditGame: { isEditingGame = true },
-            onDeleteGame: { model.send(GameDetailEventDeleteTapped.shared) }
+            onDeleteGame: { model.send(GameDetailEventDeleteTapped.shared) },
+            // AC-20: "Change" opens the picker over Game detail. Not while the Game is being deleted.
+            onChangePatterns: { if !isDeleting { patterns.send(GamePatternsEventOpenPicker.shared) } }
         )
         .modifier(deleteAlerts)
         .task { await model.observe() }
         .task { await model.observeEffects(onDeleted: onDeleted) }
         .task { await cards.observe() }
         .task { await playEntry.observe() }
+        .task { await patterns.observe() }
         .onChange(of: isFinished, initial: true) { _, finished in
             if finished { onFinished() }
         }
@@ -54,6 +66,45 @@ struct GameDetailView: View {
         }
         .fullScreenCover(item: $editing) { target in
             CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
+        }
+        // Save keeps the selection; Cancel or a swipe keeps the old one. A save error belongs to this opening.
+        .sheet(
+            isPresented: Binding(get: { patterns.state.picker != nil }, set: { if !$0 { dismissPicker() } }),
+            onDismiss: {
+                isPickerShown = false
+                syncBingo()
+            }
+        ) {
+            if let picker = patterns.state.picker {
+                PatternPickerView(
+                    picker: picker,
+                    actions: .gamePatterns(patterns.send),
+                    onDismiss: dismissPicker,
+                    confirmLabel: "action_save",
+                    errorMessage: patterns.state.saveFailed ? String(localized: "play_error_save") : nil
+                )
+                .onAppear { isPickerShown = true }
+            }
+        }
+        // Plan R1: a change that completes a Pattern is announced here, at once, and only here.
+        .fullScreenCover(isPresented: $isBingoPresented) {
+            if let bingo = patterns.state.bingo {
+                BingoView(bingo: bingo, onDismiss: { patterns.send(GamePatternsEventDismissBingo.shared) })
+            }
+        }
+        .onChange(of: patterns.state.bingo != nil) { syncBingo() }
+    }
+
+    private func dismissPicker() {
+        patterns.send(GamePatternsEventDismissPicker.shared)
+        patterns.send(GamePatternsEventSaveErrorShown.shared)
+    }
+
+    private func syncBingo() {
+        if patterns.state.bingo == nil {
+            isBingoPresented = false
+        } else if patterns.state.picker == nil && !isPickerShown {
+            isBingoPresented = true
         }
     }
 
@@ -98,11 +149,13 @@ struct GameDetailContent: View {
     let state: GameDetailUiState
     let cards: CardListUiState
     let playEntry: PlayEntryUiState
+    let patterns: GamePatternsUiState
     let onAddCard: () -> Void
     let onOpenCard: (String) -> Void
     let onPlay: () -> Void
     let onEditGame: () -> Void
     let onDeleteGame: () -> Void
+    let onChangePatterns: () -> Void
 
     var body: some View {
         content
@@ -145,16 +198,59 @@ struct GameDetailContent: View {
                         Text(game.date.formattedMedium)
                             .foregroundStyle(.secondary)
                     }
-                    PlayEntryRow(state: playEntry, onPlay: onPlay)
                 }
+                // Spec 012 AC-18: the active Patterns, before the Cards.
+                PatternsSection(state: patterns, isDisabled: game.isDeleting, onChange: onChangePatterns)
                 CardListSection(state: cards, onAddCard: onAddCard, onOpenCard: onOpenCard)
+            }
+            // AC-19: Start playing / Resume is the primary action, always in reach.
+            .safeAreaInset(edge: .bottom) {
+                PlayEntryBar(state: playEntry, onPlay: onPlay)
             }
         }
     }
 }
 
-/// Play, or Resume with the number of Calls; disabled with a reason until a Card is complete (spec 003 AC-1 to AC-3).
-private struct PlayEntryRow: View {
+/// The Game's active Patterns, with "Change" (spec 012 AC-18, AC-20).
+private struct PatternsSection: View {
+    let state: GamePatternsUiState
+    let isDisabled: Bool
+    let onChange: () -> Void
+
+    var body: some View {
+        Section {
+            if state.loadFailed {
+                Text("detail_patterns_error")
+            } else {
+                ForEach(state.active, id: \.id) { pattern in
+                    HStack(spacing: 16) {
+                        PatternPreview(cells: Set(pattern.preview.map { $0.int32Value }))
+                            .accessibilityHidden(true)
+                        Text(verbatim: BingleText.patternName(pattern.name))
+                        Spacer()
+                        if pattern.isWon {
+                            BingleTextTag(text: String(localized: "play_pattern_won"), emphasized: true)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        } header: {
+            HStack {
+                Text("detail_patterns_title")
+                Spacer()
+                Button("action_change", action: onChange)
+                    .font(.subheadline.weight(.semibold))
+                    .textCase(nil)
+                    .disabled(isDisabled || state.isLoading || state.loadFailed)
+            }
+        }
+    }
+}
+
+/// Start playing, or Resume with the number of Calls; disabled with a reason until a Card is complete
+/// (spec 003 AC-1 to AC-3). A bar under the list (spec 012 AC-19).
+private struct PlayEntryBar: View {
     let state: PlayEntryUiState
     let onPlay: () -> Void
 
@@ -164,15 +260,15 @@ private struct PlayEntryRow: View {
         case .loading, .hidden, .error:
             EmptyView()
         case .disabled:
-            VStack(alignment: .leading, spacing: 8) {
-                playButton(title: "action_play").disabled(true)
+            bar {
+                playButton(title: "action_start_playing").disabled(true)
                 Text("detail_play_disabled")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
         case .enabled(let enabled):
-            VStack(alignment: .leading, spacing: 8) {
-                playButton(title: enabled.callCount == 0 ? "action_play" : "action_resume")
+            bar {
+                playButton(title: enabled.callCount == 0 ? "action_start_playing" : "action_resume")
                 if enabled.callCount > 0 {
                     Text("detail_play_calls \(enabled.callCount)")
                         .font(.subheadline)
@@ -180,6 +276,13 @@ private struct PlayEntryRow: View {
                 }
             }
         }
+    }
+
+    private func bar(@ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 8, content: content)
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.bar)
     }
 
     private func playButton(title: LocalizedStringKey) -> some View {
@@ -208,11 +311,13 @@ private struct PlayEntryRow: View {
                 CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false),
             ]),
             playEntry: PlayEntryUiStateEnabled(callCount: 12),
+            patterns: previewPatterns,
             onAddCard: {},
             onOpenCard: { _ in },
             onPlay: {},
             onEditGame: {},
-            onDeleteGame: {}
+            onDeleteGame: {},
+            onChangePatterns: {}
         )
     }
 }
@@ -231,17 +336,31 @@ private struct PlayEntryRow: View {
             ),
             cards: CardListUiStateEmpty.shared,
             playEntry: PlayEntryUiStateDisabled.shared,
+            patterns: GamePatternsUiState(isLoading: false, loadFailed: true, active: [], picker: nil, saveFailed: false, bingo: nil),
             onAddCard: {},
             onOpenCard: { _ in },
             onPlay: {},
             onEditGame: {},
-            onDeleteGame: {}
+            onDeleteGame: {},
+            onChangePatterns: {}
         )
     }
 }
 
 #Preview("Not found") {
     NavigationStack {
-        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {}, onDeleteGame: {})
+        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, patterns: previewPatterns, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {}, onDeleteGame: {}, onChangePatterns: {})
     }
 }
+
+private let previewPatterns = GamePatternsUiState(
+    isLoading: false,
+    loadFailed: false,
+    active: [
+        ActivePatternUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isWon: true),
+        ActivePatternUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isWon: false),
+    ],
+    picker: nil,
+    saveFailed: false,
+    bingo: nil
+)
