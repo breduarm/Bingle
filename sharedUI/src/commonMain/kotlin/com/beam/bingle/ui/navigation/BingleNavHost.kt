@@ -187,6 +187,8 @@ fun BingleNavHost() {
                 onNewPattern = { if (entry.isResumed()) navController.navigate(PatternEditor(fromPicker = true)) },
                 createdPatternId = createdPatternId,
                 onCreatedPatternHandled = { entry.savedStateHandle[CREATED_PATTERN_KEY] = null },
+                // Card detail's "Edit" (spec 013 AC-12): back from the editor lands on Card detail, which lives in Play's state.
+                onEditCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(entry.toRoute<Play>().gameId, cardId)) },
                 // Land on History with the Game on top; back goes to Home, not Play or Game detail (spec 004 AC-4).
                 onFinished = {
                     if (navController.currentBackStackEntry == entry) {

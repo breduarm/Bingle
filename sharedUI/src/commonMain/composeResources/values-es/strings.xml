@@ -263,6 +263,12 @@
     <string name="picker_new_pattern">Nuevo modo de juego</string>
     <string name="picker_needs_one">Se necesita al menos un modo de juego.</string>
     <string name="action_close">Cerrar</string>
+    <string name="card_detail_edit">Editar cartón</string>
+    <string name="card_detail_delete">Eliminar cartón</string>
+    <string name="card_detail_wins">Bingos</string>
+    <string name="card_detail_win">%1$s · %2$s</string>
+    <string name="play_card_open">abrir</string>
+    <string name="play_card_won">%1$s, ganador</string>
     <!-- Spec 012: game setup flow -->
     <string name="setup_step_progress">Paso %1$d de %2$d</string>
     <string name="setup_step_description">Paso %1$d de %2$d, %3$s</string>

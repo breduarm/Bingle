@@ -262,6 +262,12 @@
     <string name="picker_new_pattern">New pattern</string>
     <string name="picker_needs_one">At least one pattern is needed.</string>
     <string name="action_close">Close</string>
+    <string name="card_detail_edit">Edit card</string>
+    <string name="card_detail_delete">Delete card</string>
+    <string name="card_detail_wins">Bingos</string>
+    <string name="card_detail_win">%1$s · %2$s</string>
+    <string name="play_card_open">open</string>
+    <string name="play_card_won">%1$s, won</string>
     <!-- Spec 012: game setup flow -->
     <string name="setup_step_progress">Step %1$d of %2$d</string>
     <string name="setup_step_description">Step %1$d of %2$d, %3$s</string>
