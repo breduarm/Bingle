@@ -6,7 +6,9 @@ Spec: ../../specs/012-game-setup-flow/spec.md · Plan: ../../specs/012-game-setu
 - [x] 2026-12-15: PR 1, shared logic: SetupRules + Home rows carry the setup step (query-only GameDao change), Edit game `Confirmed` effect, PatternPickerRules and PlayCardMapper pulled out of PlayViewModel (its 74 tests unchanged), GamePatternsViewModel; `/verify` and code review passed
 - [x] 2026-12-15: PR 2, Android UI: step indicator, three setup routes, Game detail Patterns section and bottom-bar Play entry, Home routes by step; checked on an emulator in Spanish and English; `/verify` and code review passed
 - [x] 2026-12-15: PR 3, iOS UI: Create game pushed as step 1, setup routes, Game detail Patterns section and bottom bar, Home routes by step, String Catalog; old `action_play` / `action_confirm_create` removed on both platforms; `/verify` and code review passed; step 1 seen on the simulator in both languages, the walk-through left to the owner
-- [ ] next: PR 4, wrap-up (tasks.md)
+- [x] 2026-12-15: PR 3 (#47) merged after the owner's iOS walk-through
+- [x] 2026-12-15: PR 4, wrap-up: screen-flow.md, spec Done, this plan moved to completed
+- [ ] open: the client reviews the new Spanish strings (AC-24)
 
 ## Decision log
 - 2026-12-15: an unfinished setup means "no active Pattern"; the step is derived from Card and active-Pattern counts, so no schema change (spec Q1).
@@ -26,4 +28,4 @@ Spec: ../../specs/012-game-setup-flow/spec.md · Plan: ../../specs/012-game-setu
 - The owner's pending Xcode re-save of `project.pbxproj` dropped `es` from knownRegions; committed in PR 2 with `es` restored (owner's choice).
 
 ## Next session should start by
-- Reading tasks.md, PR 4: screen-flow.md, spec status Done, move this plan to completed; after the owner's iOS walk-through of PR 3.
+- Nothing: spec 012 is done. Next is spec 006 (import), when the owner says go; it joins the Cards step.

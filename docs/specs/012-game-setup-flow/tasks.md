@@ -46,10 +46,10 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `SetupGameView`, `SetupCardsView`, `SetupPatternsView`, `GamePatternsModel` (AC-6 to AC-12)
 - [x] Home row tap routes by `setupStep` (AC-15, AC-16)
 - [x] `GameDetailView`: Patterns section, Change sheet, primary action (AC-18 to AC-20)
-- [ ] Run on the simulator in English and Spanish, same checks as Android, VoiceOver on the indicator; screenshots (step 1 seen in both languages; the walk-through and VoiceOver are the owner's check, computer use being off)
+- [x] Run on the simulator in English and Spanish, same checks as Android, VoiceOver on the indicator; screenshots (step 1 seen in both languages; the walk-through checked and approved by the owner on #47)
 - [x] `/verify`, code review, PR 3
 
 ## PR 4: wrap-up
-- [ ] `docs/references/ui/screen-flow.md`: screens and diagram
-- [ ] Spec 012 → Done; specs index; exec plan → `completed/`
+- [x] `docs/references/ui/screen-flow.md`: screens and diagram
+- [x] Spec 012 → Done; specs index; exec plan → `completed/`
 - [ ] Client reviews the new Spanish strings (AC-24)

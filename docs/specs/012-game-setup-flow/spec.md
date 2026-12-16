@@ -1,6 +1,6 @@
 # Spec 012: Game setup flow
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** specs [001](../001-games/spec.md) (Create game, Game detail), [002](../002-cards-manual/spec.md) (Add card, Card list, Drafts), [003](../003-play/spec.md) (Play entry point, Pattern picker, resume), [005](../005-pattern-editor/spec.md) (custom Patterns, "New pattern"), [008](../008-game-card-adjustments/spec.md) (Create game at launch, Edit game), [011](../011-i18n-spanish/spec.md) (Spanish), [screen flow](../../references/ui/screen-flow.md), [glossary](../../GLOSSARY.md), [PRINCIPLES](../../PRINCIPLES.md) 1, 2 and 4
 - **Source:** client feedback, decisions taken by the owner on 2026-12-15 (see Open questions)

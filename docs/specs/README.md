@@ -23,7 +23,7 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | [009](009-delete-games/spec.md) | delete-games (client feedback): delete any Game, active, in Play, or finished, from its screen or by swiping its row; delete all games from Settings | Done | 004, 005 |
 | [010](010-play-board/spec.md) | play-board (client feedback): call a number by tapping it on a board of all 75; the Cards in a horizontal row below | Done | 003 |
 | [011](011-i18n-spanish/spec.md) | i18n-spanish (client feedback): the app in neutral Latin American Spanish when the device language is Spanish, English otherwise, on Android and iOS | Done | 001–010 |
-| [012](012-game-setup-flow/spec.md) | game-setup-flow (client feedback): new Games are set up in steps (Game → Cards, skippable → Patterns) and end on Game detail, which starts or resumes Play; an unfinished setup reopens at its step | In progress | 001–005, 008 |
+| [012](012-game-setup-flow/spec.md) | game-setup-flow (client feedback): new Games are set up in steps (Game → Cards, skippable → Patterns) and end on Game detail, which starts or resumes Play; an unfinished setup reopens at its step | Done | 001–005, 008 |
 | 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
 | 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
 
