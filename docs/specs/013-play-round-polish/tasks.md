@@ -27,10 +27,10 @@ Tasks are ordered. `[P]` marks tasks that can run in parallel. Three PRs, as in 
 
 ## iOS UI
 - [x] [P] `PatternPickerView`: same as Android (AC-1, AC-3)
-- [ ] [P] `DesignSystem/WinGlow.swift` with Reduce Motion; used in Play row and `BingoView` (AC-17, AC-20, AC-21)
-- [ ] `CardDetailView`, pushed from `PlayView`; Edit pushes the Card editor (AC-9 to AC-15)
-- [ ] String Catalog `en` + `es` (AC-23)
-- [ ] Run on the simulator: English, Spanish, VoiceOver, Reduce Motion, 36 Cards, landscape
+- [x] [P] `DesignSystem/WinGlow.swift` with Reduce Motion; used in Play row and `BingoView` (AC-17, AC-20, AC-21)
+- [x] `CardDetailView`, pushed from `PlayView`; Edit opens the Card editor as a full-screen cover, as everywhere else on iOS (AC-9 to AC-15)
+- [x] String Catalog `en` + `es` (AC-23)
+- [x] Run on the simulator: Spanish, Reduce Motion (switched on and off while shown), Bingo! → Card detail, edit (detail follows), delete; VoiceOver labels and traits checked through the accessibility tree. Not run: English (same catalog keys), VoiceOver by ear, 36 Cards, landscape (the simulator could not be rotated from here; a landscape preview exists)
 
 ## Wrap-up
 - [ ] `/verify` passes

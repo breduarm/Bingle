@@ -14,7 +14,7 @@ struct PlayView: View {
     var body: some View {
         Group {
             if let models {
-                PlayLoadedView(model: models.play, game: models.game, onFinished: onFinished)
+                PlayLoadedView(gameId: gameId, model: models.play, game: models.game, onFinished: onFinished)
             } else {
                 Color.clear
             }
@@ -28,6 +28,7 @@ struct PlayView: View {
 }
 
 private struct PlayLoadedView: View {
+    let gameId: String
     let model: PlayModel
     let game: GameDetailModel
     let onFinished: () -> Void
@@ -36,8 +37,10 @@ private struct PlayLoadedView: View {
     @State private var title: String?
 
     var body: some View {
-        PlayContent(state: model.state, title: title, send: model.send)
-            .task { await model.observe() }
+        PlayContent(state: model.state, title: title, send: model.send, gameId: gameId, liveState: { [model] in model.state })
+            // Not `.task`: that stops when Card detail is pushed over Play, and Card detail lives in Play's state. The
+            // title and the Finished effect can wait: neither changes while Card detail is open.
+            .onAppear { model.startObserving() }
             .task { await game.observe() }
             .task { await model.observeEffects(onFinished: onFinished) }
             .onChange(of: nickname, initial: true) { _, nickname in
@@ -50,10 +53,42 @@ private struct PlayLoadedView: View {
     }
 }
 
+/// Reads `state` in its own body, so Observation redraws it whenever Play's state changes. Once Card detail closes (a
+/// delete, or the Card became a Draft) it keeps showing the last Card while the pop slides it away (AC-14, AC-15).
+private struct CardDetailHost: View {
+    let state: () -> PlayUiState
+    let send: (PlayEvent) -> Void
+    let onEdit: (_ cardId: String) -> Void
+
+    @State private var last: CardDetailUi?
+
+    var body: some View {
+        let detail = state().cardDetail
+        Group {
+            if let shown = detail ?? last {
+                CardDetailView(detail: shown, send: detail == nil ? { _ in } : send, onEdit: detail == nil ? { _ in } : onEdit)
+            }
+        }
+        .onChange(of: detail, initial: true) { _, detail in
+            if let detail { last = detail }
+        }
+    }
+}
+
+private struct EditedCard: Identifiable {
+    let id = UUID()
+    let cardId: String
+}
+
 struct PlayContent: View {
     let state: PlayUiState
     let title: String?
     let send: (PlayEvent) -> Void
+    /// For Card detail's "Edit" (spec 013 AC-12); nil in previews.
+    var gameId: String?
+    /// Play's state as it is now. A `navigationDestination` keeps the view it was pushed with, so Card detail reads
+    /// the state itself through this, and follows an edit, a delete prompt or a delete (spec 013 AC-12 to AC-15).
+    var liveState: (() -> PlayUiState)?
 
     /// Shown only once no sheet is up: SwiftUI can drop a cover presented in the same update that
     /// dismisses a sheet, as when confirming the picker completes a Pattern (AC-29).
@@ -61,10 +96,15 @@ struct PlayContent: View {
     /// The picker sheet is on screen until its `onDismiss`, even after `state.picker` is cleared, so a win that arrives
     /// while it closes waits for it instead of being presented over a sheet that is going away (spec 013 AC-4).
     @State private var isPickerShown = false
+    /// Card detail's "Edit" (spec 013 AC-12): the Card editor, as a full-screen cover like everywhere else, so no swipe
+    /// can skip its leave prompt. Closing it lands back on Card detail. Until its `onDismiss`, a win an edit makes
+    /// waits, like one from the picker: a second cover can't be presented while this one is up or leaving (AC-13).
+    @State private var editing: EditedCard?
+    @State private var isEditorShown = false
     @ScaledMetric(relativeTo: .title) private var latestCallSize: CGFloat = 28
 
     private var isReady: Bool { !state.isLoading && !state.loadFailed }
-    private var hasSheet: Bool { state.picker != nil || isPickerShown || state.allCalls != nil }
+    private var hasSheet: Bool { state.picker != nil || isPickerShown || state.allCalls != nil || editing != nil || isEditorShown }
 
     private func syncBingo() {
         if state.bingo == nil {
@@ -135,6 +175,24 @@ struct PlayContent: View {
             } message: { prompt in
                 Text(PlayText.finishBody(prompt))
             }
+            // Card detail (spec 013 AC-9), pushed while it is open; the system back closes it (AC-11).
+            .navigationDestination(
+                isPresented: Binding(get: { state.cardDetail != nil }, set: { if !$0 { send(PlayEventCloseCard.shared) } })
+            ) {
+                CardDetailHost(state: liveState ?? { state }, send: send, onEdit: { cardId in
+                    guard gameId != nil, editing == nil else { return }
+                    editing = EditedCard(cardId: cardId)
+                })
+            }
+            .fullScreenCover(item: $editing, onDismiss: {
+                isEditorShown = false
+                syncBingo()
+            }) { target in
+                if let gameId {
+                    CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
+                        .onAppear { isEditorShown = true }
+                }
+            }
             .fullScreenCover(isPresented: $isBingoPresented) {
                 if let bingo = state.bingo {
                     BingoView(bingo: bingo, onDismiss: { send(PlayEventDismissBingo.shared) })
@@ -170,7 +228,7 @@ struct PlayContent: View {
                             VStack(alignment: .leading, spacing: 0) {
                                 patterns
                                 CallStrip(state: state, latestCallSize: latestCallSize, send: send)
-                                CardsRow(state: state)
+                                CardsRow(state: state, send: send)
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -181,7 +239,7 @@ struct PlayContent: View {
                         board
                         Divider()
                         CallStrip(state: state, latestCallSize: latestCallSize, send: send)
-                        CardsRow(state: state)
+                        CardsRow(state: state, send: send)
                     }
                 }
             }
@@ -333,9 +391,10 @@ private struct StatusLine: View {
 
 /// The valid Cards in one row, in Game detail's order, each `cardWidth` wide on every device (spec 010
 /// AC-13 to AC-15): 4 fit across a 440pt-wide phone with the padding and gaps; a part of the next one
-/// shows when there are more.
+/// shows when there are more. A tap opens Card detail (spec 013 AC-9); VoiceOver reads one button per Card.
 private struct CardsRow: View {
     let state: PlayUiState
+    let send: (PlayEvent) -> Void
 
     private let cardWidth: CGFloat = 96
 
@@ -350,14 +409,22 @@ private struct CardsRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 8) {
                     ForEach(state.cards, id: \.id) { card in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: PlayText.cardTitle(card))
-                                .font(.caption2)
-                                .lineLimit(1)
-                                .accessibilityHidden(true)
-                            PlayCardGridView(card: card, compact: true)
+                        let name = PlayText.cardTitle(card)
+                        Button { send(PlayEventOpenCard(cardId: card.id)) } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: name)
+                                    .font(.caption2)
+                                    .lineLimit(1)
+                                PlayCardGridView(card: card, compact: true)
+                            }
+                            .frame(width: cardWidth)
+                            .contentShape(Rectangle())
                         }
-                        .frame(width: cardWidth)
+                        .buttonStyle(.plain)
+                        // "Card 3, won", button; the Cells are not read one by one here.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(card.wonCells.isEmpty ? Text(verbatim: name) : Text("play_card_won \(name)"))
+                        .accessibilityHint(Text("play_card_open_hint"))
                     }
                 }
                 .padding(.horizontal, 8)
