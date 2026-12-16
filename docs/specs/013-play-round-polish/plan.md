@@ -91,8 +91,8 @@ data class PlayCellUi(…, val isWon: Boolean = false)                      // A
   - Strings: `values/strings.xml` and `values-es/strings.xml`.
 - **iOS (`iosApp/Features/Play`)**
   - `PatternPickerView`: same as Android, driven by `savesOnTap` / `needsOneHint`.
-  - `PlayView`: Cards in the row become `Button`s → `OpenCard`; `.navigationDestination(isPresented:)` bound to `state.cardDetail != nil` pushes `CardDetailView` (new), whose back sends `CloseCard`. "Edit" pushes the existing Card editor route from `AppNavigation`.
-  - `DesignSystem/WinGlow.swift`: a `ViewModifier` with a gold `shadow` + `overlay` and a `TimelineView(.animation)` sparkle, reading `@Environment(\.accessibilityReduceMotion)`.
+  - `PlayView`: Cards in the row become `Button`s → `OpenCard`; `.navigationDestination(isPresented:)` bound to `state.cardDetail != nil` pushes `CardDetailView` (new), whose back sends `CloseCard`. "Edit" opens the existing `CardEditorView` as a full-screen cover from Play (changed during PR 3: iOS has no Card editor route; the editor is a cover everywhere, so no swipe skips its leave prompt). Play's state is observed for the model's lifetime, so the pushed Card detail keeps updating (see `docs/standards/swift.md`).
+  - `DesignSystem/WinGlow.swift`: a `ViewModifier` drawing the halo rings and the sparkle in `Canvas`es under a `TimelineView(.animation)` capped at 30 fps, paused with `@Environment(\.accessibilityReduceMotion)`. Every Cell reads the same clock (the system time), so they pulse together.
   - String Catalog `en` + `es`.
 
 ## Test strategy

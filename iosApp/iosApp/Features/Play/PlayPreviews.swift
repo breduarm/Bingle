@@ -106,6 +106,13 @@ enum PlayPreviews {
         )
     }()
 
+    static let cardDetail = CardDetailUi(
+        card: card(id: "a", number: 2, label: "Blue 0042", marked: [14, 16, 31, 46, 61, 3, 18], won: [0, 1, 2, 3, 4]),
+        wins: [CardWinUi_(patternName: PatternNameBuiltIn(pattern: .singleLine), call: CallUi(number: 61, letter: "O"))],
+        deletePromptOpen: false,
+        isDeleting: false
+    )
+
     static let firstOpen = state(needsPatterns: true, cards: [card(id: "a", number: 1, marked: [])])
 
     static let loadFailed = state(loadFailed: true)

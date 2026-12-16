@@ -9,15 +9,22 @@ final class PlayModel {
 
     @ObservationIgnored private let store = PlayViewModelStore()
     @ObservationIgnored private let viewModel: PlayViewModel
+    @ObservationIgnored private var observing: Task<Void, Never>?
 
     init(gameId: String) {
         viewModel = store.play(gameId: gameId)
         state = viewModel.uiState.value
     }
 
-    func observe() async {
-        for await state in viewModel.uiState {
-            self.state = state
+    /// Mirrors the state for as long as this model lives, not only while Play is on screen: Card detail is pushed over
+    /// Play and is drawn from this state (spec 013 AC-10 to AC-15). Calling it again does nothing.
+    func startObserving() {
+        guard observing == nil else { return }
+        observing = Task { [weak self, viewModel] in
+            for await state in viewModel.uiState {
+                guard let self else { return }
+                self.state = state
+            }
         }
     }
 
@@ -36,6 +43,7 @@ final class PlayModel {
     }
 
     deinit {
+        observing?.cancel()
         store.clear()
     }
 }

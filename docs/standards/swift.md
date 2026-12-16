@@ -21,6 +21,7 @@ iosApp/iosApp/
   - **As built (spec 001):**
     - Each `@MainActor @Observable` model owns one umbrella store (e.g. `GamesViewModelStore`), gets its ViewModel from it, and calls `store.clear()` in `deinit`.
     - State and effects are collected in **separate** `.task {}` modifiers: one for `uiState`, one for `effects`.
+    - Exception (spec 013): when a screen pushed over this one is drawn from this model's state, `.task` is not enough, because SwiftUI cancels it when the screen under the push disappears. `PlayModel.startObserving()` collects `uiState` in a `Task` the model owns for its lifetime (weak `self`, cancelled in `deinit`), started from `.onAppear`. Card detail is pushed over Play this way.
     - Each screen splits into a `…View`, which owns the model, and a stateless `…Content(state:…)` view, which the `#Preview`s use.
     - IDs cross into Swift as `String`. Kotlin value classes arrive as opaque `id`.
     - `LocalDate` ↔ `Date` conversions use a Gregorian calendar in the device time zone, never `Calendar.current`.
