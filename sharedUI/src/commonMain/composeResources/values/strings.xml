@@ -3,7 +3,6 @@
 
     <string name="action_create_game">Create game</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_confirm_create">Create</string>
     <string name="action_ok">OK</string>
 
     <string name="home_title">Games</string>
@@ -103,7 +102,6 @@
     <string name="editor_duplicate_body">Another card has the same numbers in the same cells.</string>
     <string name="editor_delete_title">Delete this card?</string>
     <string name="editor_delete_body">This can't be undone.</string>
-    <string name="action_play">Play</string>
     <string name="action_resume">Resume</string>
     <plurals name="detail_play_calls">
         <item quantity="one">%1$d number called</item>

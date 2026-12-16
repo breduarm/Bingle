@@ -5,7 +5,8 @@ import Shared
 /// disabled: only "Keep playing" closes it, and the ViewModel ignores the board meanwhile (AC-27; spec 010 AC-10).
 struct BingoView: View {
     let bingo: BingoUi
-    let send: (PlayEvent) -> Void
+    /// "Keep playing": Play and Game detail each clear their own Bingo! (spec 012 plan R1).
+    let onDismiss: () -> Void
 
     @ScaledMetric(relativeTo: .largeTitle) private var titleSize: CGFloat = 56
 
@@ -30,9 +31,7 @@ struct BingoView: View {
             .padding()
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                send(PlayEventDismissBingo.shared)
-            } label: {
+            Button(action: onDismiss) {
                 Text("bingo_keep_playing").font(.headline).frame(maxWidth: .infinity, minHeight: 48)
             }
             .buttonStyle(.borderedProminent)

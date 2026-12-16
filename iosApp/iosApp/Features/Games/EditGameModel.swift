@@ -21,11 +21,14 @@ final class EditGameModel {
         }
     }
 
-    /// Every effect of "Edit game" closes it: saved, cancelled, unchanged, or the Game could not be opened.
-    func observeEffects(onClose: () -> Void) async {
+    /// `onConfirmed`: saved or unchanged. `onClose`: cancelled, or the Game could not be opened.
+    /// Edit game closes on both; setup step 1 goes on to step 2 on a confirm (spec 012 AC-9).
+    func observeEffects(onConfirmed: () -> Void, onClose: () -> Void) async {
         for await effect in viewModel.effects {
             switch onEnum(of: effect) {
-            case .confirmed, .close:
+            case .confirmed:
+                onConfirmed()
+            case .close:
                 onClose()
             case .navigateToDetail:
                 break // never sent when editing

@@ -1,8 +1,16 @@
 import SwiftUI
+import Shared
 
 /// App-level navigation. Features expose views; only this layer navigates between them.
 struct AppNavigation: View {
     enum Route: Hashable {
+        /// Setup step 1 for a new Game (spec 012 AC-1).
+        case createGame
+        /// Setup step 1 for a saved Game. `visit` is new each time the step is placed, so a step 1 that was
+        /// confirmed (and stays locked) is never the one back returns to (AC-9).
+        case setupGame(gameId: String, visit: UUID)
+        case setupCards(gameId: String)
+        case setupPatterns(gameId: String)
         case gameDetail(gameId: String)
         case play(gameId: String)
         case history
@@ -14,26 +22,29 @@ struct AppNavigation: View {
     }
 
     @State private var path: [Route] = []
-    @State private var isCreatingGame = false
     /// Home's model, created once per launch: its one-time "open Create game" effect must not be sent twice (spec 008).
     @State private var home = HomeModel()
-    /// Set when a Game is created; opened once the Create game sheet has gone.
-    @State private var createdGameId: String?
 
     var body: some View {
         NavigationStack(path: $path) {
             HomeView(
                 model: home,
-                onCreateGame: { isCreatingGame = true }, // a Bool: a double tap can't open two sheets
+                // Only from Home itself: a double tap pushes one Create game.
+                onCreateGame: {
+                    guard path.isEmpty else { return }
+                    path.append(.createGame)
+                },
                 // Only over Home itself: a late effect never covers a screen the user has moved on to.
+                // Pushed on the empty path, so back shows the empty Home (spec 008 AC-7, AC-8; plan R2).
                 onLaunchCreateGame: {
                     guard path.isEmpty else { return }
-                    isCreatingGame = true
+                    path.append(.createGame)
                 },
-                onOpenGame: { gameId in
-                    // Ignore a second tap that would push the same Game twice.
-                    guard path.last != .gameDetail(gameId: gameId) else { return }
-                    path.append(.gameDetail(gameId: gameId))
+                // Spec 012 AC-15, AC-16: at its step, with the earlier steps under it, so back walks through them.
+                // Only from Home itself: a second tap can't push the Game twice (plan R4).
+                onOpenGame: { gameId, step in
+                    guard path.isEmpty else { return }
+                    path = Self.routes(opening: gameId, at: step)
                 },
                 // Only from Home itself: a quick History-then-Settings tap pushes one screen.
                 onOpenHistory: {
@@ -47,6 +58,45 @@ struct AppNavigation: View {
             )
             .navigationDestination(for: Route.self) { route in
                 switch route {
+                case .createGame:
+                    CreateGameView(
+                        // AC-3: on to step 2, with the saved Game's step 1 under it, so back edits it (AC-9).
+                        onCreated: { gameId in
+                            guard path.last == .createGame else { return }
+                            path = [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId)]
+                        },
+                        onClose: {
+                            guard path.last == .createGame else { return }
+                            path.removeLast()
+                        }
+                    )
+                case .setupGame(let gameId, let visit):
+                    let isTop = { path.last == .setupGame(gameId: gameId, visit: visit) }
+                    SetupGameView(
+                        gameId: gameId,
+                        // A fresh step 1 under step 2 on each Next.
+                        onNext: {
+                            guard isTop() else { return }
+                            path = path.dropLast() + [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId)]
+                        },
+                        // AC-9: back to Home; the Game stays saved. Pops only this screen, once.
+                        onClose: {
+                            guard isTop() else { return }
+                            path.removeLast()
+                        }
+                    )
+                case .setupCards(let gameId):
+                    // AC-7, AC-8: Next or Skip for now. Back (the system one) returns to step 1.
+                    SetupCardsView(gameId: gameId, onNext: {
+                        guard path.last == .setupCards(gameId: gameId) else { return }
+                        path.append(.setupPatterns(gameId: gameId))
+                    })
+                case .setupPatterns(let gameId):
+                    // AC-11, AC-13: Done lands on Game detail, and back from there goes to Home.
+                    SetupPatternsView(gameId: gameId, onDone: {
+                        guard path.last == .setupPatterns(gameId: gameId) else { return }
+                        path = [.gameDetail(gameId: gameId)]
+                    })
                 case .gameDetail(let gameId):
                     GameDetailView(
                         gameId: gameId,
@@ -104,17 +154,17 @@ struct AppNavigation: View {
                 }
             }
         }
-        .sheet(isPresented: $isCreatingGame, onDismiss: openCreatedGame) {
-            NavigationStack {
-                CreateGameView(
-                    // Close the sheet, then show Game detail; back returns to Home (AC-10, AC-17).
-                    onCreated: { gameId in
-                        createdGameId = gameId
-                        isCreatingGame = false
-                    },
-                    onClose: { isCreatingGame = false }
-                )
-            }
+    }
+
+    /// Home's row tap (spec 012 AC-15, AC-16): a finished setup opens Game detail; an unfinished one its step.
+    private static func routes(opening gameId: String, at step: SetupStep) -> [Route] {
+        switch step {
+        case .done:
+            [.gameDetail(gameId: gameId)]
+        case .cards:
+            [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId)]
+        case .patterns:
+            [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId), .setupPatterns(gameId: gameId)]
         }
     }
 
@@ -122,11 +172,5 @@ struct AppNavigation: View {
         // Only from the library, once: two quick taps on different rows can't push two editors.
         guard path.last == .patterns else { return }
         path.append(.patternEditor(patternId: patternId))
-    }
-
-    private func openCreatedGame() {
-        guard let gameId = createdGameId else { return }
-        createdGameId = nil
-        path.append(.gameDetail(gameId: gameId))
     }
 }

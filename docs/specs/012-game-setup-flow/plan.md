@@ -112,7 +112,7 @@ Building the earlier steps under a resumed step keeps AC-9 and AC-12 true for re
 - **iOS (`iosApp`)**
   - `AppNavigation.swift`: routes `.createGame`, `.setupGame`, `.setupCards`, `.setupPatterns`. Create game becomes a pushed screen like the other steps, not a sheet; the launch auto-open (spec 008 AC-7) pushes it on the empty path.
   - `DesignSystem/SetupStepIndicator.swift`.
-  - `Features/Games/SetupGameView.swift`, `Features/Cards/SetupCardsView.swift`, `Features/Play/SetupPatternsView.swift`, `Features/Play/GamePatternsModel.swift`.
+  - `SetupGameView` (in `Features/Games/CreateGameView.swift`, beside the form it reuses), `Features/Cards/SetupCardsView.swift`, `Features/Play/SetupPatternsView.swift`, `Features/Play/GamePatternsModel.swift`.
   - `PatternPickerView` takes closures instead of `PlayEvent`. `GameDetailView` gets the Patterns section, the "Change" sheet and the primary action.
 - **Strings:** new keys for the step names, "Step %1$d of %2$d", "Next", "Skip for now", "Done", "Start playing", the Patterns section title, "Change", and the step 3 hints, in `values` + `values-es` and in the String Catalog `en` + `es`. They use spec 011's term table, and `TranslationCompletenessTest` covers them.
 - `docs/references/ui/screen-flow.md`: new navigation diagram and screen rows.

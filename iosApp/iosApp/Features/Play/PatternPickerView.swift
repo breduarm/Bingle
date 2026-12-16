@@ -1,62 +1,124 @@
 import SwiftUI
 import Shared
 
-/// Choose one or more active Patterns (spec 003 AC-4 to AC-9), or draw a new one (spec 005 AC-28).
+/// What the picker does with a tap. Play, setup step 3 and Game detail each send their own events (spec 012).
+struct PatternPickerActions {
+    let onToggle: (String) -> Void
+    let onConfirm: () -> Void
+    /// A Pattern drawn with "New pattern" was saved; it comes back selected (spec 005 AC-28).
+    let onCreated: (String) -> Void
+
+    static func play(_ send: @escaping (PlayEvent) -> Void) -> PatternPickerActions {
+        PatternPickerActions(
+            onToggle: { send(PlayEventTogglePattern(patternId: $0)) },
+            onConfirm: { send(PlayEventConfirmPicker.shared) },
+            onCreated: { send(PlayEventPatternCreated(patternId: $0)) }
+        )
+    }
+
+    static func gamePatterns(_ send: @escaping (GamePatternsEvent) -> Void) -> PatternPickerActions {
+        PatternPickerActions(
+            onToggle: { send(GamePatternsEventTogglePattern(patternId: $0)) },
+            onConfirm: { send(GamePatternsEventConfirmPicker.shared) },
+            onCreated: { send(GamePatternsEventPatternCreated(patternId: $0)) }
+        )
+    }
+}
+
+/// The picker as a sheet with its own title and Cancel: Play (spec 003 AC-4 to AC-9) and Game detail's "Change"
+/// (spec 012 AC-20).
 struct PatternPickerView: View {
     let picker: PatternPickerUi
-    let send: (PlayEvent) -> Void
-    /// The editor covers the sheet, so the picker and its selection stay underneath (AC-28).
-    @State private var isCreatingPattern = false
+    let actions: PatternPickerActions
+    let onDismiss: () -> Void
+    var confirmLabel: LocalizedStringKey = "picker_confirm"
+    /// Already localized, so VoiceOver can announce it.
+    var errorMessage: String?
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ForEach(picker.options, id: \.id) { option in
-                        PatternOptionRow(option: option) { send(PlayEventTogglePattern(patternId: option.id)) }
+            PatternPickerList(picker: picker, actions: actions, confirmLabel: confirmLabel, errorMessage: errorMessage)
+                .navigationTitle(Text("picker_title"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("action_cancel", action: onDismiss)
                     }
-                } footer: {
-                    Text("picker_body")
                 }
-                Section {
-                    Button("picker_new_pattern") { isCreatingPattern = true }
-                        .frame(minHeight: 48)
-                        .disabled(!picker.canCreate)
+        }
+        // While a selection saves (`canCreate` is off), a swipe can't hide the sheet the save will close.
+        .interactiveDismissDisabled(!picker.canCreate)
+    }
+}
+
+/// Choose one or more active Patterns, or draw a new one (spec 005 AC-28). `header` sits above the options,
+/// as the step indicator does on setup step 3.
+struct PatternPickerList<Header: View>: View {
+    let picker: PatternPickerUi
+    let actions: PatternPickerActions
+    let confirmLabel: LocalizedStringKey
+    let errorMessage: String?
+    @ViewBuilder let header: () -> Header
+    /// The editor covers the picker, so the picker and its selection stay underneath (AC-28).
+    @State private var isCreatingPattern = false
+
+    var body: some View {
+        List {
+            header()
+            Section {
+                ForEach(picker.options, id: \.id) { option in
+                    PatternOptionRow(option: option) { actions.onToggle(option.id) }
                 }
+            } footer: {
+                Text("picker_body")
             }
-            .navigationTitle(Text("picker_title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("action_cancel") { send(PlayEventDismissPicker.shared) }
-                }
+            Section {
+                Button("picker_new_pattern") { isCreatingPattern = true }
+                    .frame(minHeight: 48)
+                    .disabled(!picker.canCreate)
             }
-            .safeAreaInset(edge: .bottom) {
-                Button {
-                    send(PlayEventConfirmPicker.shared)
-                } label: {
-                    Text("picker_confirm").frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+                // A failed save keeps the selection; the next confirm clears this.
+                if let errorMessage {
+                    Text(verbatim: errorMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(BingleColors.error)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Button(action: actions.onConfirm) {
+                    Text(confirmLabel).frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(!picker.canConfirm)
-                .padding()
-                .background(.bar)
             }
+            .padding()
+            .background(.bar)
+        }
+        // VoiceOver hears a failed save (Android uses a live region).
+        .onChange(of: errorMessage) { _, message in
+            if let message { AccessibilityNotification.Announcement(message).post() }
         }
         .fullScreenCover(isPresented: $isCreatingPattern) {
             NavigationStack {
                 PatternEditorView(
                     patternId: nil,
-                    // Back to the picker with the new Pattern selected (AC-28).
                     onSaved: { patternId in
                         isCreatingPattern = false
-                        send(PlayEventPatternCreated(patternId: patternId))
+                        actions.onCreated(patternId)
                     },
                     onClose: { isCreatingPattern = false }
                 )
             }
         }
+    }
+}
+
+extension PatternPickerList where Header == EmptyView {
+    init(picker: PatternPickerUi, actions: PatternPickerActions, confirmLabel: LocalizedStringKey, errorMessage: String?) {
+        self.init(picker: picker, actions: actions, confirmLabel: confirmLabel, errorMessage: errorMessage) { EmptyView() }
     }
 }
 

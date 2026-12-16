@@ -111,3 +111,6 @@ enum PlayPreviews {
         ),
     ])
 }
+
+/// Pattern cells for previews of `PatternOptionUi` and `ActivePatternUi`.
+func previewCells(_ cells: [Int32]) -> [KotlinInt] { cells.map { KotlinInt(int: $0) } }

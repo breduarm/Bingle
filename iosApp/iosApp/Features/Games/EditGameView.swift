@@ -13,8 +13,8 @@ struct EditGameView: View {
     }
 
     var body: some View {
-        CreateGameContent(state: model.state, send: model.send, isEditing: true)
+        CreateGameContent(state: model.state, send: model.send, mode: .edit)
             .task { await model.observeState() }
-            .task { await model.observeEffects(onClose: onClose) }
+            .task { await model.observeEffects(onConfirmed: onClose, onClose: onClose) }
     }
 }

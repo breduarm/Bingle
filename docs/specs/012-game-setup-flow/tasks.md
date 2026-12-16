@@ -38,16 +38,16 @@ Keep tasks small and ordered, so each can be checked off on its own. Tag each ta
 - [x] `/verify`, code review, PR 2
 
 ## PR 3: iOS UI
-- [ ] [P] `SetupStepIndicator.swift` with VoiceOver label (AC-5)
-- [ ] [P] String Catalog `en` + `es` (AC-24)
-- [ ] Remove `action_play` and `action_confirm_create` from the String Catalog **and** both Compose `strings.xml` files (unused on Android since PR 2; kept there until iOS drops them, as `TranslationCompletenessTest` checks iOS keys against Android), and drop `action_done` from that test's `iosOnly` set
-- [ ] `PatternPickerView` takes closures; Play's sheet unchanged
-- [ ] `AppNavigation`: `.createGame` pushed (also at launch, spec 008 AC-7, AC-8), `.setupGame`, `.setupCards`, `.setupPatterns` (AC-1 to AC-4, AC-9)
-- [ ] `SetupGameView`, `SetupCardsView`, `SetupPatternsView`, `GamePatternsModel` (AC-6 to AC-12)
-- [ ] Home row tap routes by `setupStep` (AC-15, AC-16)
-- [ ] `GameDetailView`: Patterns section, Change sheet, primary action (AC-18 to AC-20)
-- [ ] Run on the simulator in English and Spanish, same checks as Android, VoiceOver on the indicator; screenshots
-- [ ] `/verify`, code review, PR 3
+- [x] [P] `SetupStepIndicator.swift` with VoiceOver label (AC-5)
+- [x] [P] String Catalog `en` + `es` (AC-24)
+- [x] Remove `action_play` and `action_confirm_create` from the String Catalog **and** both Compose `strings.xml` files (unused on Android since PR 2; kept there until iOS drops them, as `TranslationCompletenessTest` checks iOS keys against Android), and drop `action_done` from that test's `iosOnly` set
+- [x] `PatternPickerView` takes closures; Play's sheet unchanged
+- [x] `AppNavigation`: `.createGame` pushed (also at launch, spec 008 AC-7, AC-8), `.setupGame`, `.setupCards`, `.setupPatterns` (AC-1 to AC-4, AC-9)
+- [x] `SetupGameView`, `SetupCardsView`, `SetupPatternsView`, `GamePatternsModel` (AC-6 to AC-12)
+- [x] Home row tap routes by `setupStep` (AC-15, AC-16)
+- [x] `GameDetailView`: Patterns section, Change sheet, primary action (AC-18 to AC-20)
+- [ ] Run on the simulator in English and Spanish, same checks as Android, VoiceOver on the indicator; screenshots (step 1 seen in both languages; the walk-through and VoiceOver are the owner's check, computer use being off)
+- [x] `/verify`, code review, PR 3
 
 ## PR 4: wrap-up
 - [ ] `docs/references/ui/screen-flow.md`: screens and diagram
