@@ -175,9 +175,9 @@ fun PlayScreen(title: String?, state: PlayUiState, onEvent: (PlayEvent) -> Unit,
             else -> PlayContent(state, onEvent, modifier)
         }
     }
-    state.picker?.let { PatternPickerSheet(it, onEvent, onNewPattern) }
+    state.picker?.let { PatternPickerSheet(it, playPickerActions(onEvent, onNewPattern), onDismiss = { onEvent(PlayEvent.DismissPicker) }) }
     state.allCalls?.let { AllCallsSheet(it, onEvent) }
-    state.bingo?.let { BingoDialog(it, onEvent) }
+    state.bingo?.let { BingoDialog(it, onDismiss = { onEvent(PlayEvent.DismissBingo) }) }
     state.finishPrompt?.let { FinishDialog(it, isFinishing = state.isFinishing, onEvent = onEvent) }
 }
 
@@ -516,8 +516,7 @@ private fun PatternPickerPreview() = BingleTheme {
             ),
             canConfirm = true,
         ),
-        onEvent = {},
-        onNewPattern = {},
+        PatternPickerActions(onToggle = {}, onConfirm = {}, onNewPattern = {}),
     )
 }
 
@@ -530,7 +529,7 @@ private fun BingoPreview() = BingleTheme {
                 WinUi(previewCard("a", 1, marked = setOf(16, 17, 18, 19, 20)), PatternName.BuiltIn(BuiltInPattern.SINGLE_LINE), listOf(1, 6, 11, 16, 21)),
             ),
         ),
-        onEvent = {},
+        onDismiss = {},
     )
 }
 

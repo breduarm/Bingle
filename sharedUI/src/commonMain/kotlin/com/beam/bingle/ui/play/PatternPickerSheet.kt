@@ -20,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import bingle.sharedui.generated.resources.Res
@@ -38,52 +40,95 @@ import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.PatternPreview
 import com.beam.bingle.ui.designsystem.patternName
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Choose one or more active Patterns (spec 003 AC-4 to AC-9), or draw a new one (spec 005 AC-28). */
+/** What a picker does; Play, setup step 3 and Game detail each send their own ViewModel's events (spec 012). */
+internal class PatternPickerActions(
+    val onToggle: (patternId: String) -> Unit,
+    val onConfirm: () -> Unit,
+    val onNewPattern: () -> Unit,
+)
+
+/** Play's picker (spec 003 AC-4 to AC-9; spec 005 AC-28). */
+internal fun playPickerActions(onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) = PatternPickerActions(
+    onToggle = { onEvent(PlayEvent.TogglePattern(it)) },
+    onConfirm = { onEvent(PlayEvent.ConfirmPicker) },
+    onNewPattern = onNewPattern,
+)
+
+/** Choose one or more active Patterns, or draw a new one, in a sheet over Play or Game detail. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PatternPickerSheet(picker: PatternPickerUi, onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = { onEvent(PlayEvent.DismissPicker) }) {
-        PatternPickerContent(picker, onEvent, onNewPattern)
+internal fun PatternPickerSheet(
+    picker: PatternPickerUi,
+    actions: PatternPickerActions,
+    onDismiss: () -> Unit,
+    confirmLabel: StringResource = Res.string.picker_confirm,
+    errorMessage: String? = null,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        PatternPickerContent(picker, actions, Modifier.navigationBarsPadding(), confirmLabel = confirmLabel, errorMessage = errorMessage)
     }
 }
 
+/**
+ * The picker's options and buttons. [showTitle] is false when the screen gives the heading, as setup step 3 does with
+ * its step indicator (spec 012 AC-10).
+ */
 @Composable
-internal fun PatternPickerContent(picker: PatternPickerUi, onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) {
+internal fun PatternPickerContent(
+    picker: PatternPickerUi,
+    actions: PatternPickerActions,
+    modifier: Modifier = Modifier,
+    confirmLabel: StringResource = Res.string.picker_confirm,
+    showTitle: Boolean = true,
+    errorMessage: String? = null,
+) {
     Column(
-        Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
+        modifier.verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(BingleSpacing.small),
     ) {
-        Text(
-            stringResource(Res.string.picker_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+        if (showTitle) {
+            Text(
+                stringResource(Res.string.picker_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
         Text(stringResource(Res.string.picker_body), style = MaterialTheme.typography.bodyMedium)
-        picker.options.forEach { option -> PatternOption(option, onEvent) }
-        // The editor opens over Play; the selection waits in Play's state and comes back with the new Pattern (AC-28).
+        picker.options.forEach { option -> PatternOption(option, actions.onToggle) }
+        // The editor opens on top; the selection waits in the ViewModel and comes back with the new Pattern (AC-28).
         OutlinedButton(
-            onClick = onNewPattern,
+            onClick = actions.onNewPattern,
             enabled = picker.canCreate,
             modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.minTouchTarget),
         ) { Text(stringResource(Res.string.picker_new_pattern)) }
+        // A failed save keeps the selection, with the reason next to the button that failed.
+        if (errorMessage != null) {
+            Text(
+                errorMessage,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Button(
-            onClick = { onEvent(PlayEvent.ConfirmPicker) },
+            onClick = actions.onConfirm,
             enabled = picker.canConfirm,
             modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton),
-        ) { Text(stringResource(Res.string.picker_confirm)) }
+        ) { Text(stringResource(confirmLabel)) }
     }
 }
 
 @Composable
-private fun PatternOption(option: PatternOptionUi, onEvent: (PlayEvent) -> Unit) {
+private fun PatternOption(option: PatternOptionUi, onToggle: (patternId: String) -> Unit) {
     val name = patternName(option.name)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = BingleSizes.minTouchTarget)
-            .toggleable(value = option.isSelected, role = Role.Checkbox) { onEvent(PlayEvent.TogglePattern(option.id)) },
+            .toggleable(value = option.isSelected, role = Role.Checkbox) { onToggle(option.id) },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
     ) {

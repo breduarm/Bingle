@@ -5,21 +5,26 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.beam.bingle.feature.games.domain.SetupStep
 import com.beam.bingle.ui.cards.CardEditorRoute
+import com.beam.bingle.ui.cards.SetupCardsRoute
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.EditGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
 import com.beam.bingle.ui.games.HomeRoute
+import com.beam.bingle.ui.games.SetupGameRoute
 import com.beam.bingle.ui.history.FinishedGameRoute
 import com.beam.bingle.ui.history.HistoryRoute
 import com.beam.bingle.ui.patterns.PatternEditorRoute
 import com.beam.bingle.ui.patterns.PatternLibraryRoute
 import com.beam.bingle.ui.play.PlayRoute
+import com.beam.bingle.ui.play.SetupPatternsRoute
 import com.beam.bingle.ui.settings.SettingsRoute
 import kotlinx.serialization.Serializable
 
@@ -27,8 +32,21 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data object Home
 
+/** Setup step 1 for a new Game (spec 012 AC-1). */
 @Serializable
 internal data object CreateGame
+
+/** Setup step 1 again, for a Game already saved (spec 012 AC-9). */
+@Serializable
+internal data class SetupGame(val gameId: String)
+
+/** Setup step 2 (spec 012 AC-6 to AC-8). */
+@Serializable
+internal data class SetupCards(val gameId: String)
+
+/** Setup step 3 (spec 012 AC-10 to AC-12). */
+@Serializable
+internal data class SetupPatterns(val gameId: String)
 
 @Serializable
 internal data class GameDetail(val gameId: String)
@@ -54,11 +72,14 @@ internal data object Settings
 @Serializable
 internal data object Patterns
 
-/** [patternId] is null for a new Pattern. [fromPicker]: a save hands the new Pattern back to Play (spec 005 AC-28). */
+/**
+ * [patternId] is null for a new Pattern. [fromPicker]: a save hands the new Pattern back to the picker below it: Play,
+ * setup step 3 or Game detail (spec 005 AC-28, spec 012).
+ */
 @Serializable
 internal data class PatternEditor(val patternId: String? = null, val fromPicker: Boolean = false)
 
-/** The saved-state key Play reads for a Pattern created from its picker. */
+/** The saved-state key a picker's screen reads for a Pattern created from it. */
 private const val CREATED_PATTERN_KEY = "createdPatternId"
 
 /** [cardId] is null for a new Card. */
@@ -73,28 +94,73 @@ fun BingleNavHost() {
             // Ignore taps while Home is leaving (e.g. a fast double tap), so a route is never pushed twice.
             HomeRoute(
                 onCreateGame = { if (entry.isResumed()) navController.navigate(CreateGame) },
-                onOpenGame = { gameId -> if (entry.isResumed()) navController.navigate(GameDetail(gameId)) },
+                onOpenGame = { gameId, step -> if (entry.isResumed()) navController.openGame(gameId, step) },
                 onOpenHistory = { if (entry.isResumed()) navController.navigate(History) },
                 onOpenSettings = { if (entry.isResumed()) navController.navigate(Settings) },
                 // Sent once per launch, possibly before Home is resumed; Create game stacks on Home, so Cancel and
-                // back from its Game detail both land on Home (spec 008 AC-7 to AC-9).
+                // back out of the setup steps both land on Home (spec 008 AC-7 to AC-9, spec 012 AC-9).
                 onLaunchCreateGame = { if (navController.currentBackStackEntry == entry) navController.navigate(CreateGame) },
             )
         }
         composable<CreateGame> {
             CreateGameRoute(
-                // Replace Create game, so back from Game detail returns to Home (AC-10, AC-17).
+                // Spec 012 AC-3: on to step 2, with the saved Game's step 1 under it, so back edits it (AC-9).
                 onCreated = { gameId ->
                     if (navController.currentBackStackEntry?.destination?.hasRoute<CreateGame>() == true) {
-                        navController.navigate(GameDetail(gameId)) { popUpTo<CreateGame> { inclusive = true } }
+                        navController.navigate(SetupGame(gameId)) { popUpTo<CreateGame> { inclusive = true } }
+                        navController.navigate(SetupCards(gameId))
                     }
                 },
                 // Pops only Create game: a repeated Close can never pop Home.
                 onClose = { navController.popBackStack<CreateGame>(inclusive = true) },
             )
         }
+        composable<SetupGame> { entry ->
+            val gameId = entry.toRoute<SetupGame>().gameId
+            SetupGameRoute(
+                gameId = gameId,
+                // A fresh step 1 under step 2 on each Next: the confirmed form stays locked (isSaving), so the
+                // old entry must not be the one back returns to (spec 012 AC-9).
+                onNext = {
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(SetupGame(gameId)) { popUpTo<SetupGame> { inclusive = true } }
+                        navController.navigate(SetupCards(gameId))
+                    }
+                },
+                // Spec 012 AC-9: back to Home; the Game stays saved. Pops only this entry, once.
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
+        composable<SetupCards> { entry ->
+            val gameId = entry.toRoute<SetupCards>().gameId
+            SetupCardsRoute(
+                gameId = gameId,
+                onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
+                onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
+                onNext = { if (entry.isResumed()) navController.navigate(SetupPatterns(gameId)) },
+                onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
+        composable<SetupPatterns> { entry ->
+            val gameId = entry.toRoute<SetupPatterns>().gameId
+            val createdPatternId by entry.savedStateHandle.getStateFlow<String?>(CREATED_PATTERN_KEY, null).collectAsStateWithLifecycle()
+            SetupPatternsRoute(
+                gameId = gameId,
+                // Spec 012 AC-11, AC-13: Game detail on top of Home; the steps are gone from back.
+                onDone = {
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(GameDetail(gameId)) { popUpTo<Home> { inclusive = false } }
+                    }
+                },
+                onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                onNewPattern = { if (entry.isResumed()) navController.navigate(PatternEditor(fromPicker = true)) },
+                createdPatternId = createdPatternId,
+                onCreatedPatternHandled = { entry.savedStateHandle[CREATED_PATTERN_KEY] = null },
+            )
+        }
         composable<GameDetail> { entry ->
             val gameId = entry.toRoute<GameDetail>().gameId
+            val createdPatternId by entry.savedStateHandle.getStateFlow<String?>(CREATED_PATTERN_KEY, null).collectAsStateWithLifecycle()
             GameDetailRoute(
                 gameId = gameId,
                 // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
@@ -102,6 +168,10 @@ fun BingleNavHost() {
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
                 onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) },
+                // "New pattern" in the "Change" sheet (spec 012 AC-20); the sheet waits in its ViewModel.
+                onNewPattern = { if (entry.isResumed()) navController.navigate(PatternEditor(fromPicker = true)) },
+                createdPatternId = createdPatternId,
+                onCreatedPatternHandled = { entry.savedStateHandle[CREATED_PATTERN_KEY] = null },
                 // A finished Game never shows here (spec 004 AC-7). Pops only this entry, once.
                 onFinished = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
                 // Spec 009 AC-7: back to Home, which Game detail is always opened from.
@@ -175,6 +245,25 @@ fun BingleNavHost() {
                 // Pops only the editor: a repeated Close can never pop Game detail.
                 onClose = { navController.popBackStack<CardEditor>(inclusive = true) },
             )
+        }
+    }
+}
+
+/**
+ * Opens a Game from Home where it left off (spec 012 AC-15, AC-16): Game detail once set up, or its setup step, with
+ * the earlier steps under it, so back walks through them as in a new Game's setup (AC-9, AC-12).
+ */
+private fun NavController.openGame(gameId: String, step: SetupStep) {
+    when (step) {
+        SetupStep.Done -> navigate(GameDetail(gameId))
+        SetupStep.Cards -> {
+            navigate(SetupGame(gameId))
+            navigate(SetupCards(gameId))
+        }
+        SetupStep.Patterns -> {
+            navigate(SetupGame(gameId))
+            navigate(SetupCards(gameId))
+            navigate(SetupPatterns(gameId))
         }
     }
 }
