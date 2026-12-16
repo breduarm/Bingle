@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.play.domain
 
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
@@ -30,6 +31,9 @@ internal interface PlayRepository {
     suspend fun setActivePatterns(gameId: GameId, ids: Set<PatternId>, newWins: List<Win>): AppResult<Unit>
 
     suspend fun applyWinChanges(gameId: GameId, changes: WinChanges): AppResult<Unit>
+
+    /** Removes the Card [cardId] of [gameId]; its wins go with it (spec 013 AC-14). Success(false) when the Game has no such Card. */
+    suspend fun deleteCard(gameId: GameId, cardId: CardId): AppResult<Boolean>
 
     /**
      * Finishes the Game at [at] (spec 004). Success(false) when there was nothing to finish: the Game is

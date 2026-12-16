@@ -58,10 +58,13 @@ struct PlayContent: View {
     /// Shown only once no sheet is up: SwiftUI can drop a cover presented in the same update that
     /// dismisses a sheet, as when confirming the picker completes a Pattern (AC-29).
     @State private var isBingoPresented = false
+    /// The picker sheet is on screen until its `onDismiss`, even after `state.picker` is cleared, so a win that arrives
+    /// while it closes waits for it instead of being presented over a sheet that is going away (spec 013 AC-4).
+    @State private var isPickerShown = false
     @ScaledMetric(relativeTo: .title) private var latestCallSize: CGFloat = 28
 
     private var isReady: Bool { !state.isLoading && !state.loadFailed }
-    private var hasSheet: Bool { state.picker != nil || state.allCalls != nil }
+    private var hasSheet: Bool { state.picker != nil || isPickerShown || state.allCalls != nil }
 
     private func syncBingo() {
         if state.bingo == nil {
@@ -96,10 +99,21 @@ struct PlayContent: View {
             }
             .sheet(
                 isPresented: Binding(get: { state.picker != nil }, set: { if !$0 { send(PlayEventDismissPicker.shared) } }),
-                onDismiss: syncBingo
+                onDismiss: {
+                    isPickerShown = false
+                    syncBingo()
+                }
             ) {
                 if let picker = state.picker {
-                    PatternPickerView(picker: picker, actions: .play(send), onDismiss: { send(PlayEventDismissPicker.shared) })
+                    // A win a tap makes shows over the sheet (spec 013 AC-4); `hasSheet` keeps Play from showing it too.
+                    PatternPickerView(
+                        picker: picker,
+                        actions: .play(send),
+                        onDismiss: { send(PlayEventDismissPicker.shared) },
+                        bingo: state.bingo,
+                        onDismissBingo: { send(PlayEventDismissBingo.shared) }
+                    )
+                    .onAppear { isPickerShown = true }
                 }
             }
             .sheet(

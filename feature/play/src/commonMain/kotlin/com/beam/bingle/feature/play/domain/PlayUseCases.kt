@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.play.domain
 
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
@@ -101,6 +102,14 @@ internal class ReconcileWinsUseCase(private val repository: PlayRepository) {
             is AppResult.Failure -> result
         }
     }
+}
+
+/**
+ * Deletes a Card from Card detail (spec 013 AC-14), with no undo. A Pattern this reopens is won again by any other
+ * Card that completes it on Play's next reconcile (spec 010 AC-7).
+ */
+internal class DeleteCardUseCase(private val repository: PlayRepository) {
+    suspend operator fun invoke(gameId: GameId, cardId: CardId): AppResult<Boolean> = repository.deleteCard(gameId, cardId)
 }
 
 /** Finishes the Game now (spec 004 AC-4). Success(true) when it was finished by this call. */

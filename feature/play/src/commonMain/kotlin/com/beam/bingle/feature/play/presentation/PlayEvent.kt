@@ -7,15 +7,15 @@ sealed interface PlayEvent {
 
     data object OpenPicker : PlayEvent
 
+    /** Ticks or unticks a Pattern and saves it at once (spec 013 AC-2); the only selected one stays (AC-3). */
     data class TogglePattern(val patternId: String) : PlayEvent
 
-    data object ConfirmPicker : PlayEvent
-
+    /** Closes the picker. Every tap is already saved, so nothing is lost (spec 013 AC-2). */
     data object DismissPicker : PlayEvent
 
     /**
      * A Pattern was just made from the picker's "New pattern" (spec 005 AC-28): it is selected in the picker, with
-     * the other selections kept, as soon as the catalog has it. Nothing is saved until the picker is confirmed.
+     * the other selections kept, and saved, as soon as the catalog has it (spec 013 AC-6).
      * The screen must not send [DismissPicker] while the Pattern editor is shown over the picker, or the
      * selection is lost. If the picker is closed anyway (e.g. Play was recreated), it opens with the active Patterns.
      */
@@ -34,6 +34,20 @@ sealed interface PlayEvent {
     data object ConfirmFinish : PlayEvent
 
     data object CancelFinish : PlayEvent
+
+    /** A Card of the Cards row was tapped: opens Card detail (spec 013 AC-9). Ignored for a Draft or under a dialog. */
+    data class OpenCard(val cardId: String) : PlayEvent
+
+    /** Back from Card detail (spec 013 AC-11). */
+    data object CloseCard : PlayEvent
+
+    /** "Delete" in Card detail: asks to confirm (spec 013 AC-14). */
+    data object OpenDeleteCard : PlayEvent
+
+    data object CancelDeleteCard : PlayEvent
+
+    /** Deletes the Card, with no undo, and closes Card detail (spec 013 AC-14). Ignored while it deletes. */
+    data object ConfirmDeleteCard : PlayEvent
 
     /** Clears [PlayUiState.message] and [PlayUiState.saveFailed]. */
     data object DismissMessage : PlayEvent

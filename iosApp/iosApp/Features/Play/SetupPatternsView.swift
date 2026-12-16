@@ -78,7 +78,9 @@ private let previewPicker = PatternPickerUi(
         PatternOptionUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isSelected: false, isWon: false),
     ],
     canConfirm: true,
-    canCreate: true
+    canCreate: true,
+    savesOnTap: false,
+    needsOneHint: false
 )
 
 private func previewState(picker: PatternPickerUi?, loadFailed: Bool = false, saveFailed: Bool = false) -> GamePatternsUiState {

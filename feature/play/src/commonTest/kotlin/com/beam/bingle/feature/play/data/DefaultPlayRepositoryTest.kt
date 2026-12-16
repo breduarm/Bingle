@@ -99,6 +99,33 @@ class DefaultPlayRepositoryTest {
         assertTrue(repository.observeEntry(game).first().isFinished)
     }
 
+    // Spec 013 AC-14: wins go with the Card through the database's cascade.
+    @Test
+    fun `deleting a card of the game deletes it`() = runTest {
+        val cards = CardsInMemory(CardEntity("a", GAME, null, "", 0))
+        val repository = DefaultPlayRepository(cards, dao)
+
+        assertEquals(AppResult.Success(true), repository.deleteCard(game, CardId("a")))
+        assertEquals(listOf("a"), cards.deleted)
+    }
+
+    @Test
+    fun `a card of another game or a missing card is not deleted`() = runTest {
+        val cards = CardsInMemory(CardEntity("a", "other-game", null, "", 0))
+        val repository = DefaultPlayRepository(cards, dao)
+
+        assertEquals(AppResult.Success(false), repository.deleteCard(game, CardId("a")))
+        assertEquals(AppResult.Success(false), repository.deleteCard(game, CardId("missing")))
+        assertTrue(cards.deleted.isEmpty())
+    }
+
+    @Test
+    fun `a failed card delete becomes a storage error`() = runTest {
+        val cards = CardsInMemory(CardEntity("a", GAME, null, "", 0)).apply { failure = IllegalStateException("disk full") }
+
+        assertEquals(AppResult.Failure(AppError.Storage), DefaultPlayRepository(cards, dao).deleteCard(game, CardId("a")))
+    }
+
     @Test
     fun `a storage exception becomes a storage error`() = runTest {
         dao.failure = IllegalStateException("disk full")
@@ -113,5 +140,20 @@ class DefaultPlayRepositoryTest {
         dao.failure = CancellationException("left the screen")
 
         assertFailsWith<CancellationException> { repository.recordCall(game, 7, emptyList()) }
+    }
+}
+
+private class CardsInMemory(vararg rows: CardEntity) : CardDao {
+    private val rows = rows.toMutableList()
+    val deleted = mutableListOf<String>()
+    var failure: Exception? = null
+
+    override fun observeByGame(gameId: String): Flow<List<CardEntity>> = flowOf(rows.filter { it.gameId == gameId })
+    override suspend fun getById(id: String): CardEntity? = rows.firstOrNull { it.id == id }
+    override suspend fun upsert(card: CardEntity) = Unit
+    override suspend fun delete(id: String) {
+        failure?.let { throw it }
+        rows.removeAll { it.id == id }
+        deleted += id
     }
 }

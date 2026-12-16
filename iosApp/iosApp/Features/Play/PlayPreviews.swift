@@ -2,7 +2,9 @@ import Shared
 
 /// Sample states for the Play previews. Kotlin defaults don't reach Swift, so each state lists every field.
 enum PlayPreviews {
-    static func card(id: String, number: Int32, label: String? = nil, marked: Set<Int32> = [14, 16, 17, 18, 61]) -> PlayCardUi {
+    static func card(
+        id: String, number: Int32, label: String? = nil, marked: Set<Int32> = [14, 16, 17, 18, 61], won: Set<Int32> = []
+    ) -> PlayCardUi {
         let numbers: [Int32?] = [14, 16, 31, 46, 61, 3, 17, 32, 47, 62, 11, 18, nil, 48, 63, 1, 19, 33, 49, 64, 7, 20, 34, 50, 65]
         let letters = ["B", "I", "N", "G", "O"]
         let cells = numbers.enumerated().map { index, value in
@@ -11,10 +13,14 @@ enum PlayPreviews {
                 isFree: value == nil,
                 isMarked: value.map { marked.contains($0) } ?? true,
                 column: letters[index % 5],
-                row: Int32(index / 5 + 1)
+                row: Int32(index / 5 + 1),
+                isWon: won.contains(Int32(index))
             )
         }
-        return PlayCardUi(id: id, label: label, number: number, cells: cells)
+        return PlayCardUi(
+            id: id, label: label, number: number, cells: cells,
+            wonCells: won.sorted().map { KotlinInt(int: $0) }
+        )
     }
 
     static func state(
@@ -49,7 +55,8 @@ enum PlayPreviews {
             finishPrompt: nil,
             isFinishing: false,
             board: board(called: called),
-            isBoardEnabled: !isLoading && !loadFailed && !needsPatterns
+            isBoardEnabled: !isLoading && !loadFailed && !needsPatterns,
+            cardDetail: nil
         )
     }
 
@@ -83,7 +90,7 @@ enum PlayPreviews {
             needsPatterns: false, allPatternsWon: false, allNumbersCalled: false, latestCall: s.latestCall,
             callCount: s.callCount, allCalls: nil, message: nil, saveFailed: true, cards: s.cards,
             incompleteCards: s.incompleteCards, bingo: nil, canFinish: true, finishPrompt: nil, isFinishing: false,
-            board: s.board, isBoardEnabled: true
+            board: s.board, isBoardEnabled: true, cardDetail: nil
         )
     }()
 
@@ -95,7 +102,7 @@ enum PlayPreviews {
             latestCall: LatestCallUi(call: CallUi(number: 75, letter: "O"), markedCards: 0),
             callCount: 75, allCalls: nil, message: nil, saveFailed: false, cards: s.cards,
             incompleteCards: 0, bingo: nil, canFinish: true, finishPrompt: nil, isFinishing: false,
-            board: board(called: Set(1...75)), isBoardEnabled: true
+            board: board(called: Set(1...75)), isBoardEnabled: true, cardDetail: nil
         )
     }()
 

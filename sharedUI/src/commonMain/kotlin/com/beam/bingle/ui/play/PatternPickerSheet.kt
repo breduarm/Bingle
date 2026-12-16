@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,8 +27,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.action_close
 import bingle.sharedui.generated.resources.picker_body
 import bingle.sharedui.generated.resources.picker_confirm
+import bingle.sharedui.generated.resources.picker_needs_one
 import bingle.sharedui.generated.resources.picker_new_pattern
 import bingle.sharedui.generated.resources.picker_preview_description
 import bingle.sharedui.generated.resources.picker_title
@@ -43,32 +46,36 @@ import com.beam.bingle.ui.designsystem.patternName
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** What a picker does; Play, setup step 3 and Game detail each send their own ViewModel's events (spec 012). */
+/**
+ * What a picker does; Play, setup step 3 and Game detail each send their own ViewModel's events (spec 012).
+ * [onConfirm] is only used by a picker that does not save on each tap (setup step 3, spec 013 AC-8).
+ */
 internal class PatternPickerActions(
     val onToggle: (patternId: String) -> Unit,
-    val onConfirm: () -> Unit,
     val onNewPattern: () -> Unit,
+    val onConfirm: () -> Unit = {},
 )
 
-/** Play's picker (spec 003 AC-4 to AC-9; spec 005 AC-28). */
+/** Play's picker (spec 003 AC-4 to AC-9; spec 005 AC-28): each tap is saved (spec 013 AC-2). */
 internal fun playPickerActions(onEvent: (PlayEvent) -> Unit, onNewPattern: () -> Unit) = PatternPickerActions(
     onToggle = { onEvent(PlayEvent.TogglePattern(it)) },
-    onConfirm = { onEvent(PlayEvent.ConfirmPicker) },
     onNewPattern = onNewPattern,
 )
 
-/** Choose one or more active Patterns, or draw a new one, in a sheet over Play or Game detail. */
+/**
+ * Choose one or more active Patterns, or draw a new one, in a sheet over Play or Game detail. Each tap is saved, so
+ * the sheet has a close action and no confirm (spec 013 AC-1); a swipe down or back closes it too.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PatternPickerSheet(
     picker: PatternPickerUi,
     actions: PatternPickerActions,
     onDismiss: () -> Unit,
-    confirmLabel: StringResource = Res.string.picker_confirm,
     errorMessage: String? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        PatternPickerContent(picker, actions, Modifier.navigationBarsPadding(), confirmLabel = confirmLabel, errorMessage = errorMessage)
+        PatternPickerContent(picker, actions, Modifier.navigationBarsPadding(), errorMessage = errorMessage, onClose = onDismiss)
     }
 }
 
@@ -84,20 +91,37 @@ internal fun PatternPickerContent(
     confirmLabel: StringResource = Res.string.picker_confirm,
     showTitle: Boolean = true,
     errorMessage: String? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(BingleSpacing.small),
     ) {
         if (showTitle) {
-            Text(
-                stringResource(Res.string.picker_title),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(Res.string.picker_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                if (picker.savesOnTap && onClose != null) {
+                    TextButton(onClick = onClose, modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget)) {
+                        Text(stringResource(Res.string.action_close))
+                    }
+                }
+            }
         }
         Text(stringResource(Res.string.picker_body), style = MaterialTheme.typography.bodyMedium)
         picker.options.forEach { option -> PatternOption(option, actions.onToggle) }
+        // Spec 013 AC-3: the only selected Pattern stays; say why the tap did nothing.
+        if (picker.needsOneHint) {
+            Text(
+                stringResource(Res.string.picker_needs_one),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         // The editor opens on top; the selection waits in the ViewModel and comes back with the new Pattern (AC-28).
         OutlinedButton(
             onClick = actions.onNewPattern,
@@ -113,11 +137,13 @@ internal fun PatternPickerContent(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        Button(
-            onClick = actions.onConfirm,
-            enabled = picker.canConfirm,
-            modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton),
-        ) { Text(stringResource(confirmLabel)) }
+        if (!picker.savesOnTap) {
+            Button(
+                onClick = actions.onConfirm,
+                enabled = picker.canConfirm,
+                modifier = Modifier.fillMaxWidth().heightIn(min = BingleSizes.primaryButton),
+            ) { Text(stringResource(confirmLabel)) }
+        }
     }
 }
 

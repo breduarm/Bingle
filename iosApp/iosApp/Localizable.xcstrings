@@ -52,6 +52,23 @@
         }
       }
     },
+    "action_close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar"
+          }
+        }
+      }
+    },
     "action_create_game" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3171,6 +3188,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Empezar a jugar"
+          }
+        }
+      }
+    },
+    "picker_needs_one" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At least one pattern is needed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se necesita al menos un modo de juego."
           }
         }
       }
