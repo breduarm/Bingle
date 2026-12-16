@@ -1,0 +1,38 @@
+# Tasks 013: Play round polish
+
+Tasks are ordered. `[P]` marks tasks that can run in parallel. Three PRs, as in specs 010 to 012. PR 1: shared logic, plus the picker sheet on both platforms (removing the picker's confirm event breaks both UIs otherwise). PR 2: Android Card detail and glow. PR 3: iOS Card detail and glow.
+
+## Domain (test first)
+- [x] Failing tests for `PatternPickerRules.toggle(keepOne)` and `toUi(savesOnTap, needsOneHint)` (AC-1, AC-3)
+- [x] Implement them
+- [x] Failing tests for `DeleteCardUseCase` and the fake `PlayRepository.deleteCard` (AC-14)
+- [x] Implement `DeleteCardUseCase`, `PlayRepository.deleteCard`
+
+## Data
+- [x] `DefaultPlayRepositoryTest.deleteCard removes the Card and its wins`; `…another Game's Card is not deleted` (AC-14)
+- [x] Implement `DefaultPlayRepository.deleteCard`; wire `DeleteCardUseCase` in `PlayModule` (+ `PlayModuleTest`)
+
+## Presentation
+- [x] `PlayCardMapper`: `wonCells` and `isWon` from the stored wins, with tests (AC-17 to AC-19, AC-21)
+- [x] `PlayViewModel`: toggle saves at once, behind the write lock; failed save reverts; `ConfirmPicker` removed and its tests rewritten as toggle tests (AC-1 to AC-7; plan R3)
+- [x] `GamePatternsViewModel`: toggle saves at once on Game detail's sheet; step 3 keeps confirm (AC-1, AC-2, AC-4, AC-6, AC-8)
+- [x] `PlayViewModel`: `cardDetail` state, `OpenCard`/`CloseCard`, delete prompt and delete; board and Finish disabled while open; closes when the Card leaves (AC-9 to AC-16, edge cases)
+
+## Android UI
+- [x] `PatternPickerSheet`: no confirm when `savesOnTap`, close action, `needsOneHint` (AC-1, AC-3)
+- [ ] `designsystem/WinGlow.kt` + reduced-motion `expect`/`actual`; `ReadOnlyCardGrid` `WinStyle.Glow`; used in Play row and Bingo! (AC-17, AC-20, AC-21)
+- [ ] Clickable Cards row; `CardDetailScreen`; Play → CardEditor in `BingleNavHost` (AC-9 to AC-15)
+- [ ] Strings in `values` and `values-es` (AC-23)
+- [ ] Run on the emulator: English, Spanish, TalkBack, "Remove animations", 36 Cards, landscape
+
+## iOS UI
+- [x] [P] `PatternPickerView`: same as Android (AC-1, AC-3)
+- [ ] [P] `DesignSystem/WinGlow.swift` with Reduce Motion; used in Play row and `BingoView` (AC-17, AC-20, AC-21)
+- [ ] `CardDetailView`, pushed from `PlayView`; Edit pushes the Card editor (AC-9 to AC-15)
+- [ ] String Catalog `en` + `es` (AC-23)
+- [ ] Run on the simulator: English, Spanish, VoiceOver, Reduce Motion, 36 Cards, landscape
+
+## Wrap-up
+- [ ] `/verify` passes
+- [ ] Ran on the emulator and the simulator, screenshots captured
+- [ ] Docs updated: spec status `Done`, specs index, screen flow (Play → Card detail → Card editor), GLOSSARY "Card detail"
