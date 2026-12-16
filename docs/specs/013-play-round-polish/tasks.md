@@ -34,5 +34,5 @@ Tasks are ordered. `[P]` marks tasks that can run in parallel. Three PRs, as in 
 
 ## Wrap-up
 - [x] `/verify` passes
-- [x] Ran on the emulator and the simulator, screenshots captured; the owner checked TalkBack. Open: a 36-Card Game (glow performance), iOS landscape
+- [x] Ran on the emulator and the simulator, screenshots captured; the owner checked TalkBack and a 36-Card Game. iOS landscape couldn't be checked: the owner's simulator rotates no app
 - [x] Docs updated: spec status `Done`, specs index, screen flow (Play → Card detail → Card editor), GLOSSARY "Card detail"

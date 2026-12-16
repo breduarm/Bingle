@@ -8,8 +8,8 @@ Spec: ../../specs/013-play-round-polish/spec.md · Plan: ../../specs/013-play-ro
 - [x] 2026-12-16: PR 3: iOS Card detail and gold glow; Play's state is now observed for the model's lifetime
 - [x] 2026-12-16: PRs #49, #50, #51 merged; the client approved the Spanish strings (AC-23); the owner checked TalkBack
 - [x] 2026-12-16: wrap-up: screen flow, GLOSSARY "Card detail", spec Done, this plan moved to completed
-- [ ] open: the owner runs a 36-Card Game on a device (glow performance, AC-22)
-- [ ] open: iOS landscape for Card detail and Play: rotating did nothing in the owner's check. The app allows landscape on iPhone (built Info.plist) and nothing in Swift locks it; checking whether the device's Portrait Orientation Lock was on
+- [x] 2026-12-16: the owner played a 36-Card Game (four Patterns, many glowing Cards) on the emulator and the simulator: smooth (AC-22)
+- [x] 2026-12-16: iOS landscape: the owner's simulator doesn't rotate any app (Google Maps neither), so not an app issue. The app allows landscape on iPhone; Android landscape was checked in PR 2
 
 ## Decision log
 - 2026-12-16: Card detail is state of `PlayViewModel` (not its own ViewModel), so Play stays the single owner of win reconciliation and the Bingo! dialog shows over Card detail (plan, Approach 2).
@@ -29,4 +29,4 @@ Spec: ../../specs/013-play-round-polish/spec.md · Plan: ../../specs/013-play-ro
 - A FREE Cell outside the center never counts on a lucky-numbers Card (WinRules), and a win is only found on a Call that marks the Card: worth knowing when setting up a test bingo.
 
 ## Next session should start by
-- The two open checks above. Otherwise spec 013 is done; next is spec 006 (import), when the owner says go.
+- Nothing: spec 013 is done. Next is spec 006 (import), when the owner says go.
