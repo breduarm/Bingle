@@ -46,5 +46,5 @@
 
 ## Wrap-up
 - [x] Screen flow updated (PR 3; it describes both platforms)
-- [ ] Spec `Done`; exec plan to `completed/`
+- [x] Spec `Done`; exec plan to `completed/`
 - [ ] Client reviews the new Spanish strings

@@ -1,6 +1,6 @@
 # Spec 014: Lucky numbers mini game
 
-- **Status:** In progress
+- **Status:** Done
 - **Owner:** <human>
 - **Related:** specs [002](../002-cards-manual/spec.md) (Card editor, Card kinds, duplicate warning AC-29), [003](../003-play/spec.md) (marking, Pattern picker AC-5 to AC-9, wins AC-24 to AC-32), [004](../004-game-history/spec.md) (Finished game view), [005](../005-pattern-editor/spec.md) (Pattern library), [008](../008-game-card-adjustments/spec.md) (empty Cells saved as FREE, AC-11 to AC-14), [011](../011-i18n-spanish/spec.md) (Spanish), [012](../012-game-setup-flow/spec.md) (setup steps, resume AC-15), [013](../013-play-round-polish/spec.md) (Patterns sheet, Card detail, gold glow), [bingo rules: card kinds, win patterns](../../references/bingo-rules-us-75.md#card-kinds), [glossary](../../GLOSSARY.md), [screen flow](../../references/ui/screen-flow.md), [PRINCIPLES](../../PRINCIPLES.md) 1 and 2
 - **Source:** client feedback, 2026-12-17. Decisions taken by the owner on 2026-12-17 (see Open questions).
