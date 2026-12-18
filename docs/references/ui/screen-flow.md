@@ -15,8 +15,9 @@ Agreed 2026-12-12.
 | 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. |
 | 003, 010 | Play | Play | Tap the number the caller calls on the 75-number board; tap it again to remove that call (spec 010). Every card in the game is marked automatically. A strip shows the latest call, the count and All calls; the cards sit in one horizontal row at the bottom. |
-| 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. A sheet over Play, opened from Play's "Patterns" action, and over Game detail from "Change" (spec 012); full screen as setup step 3. |
-| 003 | Play | Bingo! | Shows which card won and with which pattern. Play continues for the patterns not yet won. A modal (a dialog on Android, a full-screen cover on iOS) that only "Keep playing" closes. A pattern change that completes a pattern is announced where it was made: on Play, or on Game detail (spec 012). |
+| 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones. A sheet over Play, opened from Play's "Patterns" action, and over Game detail from "Change" (spec 012): each tick saves at once and "Close" hides it, keeping at least one pattern (spec 013). Full screen as setup step 3, which keeps "Done". |
+| 013 | Play | Card detail | Opened by tapping a card in Play's cards row: the card large, with its marks and won cells, its bingos, "Edit card" (the Card editor; saving returns here) and "Delete card" (asks first). Back returns to Play. A bingo still shows over it. |
+| 003 | Play | Bingo! | Shows which card won and with which pattern; the won cells glow gold, as they do in the cards row and Card detail (spec 013), and hold still when the system asks for less motion. Play continues for the patterns not yet won. A modal (a dialog on Android, a full-screen cover on iOS) that only "Keep playing" closes. A pattern change that completes a pattern is announced where it was made: on Play, or on Game detail (spec 012). |
 | 004 | History | Finish game | An action on Play that ends the game. It leaves Home and moves to History. |
 | 004 | History | History | Finished games, newest first. Stored on the device and needs no account. Swiping a row reveals "Delete", which deletes it at once (spec 009). |
 | 004 | History | Finished game | Read-only view: the cards, the calls in order, and the wins (card, pattern, winning call). Its ⋮ menu deletes the game (spec 009); then back to History. |
@@ -58,8 +59,8 @@ flowchart TD
     Patterns --> PatternEditor[Pattern editor<br/>tap cells on 5×5 · name]
     PatternEditor -- save, delete or leave --> Patterns
 
-    Detail -- change patterns, spec 012 --> DetailPicker[Pattern picker sheet]
-    DetailPicker -- save / cancel --> Detail
+    Detail -- change patterns, spec 012 --> DetailPicker[Pattern picker sheet<br/>each tick saves]
+    DetailPicker -- close --> Detail
     Detail --> AddCard{Add card}
     AddCard -- enter manually --> Editor[Card editor<br/>5×5 grid · live validation]
     Detail -- tap card --> Editor
@@ -72,8 +73,12 @@ flowchart TD
     Processing -- retake --> Source
 
     Detail --> Play[Play<br/>tap board · auto-mark · tap again to remove]
-    Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom]
-    Pattern --> Play
+    Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom<br/>each tick saves]
+    Pattern -- close --> Play
+    Play -- tap a card in the row, spec 013 --> CardDetail[Card detail<br/>card · bingos · edit · delete]
+    CardDetail -- edit card --> Editor
+    Editor -- save, from Card detail --> CardDetail
+    CardDetail -- back / delete card --> Play
     Pattern -- new pattern --> PatternEditor
     PatternEditor -- save: back selected, or cancel --> Pattern
     Play -- win detected --> Win[Bingo! dialog]

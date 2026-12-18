@@ -33,6 +33,6 @@ Tasks are ordered. `[P]` marks tasks that can run in parallel. Three PRs, as in 
 - [x] Run on the simulator: Spanish, Reduce Motion (switched on and off while shown), Bingo! → Card detail, edit (detail follows), delete; VoiceOver labels and traits checked through the accessibility tree. Not run: English (same catalog keys), VoiceOver by ear, 36 Cards, landscape (the simulator could not be rotated from here; a landscape preview exists)
 
 ## Wrap-up
-- [ ] `/verify` passes
-- [ ] Ran on the emulator and the simulator, screenshots captured
-- [ ] Docs updated: spec status `Done`, specs index, screen flow (Play → Card detail → Card editor), GLOSSARY "Card detail"
+- [x] `/verify` passes
+- [x] Ran on the emulator and the simulator, screenshots captured; the owner checked TalkBack and a 36-Card Game. iOS landscape couldn't be checked: the owner's simulator rotates no app
+- [x] Docs updated: spec status `Done`, specs index, screen flow (Play → Card detail → Card editor), GLOSSARY "Card detail"
