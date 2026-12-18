@@ -58,8 +58,11 @@ import bingle.sharedui.generated.resources.pattern_editor_clear
 import bingle.sharedui.generated.resources.pattern_editor_more
 import bingle.sharedui.generated.resources.pattern_editor_name_label
 import bingle.sharedui.generated.resources.pattern_editor_name_placeholder
+import bingle.sharedui.generated.resources.pattern_editor_shape_locked
 import bingle.sharedui.generated.resources.pattern_editor_title_edit
+import bingle.sharedui.generated.resources.pattern_editor_title_edit_lucky
 import bingle.sharedui.generated.resources.pattern_editor_title_new
+import bingle.sharedui.generated.resources.pattern_editor_title_new_lucky
 import bingle.sharedui.generated.resources.pattern_error_delete
 import bingle.sharedui.generated.resources.pattern_error_load
 import bingle.sharedui.generated.resources.pattern_error_name_empty
@@ -74,11 +77,14 @@ import bingle.sharedui.generated.resources.pattern_leave_valid_body
 import bingle.sharedui.generated.resources.pattern_leave_valid_title
 import bingle.sharedui.generated.resources.pattern_same_shape_body
 import bingle.sharedui.generated.resources.pattern_same_shape_title
+import bingle.sharedui.generated.resources.pattern_shape_taken_body
+import bingle.sharedui.generated.resources.pattern_shape_taken_title
 import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Column as BingoColumn
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.feature.patterns.presentation.BuiltInPatternNames
 import com.beam.bingle.feature.patterns.presentation.PatternCellUi
@@ -102,13 +108,18 @@ import org.koin.core.parameter.parametersOf
 /**
  * The Pattern editor (spec 005 AC-8 to AC-24). [patternId] is null for a new Pattern. The built-ins' names are
  * this app's strings, passed to the shared rules so a custom name can't repeat one in the shown language (AC-14).
+ * [lucky]: a new lucky Pattern (spec 014 AC-30a); a saved one keeps its own kind.
  */
 @Composable
-fun PatternEditorRoute(patternId: String?, onSaved: (patternId: String) -> Unit, onClose: () -> Unit) {
+fun PatternEditorRoute(patternId: String?, onSaved: (patternId: String) -> Unit, onClose: () -> Unit, lucky: Boolean = false) {
     val builtInNames = BuiltInPattern.entries.map { patternName(PatternName.BuiltIn(it)) }
-    val viewModel: PatternEditorViewModel = koinViewModel(key = "patternEditor:${patternId.orEmpty()}") {
+    val viewModel: PatternEditorViewModel = koinViewModel(key = "patternEditor:${patternId.orEmpty()}:$lucky") {
         val names = BuiltInPatternNames(builtInNames)
-        if (patternId == null) parametersOf(names) else parametersOf(names, PatternId(patternId))
+        when {
+            patternId != null -> parametersOf(names, PatternId(patternId))
+            lucky -> parametersOf(names, PatternKind.LUCKY)
+            else -> parametersOf(names)
+        }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnSaved by rememberUpdatedState(onSaved)
@@ -133,7 +144,15 @@ fun PatternEditorScreen(state: PatternEditorUiState, onEvent: (PatternEditorEven
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (state.isNew) Res.string.pattern_editor_title_new else Res.string.pattern_editor_title_edit)) },
+                title = {
+                    val title = when {
+                        state.isLucky && state.isNew -> Res.string.pattern_editor_title_new_lucky
+                        state.isLucky -> Res.string.pattern_editor_title_edit_lucky
+                        state.isNew -> Res.string.pattern_editor_title_new
+                        else -> Res.string.pattern_editor_title_edit
+                    }
+                    Text(stringResource(title))
+                },
                 navigationIcon = {
                     TextButton(onClick = { onEvent(PatternEditorEvent.Leave) }, enabled = !state.isSaving) {
                         Text(stringResource(Res.string.action_cancel))
@@ -162,9 +181,17 @@ fun PatternEditorScreen(state: PatternEditorUiState, onEvent: (PatternEditorEven
                 // Not focused on open: the user draws first, then names (UX notes).
                 NameField(state, onEvent, onDone = { focusManager.clearFocus() })
                 CountRow(state, onEvent)
+                // Spec 014 AC-30b: a saved lucky Pattern's shape is shown, not edited; only its name can change.
+                if (!state.canEditShape) {
+                    Text(
+                        stringResource(Res.string.pattern_editor_shape_locked),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 PatternGrid(
                     state.cells,
-                    enabled = state.canEdit,
+                    enabled = state.canEdit && state.canEditShape,
                     onToggle = { index ->
                         focusManager.clearFocus()
                         onEvent(PatternEditorEvent.ToggleCell(index))
@@ -211,7 +238,7 @@ private fun NameField(state: PatternEditorUiState, onEvent: (PatternEditorEvent)
 }
 
 @Composable
-private fun nameProblemText(problem: PatternNameProblem, max: Int): String = when (problem) {
+internal fun nameProblemText(problem: PatternNameProblem, max: Int): String = when (problem) {
     PatternNameProblem.EMPTY -> stringResource(Res.string.pattern_error_name_empty)
     PatternNameProblem.TOO_LONG -> stringResource(Res.string.pattern_error_name_too_long, max)
     PatternNameProblem.TAKEN -> stringResource(Res.string.pattern_error_name_taken)
@@ -226,7 +253,7 @@ private fun CountRow(state: PatternEditorUiState, onEvent: (PatternEditorEvent) 
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        OutlinedButton(onClick = { onEvent(PatternEditorEvent.Clear) }, enabled = state.canEdit && state.cellCount > 0) {
+        OutlinedButton(onClick = { onEvent(PatternEditorEvent.Clear) }, enabled = state.canEdit && state.canEditShape && state.cellCount > 0) {
             Text(stringResource(Res.string.pattern_editor_clear))
         }
     }
@@ -268,8 +295,14 @@ private fun EditorDialogs(dialog: PatternEditorDialog?, onEvent: (PatternEditorE
     val keepEditing = BingleAlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(PatternEditorEvent.KeepEditing) }
     val discard = BingleAlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(PatternEditorEvent.Discard) }
     when (dialog) {
-        // Spec 014: only the lucky Pattern editor reports a taken shape; its screen arrives in PR 3.
-        null, is PatternEditorDialog.ShapeTaken -> Unit
+        null -> Unit
+        // Spec 014 AC-31: two lucky Patterns never share a shape.
+        is PatternEditorDialog.ShapeTaken -> BingleAlert(
+            title = stringResource(Res.string.pattern_shape_taken_title, patternName(dialog.name)),
+            body = stringResource(Res.string.pattern_shape_taken_body),
+            actions = listOf(keepEditing),
+            onDismiss = { onEvent(PatternEditorEvent.KeepEditing) },
+        )
         is PatternEditorDialog.SameShape -> BingleAlert(
             title = stringResource(Res.string.pattern_same_shape_title, patternName(dialog.name)),
             body = stringResource(Res.string.pattern_same_shape_body),
@@ -321,6 +354,42 @@ private fun previewCells(selected: Set<Int>): List<PatternCellUi> = (0 until Car
 }
 
 private val letterT = setOf(0, 1, 2, 3, 4, 7, 12, 17, 22)
+
+/** Spec 014 AC-30b: a saved lucky Pattern can be renamed; its shape is shown, locked. No FREE center. */
+@Preview
+@Composable
+private fun PatternEditorLuckyLockedPreview() = BingleTheme {
+    PatternEditorScreen(
+        PatternEditorUiState(
+            isNew = false,
+            cells = previewCells(setOf(0, 24)).map { it.copy(isCenter = false) },
+            cellCount = 2,
+            name = "Diagonal ends",
+            nameLength = 13,
+            isLucky = true,
+            canEditShape = false,
+        ),
+        onEvent = {},
+    )
+}
+
+/** Spec 014 AC-30a: two lucky Patterns never share a shape. */
+@Preview
+@Composable
+private fun PatternEditorShapeTakenPreview() = BingleTheme {
+    PatternEditorScreen(
+        PatternEditorUiState(
+            isNew = true,
+            cells = previewCells(setOf(0, 24)).map { it.copy(isCenter = false) },
+            cellCount = 2,
+            name = "Corners",
+            nameLength = 7,
+            isLucky = true,
+            dialog = PatternEditorDialog.ShapeTaken(PatternName.Custom("Diagonal ends")),
+        ),
+        onEvent = {},
+    )
+}
 
 @Preview
 @Composable

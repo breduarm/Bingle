@@ -47,13 +47,12 @@ import bingle.sharedui.generated.resources.action_keep_editing
 import bingle.sharedui.generated.resources.action_save
 import bingle.sharedui.generated.resources.action_save_anyway
 import bingle.sharedui.generated.resources.action_save_as_draft
-import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.editor_delete_body
 import bingle.sharedui.generated.resources.editor_delete_title
 import bingle.sharedui.generated.resources.editor_duplicate_body
 import bingle.sharedui.generated.resources.editor_duplicate_title
-import bingle.sharedui.generated.resources.editor_error_delete
 import bingle.sharedui.generated.resources.editor_empty_as_free
+import bingle.sharedui.generated.resources.editor_error_delete
 import bingle.sharedui.generated.resources.editor_error_flagged
 import bingle.sharedui.generated.resources.editor_error_label_too_long
 import bingle.sharedui.generated.resources.editor_error_load
@@ -70,12 +69,17 @@ import bingle.sharedui.generated.resources.editor_leave_valid_title
 import bingle.sharedui.generated.resources.editor_reason_duplicate
 import bingle.sharedui.generated.resources.editor_reason_out_of_range
 import bingle.sharedui.generated.resources.editor_title_edit
+import bingle.sharedui.generated.resources.editor_title_edit_lucky
 import bingle.sharedui.generated.resources.editor_title_new
+import bingle.sharedui.generated.resources.editor_title_new_lucky
+import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CellFlag
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.feature.cards.presentation.CardEditorEffect
 import com.beam.bingle.feature.cards.presentation.CardEditorEvent
 import com.beam.bingle.feature.cards.presentation.CardEditorUiState
@@ -84,28 +88,40 @@ import com.beam.bingle.feature.cards.presentation.CellUi
 import com.beam.bingle.feature.cards.presentation.EditorDialog
 import com.beam.bingle.feature.cards.presentation.EditorError
 import com.beam.bingle.feature.cards.presentation.KeypadMode
+import com.beam.bingle.feature.cards.presentation.LuckyPatternUi
+import com.beam.bingle.feature.cards.presentation.RegularPatternNames
 import com.beam.bingle.ui.designsystem.BingleAlert
 import com.beam.bingle.ui.designsystem.BingleAlertAction
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
-import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
+import com.beam.bingle.ui.designsystem.patternName
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** @param cardId the Card or Draft to edit, or null for a new Card (spec 002 AC-3, AC-39). */
+/**
+ * @param cardId the Card or Draft to edit, or null for a new Card (spec 002 AC-3, AC-39).
+ * @param lucky a new lucky Card (spec 014 AC-6). An edited Card keeps its kind. The regular built-ins' names are this
+ *   app's strings, so a lucky Card of a built-in's shape names its Pattern in the shown language (AC-12).
+ */
 @Composable
 fun CardEditorRoute(
     gameId: String,
     cardId: String?,
     onClose: () -> Unit,
-    viewModel: CardEditorViewModel = koinViewModel(key = "cardEditor:$gameId:${cardId.orEmpty()}") {
-        if (cardId == null) parametersOf(GameId(gameId)) else parametersOf(GameId(gameId), CardId(cardId))
-    },
+    lucky: Boolean = false,
 ) {
+    val regularNames = RegularPatternNames(BuiltInPattern.entries.map { patternName(PatternName.BuiltIn(it)) })
+    val viewModel: CardEditorViewModel = koinViewModel(key = "cardEditor:$gameId:${cardId.orEmpty()}:$lucky") {
+        when {
+            cardId != null -> parametersOf(GameId(gameId), CardId(cardId), regularNames)
+            lucky -> parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS, regularNames)
+            else -> parametersOf(GameId(gameId), regularNames)
+        }
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnClose by rememberUpdatedState(onClose)
     LaunchedEffect(viewModel) {
@@ -131,7 +147,15 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (state.isNew) Res.string.editor_title_new else Res.string.editor_title_edit)) },
+                title = {
+                    val title = when {
+                        state.isLuckyNumbers && state.isNew -> Res.string.editor_title_new_lucky
+                        state.isLuckyNumbers -> Res.string.editor_title_edit_lucky
+                        state.isNew -> Res.string.editor_title_new
+                        else -> Res.string.editor_title_edit
+                    }
+                    Text(stringResource(title))
+                },
                 navigationIcon = {
                     TextButton(onClick = { onEvent(CardEditorEvent.Leave) }, enabled = !state.isSaving) {
                         Text(stringResource(Res.string.action_cancel))
@@ -163,8 +187,9 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
             state.error == EditorError.LoadFailed -> CenteredMessage(stringResource(Res.string.editor_error_load), modifier)
             // The keypad is the bottom bar, so this height is what is left above it.
             else -> BoxWithConstraints(modifier) {
-                val hasTagLine = state.isLuckyNumbers || state.emptyCount > 0
-                val gridWidth = cardGridWidth(maxWidth, maxHeight, hasTagLine)
+                // A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead.
+                val hasTagLine = !state.isLuckyNumbers && state.emptyCount > 0
+                val gridWidth = cardGridWidth(maxWidth, maxHeight, hasTagLine, hasPatternChoice = state.isLuckyNumbers)
                 Column(
                     // Scrolls on a small screen; the keypad stays pinned below (plan risks).
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(BingleSpacing.medium),
@@ -178,6 +203,7 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
                         modifier = Modifier.fillMaxWidth().onFocusChanged { isLabelFocused = it.isFocused },
                     )
                     if (hasTagLine) TagLine(state)
+                    if (state.isLuckyNumbers) LuckyPatternChoice(state, onEvent)
                     CardGrid(
                         state.cells,
                         onEvent = { event ->
@@ -188,6 +214,7 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
                     )
                     FlagReasons(state.cells)
                     EditorMessage(state.error)
+                    if (state.isLuckyNumbers) LuckyShapePreview(state)
                 }
             }
         }
@@ -201,23 +228,22 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
  * height left over, but a Cell never goes under the 48dp touch target: on a very small screen the content scrolls,
  * and the focused Cell is kept in view.
  */
-private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, hasTagLine: Boolean): Dp {
+private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, hasTagLine: Boolean, hasPatternChoice: Boolean): Dp {
     val columns = CardLayout.SIZE_PER_SIDE
     val gaps = BingleSizes.cellGap * (columns - 1)
     // Padding, the label with its counter, the column headers and the gaps around them (measured on a 360dp phone).
-    val reserved = 160.dp + if (hasTagLine) 40.dp else 0.dp
+    val reserved = 160.dp + (if (hasTagLine) 40.dp else 0.dp) + (if (hasPatternChoice) 64.dp else 0.dp)
     val cell = maxOf(BingleSizes.minTouchTarget, (maxHeight - reserved - gaps) / columns)
     return minOf(maxWidth - BingleSpacing.medium * 2, cell * columns + gaps)
 }
 
-/** The live "Lucky numbers" tag and the count of empty Cells that Save stores as FREE (spec 008 AC-14). */
+/** The count of empty Cells that Save stores as FREE (spec 008 AC-14). The kind is in the title (spec 014 AC-6, AC-8). */
 @Composable
 private fun TagLine(state: CardEditorUiState) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
         if (state.emptyCount > 0) {
             Text(
                 pluralStringResource(Res.plurals.editor_empty_as_free, state.emptyCount, state.emptyCount),
@@ -304,8 +330,8 @@ private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> U
     val keepEditing = BingleAlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(CardEditorEvent.KeepEditing) }
     val discard = BingleAlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(CardEditorEvent.Discard) }
     when (dialog) {
-        // Spec 014: only the lucky Card editor asks for a Pattern name; its screen arrives in PR 3.
-        null, is EditorDialog.NameLuckyPattern -> Unit
+        null -> Unit
+        is EditorDialog.NameLuckyPattern -> NameLuckyPatternDialog(dialog, onEvent)
         EditorDialog.LeaveInvalid -> BingleAlert(
             title = stringResource(Res.string.editor_leave_invalid_title),
             body = stringResource(Res.string.editor_leave_invalid_body),
@@ -401,7 +427,6 @@ private fun CardEditorFlaggedPreview() = BingleTheme {
             label = "Blue 0042",
             labelLength = 9,
             error = EditorError.FlaggedCells,
-            isLuckyNumbers = true,
             emptyCount = 3,
         ),
         onEvent = {},
@@ -414,14 +439,58 @@ private fun CardEditorLuckyPreview() = BingleTheme {
     CardEditorScreen(
         CardEditorUiState(
             isNew = true,
-            cells = previewCells(
-                listOf("F", 16, 31, "F", 61), listOf(3, "F", 32, 47, "F"), listOf(11, 18, 40, 48, 63),
-                listOf("F", 19, 33, "F", 64), listOf(7, "F", 34, 50, "F"),
-                focused = 0,
-            ),
+            // Spec 014 AC-6: a lucky Card starts with every Cell empty, and no Pattern chosen.
+            cells = previewCells(*Array(5) { List(5) { null } }, focused = 0),
             focusedIndex = 0,
-            keypad = KeypadMode.FREE,
+            keypad = KeypadMode.NUMBER,
             isLuckyNumbers = true,
+            luckyPatterns = previewLuckyPatterns,
+        ),
+        onEvent = {},
+    )
+}
+
+private val previewLuckyPatterns = listOf(
+    LuckyPatternUi("lucky_plus", "+", setOf(2, 7, 10, 11, 13, 14, 17, 22), isBuiltIn = true),
+    LuckyPatternUi("pair", "Diagonal ends", setOf(0, 24), isBuiltIn = false),
+)
+
+/** Spec 014 AC-7b: "+" chosen, its Cells marked, half typed, focus on its next Cell. */
+@Preview
+@Composable
+private fun CardEditorLuckyChosenPreview() = BingleTheme {
+    val route = setOf(2, 7, 10, 11, 13, 14, 17, 22)
+    CardEditorScreen(
+        CardEditorUiState(
+            isNew = true,
+            cells = previewCells(
+                listOf(null, null, 31, null, null), listOf(null, null, 32, null, null), listOf(5, 20, null, null, null),
+                List(5) { null }, List(5) { null },
+                focused = 17,
+            ).mapIndexed { i, cell -> cell.copy(isInRoute = i in route) },
+            focusedIndex = 17,
+            keypad = KeypadMode.NUMBER,
+            isLuckyNumbers = true,
+            luckyPatterns = previewLuckyPatterns,
+            chosenPatternId = "lucky_plus",
+            luckyShape = setOf(2, 7, 10, 11),
+        ),
+        onEvent = {},
+    )
+}
+
+/** Spec 014 AC-12: a new shape asks for its Pattern's name before the Card is saved. */
+@Preview
+@Composable
+private fun CardEditorNamePatternPreview() = BingleTheme {
+    CardEditorScreen(
+        CardEditorUiState(
+            isNew = true,
+            cells = previewCells(listOf(11, null, null, null, null), *Array(3) { List(5) { null } }, listOf(null, null, null, null, 75), focused = null),
+            isLuckyNumbers = true,
+            luckyPatterns = previewLuckyPatterns,
+            luckyShape = setOf(0, 24),
+            dialog = EditorDialog.NameLuckyPattern(name = "", problem = null),
         ),
         onEvent = {},
     )

@@ -38,4 +38,7 @@ data class CardEditorUiState(
     val isSaving: Boolean = false,
 ) {
     val canDelete: Boolean get() = !isNew && !isLoading && error != EditorError.LoadFailed
+
+    /** The chosen lucky Pattern, named on the choice button (AC-7a); null when none is chosen. */
+    val chosenPattern: LuckyPatternUi? get() = luckyPatterns.firstOrNull { it.id == chosenPatternId }
 }

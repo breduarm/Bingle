@@ -50,7 +50,7 @@ internal fun BingoDialog(bingo: BingoUi, onDismiss: () -> Unit) {
 
 @Composable
 internal fun BingoContent(bingo: BingoUi, onDismiss: () -> Unit) {
-    val winLines = bingo.wins.map { stringResource(Res.string.bingo_win, cardTitle(it.card), patternName(it.patternName)) }
+    val winLines = bingo.wins.map { stringResource(Res.string.bingo_win, cardTitle(it.card), patternName(it.patternName, it.isLuckyPattern)) }
     val announcement = stringResource(Res.string.bingo_announcement, winLines.joinToString(", "))
     // TalkBack reads a new window's pane title, so the win is announced as the dialog opens.
     Surface(

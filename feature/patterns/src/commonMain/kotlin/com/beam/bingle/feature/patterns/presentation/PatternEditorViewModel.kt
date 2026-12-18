@@ -237,7 +237,9 @@ class PatternEditorViewModel internal constructor(
             isLoading = editor.isLoading,
             cells = shape?.let { selected ->
                 (0 until CardLayout.CELL_COUNT).map { i ->
-                    PatternCellUi(i, Column.of(i), i / CardLayout.SIZE_PER_SIDE + 1, i == CardLayout.CENTER, i in selected)
+                    // A lucky shape's center is a Cell like any other (spec 014 AC-30a), so it is not drawn as FREE.
+                    val isFree = i == CardLayout.CENTER && editor.kind != PatternKind.LUCKY
+                    PatternCellUi(i, Column.of(i), i / CardLayout.SIZE_PER_SIDE + 1, isFree, i in selected)
                 }
             }.orEmpty(),
             cellCount = shape?.size ?: 0,

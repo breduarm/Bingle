@@ -34,8 +34,10 @@ import bingle.sharedui.generated.resources.editor_cell_description
 import bingle.sharedui.generated.resources.editor_cell_duplicate
 import bingle.sharedui.generated.resources.editor_cell_empty
 import bingle.sharedui.generated.resources.editor_cell_free
+import bingle.sharedui.generated.resources.editor_cell_in_pattern
 import bingle.sharedui.generated.resources.editor_cell_marker
 import bingle.sharedui.generated.resources.editor_cell_out_of_range
+import bingle.sharedui.generated.resources.editor_cell_route_marker
 import bingle.sharedui.generated.resources.editor_grid_description
 import bingle.sharedui.generated.resources.editor_make_free
 import bingle.sharedui.generated.resources.editor_make_number
@@ -90,6 +92,7 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
         cell.isFocused -> colors.primary
         else -> colors.outline
     }
+    // A Cell of the chosen lucky Pattern (spec 014 AC-7b): tinted, with a dot, and said by TalkBack, so not by color alone.
     val borderWidth = if (cell.isFocused || needsAttention) BingleSizes.cellBorderEmphasized else BingleSizes.cellBorder
     val description = cellDescription(cell)
     val makeFree = stringResource(Res.string.editor_make_free)
@@ -102,7 +105,14 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
             .bringIntoViewRequester(bringIntoView)
             .heightIn(min = BingleSizes.minTouchTarget)
             .aspectRatio(1f)
-            .background(if (cell.isFree) colors.surfaceVariant else colors.surface, MaterialTheme.shapes.small)
+            .background(
+                when {
+                    cell.isFree -> colors.surfaceVariant
+                    cell.isInRoute -> colors.primaryContainer
+                    else -> colors.surface
+                },
+                MaterialTheme.shapes.small,
+            )
             .border(borderWidth, borderColor, MaterialTheme.shapes.small)
             .clickable { onEvent(CardEditorEvent.CellTapped(index)) }
             .clearAndSetSemantics {
@@ -124,6 +134,15 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
             Text(stringResource(Res.string.editor_cell_free), style = MaterialTheme.typography.labelMedium)
         } else {
             Text(cell.text, style = MaterialTheme.typography.titleLarge)
+        }
+        if (cell.isInRoute) {
+            Text(
+                stringResource(Res.string.editor_cell_route_marker),
+                color = colors.primary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = BingleSizes.cellGap),
+            )
         }
         if (needsAttention) {
             Text(
@@ -150,6 +169,7 @@ private fun cellDescription(cell: CellUi): String {
             add(stringResource(Res.string.editor_cell_out_of_range, cell.rangeStart, cell.rangeEnd))
         }
         if (CellFlag.DUPLICATE in cell.flags) add(stringResource(Res.string.editor_cell_duplicate))
+        if (cell.isInRoute) add(stringResource(Res.string.editor_cell_in_pattern))
     }
     val base = stringResource(Res.string.editor_cell_description, cell.column.name, cell.row, value)
     return (listOf(base) + problems).joinToString(", ")

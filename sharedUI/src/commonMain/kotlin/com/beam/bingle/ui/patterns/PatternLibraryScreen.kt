@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -29,6 +31,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
+import bingle.sharedui.generated.resources.action_new_lucky_pattern
+import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.pattern_cell_count
 import bingle.sharedui.generated.resources.patterns_empty_body
 import bingle.sharedui.generated.resources.patterns_empty_title
@@ -44,6 +48,7 @@ import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.feature.patterns.presentation.PatternLibraryUiState
 import com.beam.bingle.feature.patterns.presentation.PatternLibraryViewModel
 import com.beam.bingle.feature.patterns.presentation.PatternRowUi
+import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
@@ -58,16 +63,25 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PatternLibraryRoute(
     onNewPattern: () -> Unit,
     onOpenPattern: (patternId: String) -> Unit,
+    onNewLuckyPattern: () -> Unit,
     viewModel: PatternLibraryViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    PatternLibraryScreen(state, onNewPattern, onOpenPattern)
+    PatternLibraryScreen(state, onNewPattern, onOpenPattern, onNewLuckyPattern)
 }
 
-/** Built-ins first, then the user's own by name, or an empty state (spec 005 AC-3 to AC-7). */
+/**
+ * Built-ins first, then the user's own by name, or an empty state (spec 005 AC-3 to AC-7). Then the "Lucky numbers"
+ * section: the lucky built-ins, the user's lucky Patterns and "New lucky pattern" (spec 014 AC-30).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PatternLibraryScreen(state: PatternLibraryUiState, onNewPattern: () -> Unit, onOpenPattern: (patternId: String) -> Unit) {
+fun PatternLibraryScreen(
+    state: PatternLibraryUiState,
+    onNewPattern: () -> Unit,
+    onOpenPattern: (patternId: String) -> Unit,
+    onNewLuckyPattern: () -> Unit = {},
+) {
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(Res.string.patterns_title)) }) },
         // Always offered once the screen has settled, after a read error too (AC-5).
@@ -89,6 +103,18 @@ fun PatternLibraryScreen(state: PatternLibraryUiState, onNewPattern: () -> Unit,
                     item(key = "empty") { EmptyCustom() }
                 } else {
                     items(state.custom, key = { "custom:${it.id}" }) { row -> PatternRow(row, onClick = { onOpenPattern(row.id) }) }
+                }
+                item(key = "header:lucky") { SectionHeader(stringResource(Res.string.card_tag_lucky)) }
+                items(state.luckyBuiltIns, key = { "luckyBuiltin:${it.id}" }) { row -> PatternRow(row, onClick = null) }
+                items(state.lucky, key = { "lucky:${it.id}" }) { row -> PatternRow(row, onClick = { onOpenPattern(row.id) }) }
+                item(key = "newLucky") {
+                    OutlinedButton(
+                        onClick = onNewLuckyPattern,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = BingleSpacing.medium, vertical = BingleSpacing.small)
+                            .heightIn(min = BingleSizes.minTouchTarget),
+                    ) { Text(stringResource(Res.string.action_new_lucky_pattern)) }
                 }
             }
         }
@@ -156,6 +182,12 @@ private fun PatternLibraryContentPreview() = BingleTheme {
             listOf(
                 PatternRowUi("t", PatternName.Custom("Letter T"), listOf(0, 1, 2, 3, 4, 7, 12, 17, 22), 9, isBuiltIn = false),
                 PatternRowUi("p", PatternName.Custom("Postage stamp, top left and a long name"), listOf(0, 1, 5, 6), 4, isBuiltIn = false),
+            ),
+            luckyBuiltIns = listOf(
+                PatternRowUi("lucky_plus", PatternName.Custom("+"), listOf(2, 7, 10, 11, 13, 14, 17, 22), 8, isBuiltIn = true, isLucky = true),
+            ),
+            lucky = listOf(
+                PatternRowUi("l", PatternName.Custom("Corners and center"), listOf(0, 4, 12, 20, 24), 5, isBuiltIn = false, isLucky = true),
             ),
         ),
         onNewPattern = {},

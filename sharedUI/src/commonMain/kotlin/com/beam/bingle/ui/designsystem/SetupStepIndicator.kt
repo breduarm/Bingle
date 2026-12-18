@@ -21,21 +21,23 @@ import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.setup_step_cards
 import bingle.sharedui.generated.resources.setup_step_description
 import bingle.sharedui.generated.resources.setup_step_game
+import bingle.sharedui.generated.resources.setup_step_lucky
 import bingle.sharedui.generated.resources.setup_step_patterns
 import bingle.sharedui.generated.resources.setup_step_progress
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The three steps of a new Game's setup (spec 012), in order. */
+/** The four steps of a new Game's setup (spec 012, spec 014 AC-1), in order. */
 enum class SetupStepUi(val number: Int, internal val title: StringResource) {
     Game(1, Res.string.setup_step_game),
     Cards(2, Res.string.setup_step_cards),
-    Patterns(3, Res.string.setup_step_patterns),
+    LuckyCards(3, Res.string.setup_step_lucky),
+    Patterns(4, Res.string.setup_step_patterns),
 }
 
 /**
- * "Step 2 of 3 · Cards" with a bar per step; the steps up to this one are filled (spec 012 AC-5). TalkBack reads it as
- * one heading: "Step 2 of 3, Cards".
+ * "Step 2 of 4 · Cards" with a bar per step; the steps up to this one are filled (spec 012 AC-5). TalkBack reads it as
+ * one heading: "Step 2 of 4, Cards".
  */
 @Composable
 fun SetupStepIndicator(step: SetupStepUi, modifier: Modifier = Modifier) {

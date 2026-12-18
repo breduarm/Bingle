@@ -40,7 +40,7 @@ data class PatternEditorUiState(
 /**
  * One editor Cell (AC-9). [column] and [row] (1–5) are for accessibility: "B, row 1, in pattern".
  *
- * @property isCenter drawn as FREE; it can be in the shape too (AC-9, Q3).
+ * @property isCenter drawn as FREE; it can be in the shape too (AC-9, Q3). Never set in a lucky Pattern (spec 014 AC-30a).
  */
 data class PatternCellUi(val index: Int, val column: Column, val row: Int, val isCenter: Boolean, val isSelected: Boolean)
 

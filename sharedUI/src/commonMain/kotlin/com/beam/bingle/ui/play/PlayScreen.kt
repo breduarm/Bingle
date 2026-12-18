@@ -36,8 +36,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_ok
+import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.finish_action
 import bingle.sharedui.generated.resources.finish_body
 import bingle.sharedui.generated.resources.finish_cancel
@@ -65,6 +66,7 @@ import bingle.sharedui.generated.resources.play_all_calls
 import bingle.sharedui.generated.resources.play_all_numbers_called
 import bingle.sharedui.generated.resources.play_all_patterns_won
 import bingle.sharedui.generated.resources.play_call_count
+import bingle.sharedui.generated.resources.play_card_lucky_description
 import bingle.sharedui.generated.resources.play_card_open
 import bingle.sharedui.generated.resources.play_card_won
 import bingle.sharedui.generated.resources.play_choose_patterns
@@ -107,6 +109,7 @@ import com.beam.bingle.feature.play.presentation.PlayViewModel
 import com.beam.bingle.feature.play.presentation.WinUi
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
+import com.beam.bingle.ui.designsystem.BingleTag
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import com.beam.bingle.ui.designsystem.WinGlowProvider
@@ -321,7 +324,7 @@ private fun PatternsLine(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
 
 @Composable
 private fun PatternChip(chip: PatternChipUi) {
-    val name = patternName(chip.name)
+    val name = patternName(chip.name, chip.isLucky)
     val status = stringResource(if (chip.isWon) Res.string.play_pattern_won else Res.string.play_pattern_open)
     val description = stringResource(Res.string.play_pattern_chip_description, name, status)
     // Won is said in words, never by color alone; the primary tone marks it as good news, not an error.
@@ -433,7 +436,9 @@ private fun CardsRow(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
         ) {
             items(state.cards, key = { it.id }) { card ->
                 val name = cardTitle(card)
-                val description = if (card.wonCells.isEmpty()) name else stringResource(Res.string.play_card_won, name)
+                // "Gold 7, Lucky numbers, won": the kind is said even when a label replaces "Lucky card N".
+                val named = if (card.isLuckyNumbers) stringResource(Res.string.play_card_lucky_description, name) else name
+                val description = if (card.wonCells.isEmpty()) named else stringResource(Res.string.play_card_won, named)
                 val openLabel = stringResource(Res.string.play_card_open)
                 Column(
                     Modifier
@@ -459,6 +464,9 @@ private fun CardsRow(state: PlayUiState, onEvent: (PlayEvent) -> Unit) {
                         modifier = Modifier.clearAndSetSemantics {},
                     )
                     PlayCardGrid(card, Modifier.fillMaxWidth(), compact = true)
+                    // Spec 014 AC-27: lucky Cards come after the regular ones, tagged. Below the grid, so every grid
+                    // in the row starts at the same height.
+                    if (card.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
                 }
             }
         }
@@ -583,6 +591,17 @@ private fun BingoPreview() = BingleTheme {
                 WinUi(previewCard("a", 1, marked = setOf(16, 17, 18, 19, 20)), PatternName.BuiltIn(BuiltInPattern.SINGLE_LINE), listOf(1, 6, 11, 16, 21)),
             ),
         ),
+        onDismiss = {},
+    )
+}
+
+/** Spec 014 AC-24: a lucky win names its Pattern with "(Lucky numbers)". */
+@Preview
+@Composable
+private fun BingoLuckyPreview() = BingleTheme {
+    val card = previewCard("l", 1, marked = setOf(14, 65)).copy(isLuckyNumbers = true)
+    BingoContent(
+        BingoUi(listOf(WinUi(card, PatternName.Custom("Diagonal ends"), listOf(0, 24), isLuckyPattern = true))),
         onDismiss = {},
     )
 }

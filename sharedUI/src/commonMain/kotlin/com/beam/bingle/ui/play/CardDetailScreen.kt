@@ -154,7 +154,7 @@ private fun WinsList(wins: List<CardWinUi>, modifier: Modifier = Modifier) {
         )
         wins.forEach { win ->
             Text(
-                stringResource(Res.string.card_detail_win, patternName(win.patternName), callText(win.call)),
+                stringResource(Res.string.card_detail_win, patternName(win.patternName, win.isLucky), callText(win.call)),
                 style = MaterialTheme.typography.bodyLarge,
             )
         }

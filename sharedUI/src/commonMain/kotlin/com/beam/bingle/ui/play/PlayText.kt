@@ -11,4 +11,4 @@ import com.beam.bingle.ui.designsystem.cardTitle
 internal fun callText(call: CallUi): String = callText(call.letter, call.number)
 
 @Composable
-internal fun cardTitle(card: PlayCardUi): String = cardTitle(card.label, card.number)
+internal fun cardTitle(card: PlayCardUi): String = cardTitle(card.label, card.number, card.isLuckyNumbers)

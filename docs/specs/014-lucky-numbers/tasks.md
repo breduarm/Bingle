@@ -27,14 +27,16 @@
 - [x] `/verify`; PR 2 open
 
 ## PR 3: Android UI
-- [ ] Setup step 3 route and "Step N of 4" (AC-1 to AC-5)
-- [ ] Card editor lucky mode: Pattern choice, route outline, shape preview, name dialog; regular editor without the lucky tag (AC-6, AC-7 to AC-7d, AC-12)
-- [ ] Game detail Lucky numbers section (AC-25, AC-26)
-- [ ] Picker sheet and setup step 4 sections (AC-15 to AC-18)
-- [ ] Library lucky section, lucky Pattern editor (AC-30 to AC-31)
-- [ ] Play Cards row, Card detail, Bingo!, Finished game tags (AC-24, AC-27, AC-28)
-- [ ] Strings `values` + `values-es` (AC-35); TalkBack check
-- [ ] Emulator run with screenshots; `/verify`, PR 3
+- [x] Setup step 3 route and "Step N of 4" (AC-1 to AC-5)
+- [x] Card editor lucky mode: Pattern choice, route outline, shape preview, name dialog; regular editor without the lucky tag (AC-6, AC-7 to AC-7d, AC-12)
+- [x] Game detail Lucky numbers section (AC-25, AC-26)
+- [x] Picker sheet and setup step 4 sections (AC-15 to AC-18)
+- [x] Library lucky section, lucky Pattern editor (AC-30 to AC-31)
+- [x] Play Cards row, Card detail, Bingo!, Finished game tags (AC-24, AC-27, AC-28)
+- [x] Strings `values` + `values-es` (AC-35); semantics checked in the accessibility tree (uiautomator)
+- [ ] TalkBack check on a device by the reviewer
+- [x] Emulator run with screenshots
+- [x] `/verify`, PR 3
 
 ## PR 4: iOS UI
 - [ ] The same screens in SwiftUI (AC-1 to AC-33)
@@ -42,5 +44,5 @@
 - [ ] Simulator run with screenshots; `/verify`, PR 4
 
 ## Wrap-up
-- [ ] Screen flow updated; spec `Done`; exec plan to `completed/`
+- [ ] Screen flow updated (Android done in PR 3); spec `Done`; exec plan to `completed/`
 - [ ] Client reviews the new Spanish strings

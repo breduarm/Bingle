@@ -603,6 +603,8 @@ class PatternEditorViewModelTest : MainDispatcherTest() {
         val vm = viewModel(kind = PatternKind.LUCKY)
         assertTrue(vm.state.isLucky)
         assertTrue(vm.state.canEditShape)
+        // The center is a Cell like any other: never drawn as FREE.
+        assertTrue(vm.state.cells.none { it.isCenter })
 
         vm.draw(CardLayout.CENTER)
         vm.name("Dot")
@@ -635,6 +637,7 @@ class PatternEditorViewModelTest : MainDispatcherTest() {
 
         assertTrue(vm.state.isLucky)
         assertFalse(vm.state.canEditShape)
+        assertTrue(vm.state.cells.none { it.isCenter }) // the kind comes from the loaded Pattern
         vm.draw(5)
         vm.onEvent(PatternEditorEvent.Clear)
         assertEquals(setOf(0, 1), vm.shape)

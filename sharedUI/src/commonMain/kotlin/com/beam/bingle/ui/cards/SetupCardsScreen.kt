@@ -26,11 +26,15 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
+import bingle.sharedui.generated.resources.action_add_lucky_card
 import bingle.sharedui.generated.resources.action_back
 import bingle.sharedui.generated.resources.action_next
 import bingle.sharedui.generated.resources.action_skip_for_now
 import bingle.sharedui.generated.resources.setup_cards_body
 import bingle.sharedui.generated.resources.setup_cards_title
+import bingle.sharedui.generated.resources.setup_lucky_body
+import bingle.sharedui.generated.resources.setup_lucky_title
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.presentation.CardListUiState
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
@@ -58,6 +62,20 @@ fun SetupCardsRoute(
     SetupCardsScreen(cards, onAddCard, onOpenCard, onNext, onBack)
 }
 
+/** Setup step 3 (spec 014 AC-3 to AC-5): the Game's lucky Cards, with "Next" or "Skip for now". */
+@Composable
+fun SetupLuckyCardsRoute(
+    gameId: String,
+    onAddCard: () -> Unit,
+    onOpenCard: (cardId: String) -> Unit,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+    viewModel: CardListViewModel = koinViewModel(key = "luckyCards:$gameId") { parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS) },
+) {
+    val cards by viewModel.uiState.collectAsStateWithLifecycle()
+    SetupCardsScreen(cards, onAddCard, onOpenCard, onNext, onBack, lucky = true)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SetupCardsScreen(
@@ -66,6 +84,7 @@ fun SetupCardsScreen(
     onOpenCard: (cardId: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+    lucky: Boolean = false,
 ) {
     Scaffold(
         topBar = {
@@ -76,7 +95,11 @@ fun SetupCardsScreen(
             )
         },
         // "Add card" is the step's main action (UX notes), as on Game detail.
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = onAddCard) { Text(stringResource(Res.string.action_add_card)) } },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(onClick = onAddCard) {
+                Text(stringResource(if (lucky) Res.string.action_add_lucky_card else Res.string.action_add_card))
+            }
+        },
         bottomBar = {
             Surface {
                 val modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(BingleSpacing.medium).heightIn(min = BingleSizes.primaryButton)
@@ -98,16 +121,19 @@ fun SetupCardsScreen(
                     Modifier.padding(horizontal = BingleSpacing.medium).padding(bottom = BingleSpacing.medium),
                     verticalArrangement = Arrangement.spacedBy(BingleSpacing.small),
                 ) {
-                    SetupStepIndicator(SetupStepUi.Cards)
-                    Text(stringResource(Res.string.setup_cards_title), style = MaterialTheme.typography.titleMedium)
+                    SetupStepIndicator(if (lucky) SetupStepUi.LuckyCards else SetupStepUi.Cards)
                     Text(
-                        stringResource(Res.string.setup_cards_body),
+                        stringResource(if (lucky) Res.string.setup_lucky_title else Res.string.setup_cards_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        stringResource(if (lucky) Res.string.setup_lucky_body else Res.string.setup_cards_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
-            cardListSection(cards, onOpenCard)
+            cardListSection(cards, onOpenCard, lucky = lucky)
         }
     }
 }
@@ -141,5 +167,25 @@ private fun SetupCardsPreview() = BingleTheme {
             ),
         ),
         onAddCard = {}, onOpenCard = {}, onNext = {}, onBack = {},
+    )
+}
+
+@Preview
+@Composable
+private fun SetupLuckyCardsEmptyPreview() = BingleTheme {
+    SetupCardsScreen(CardListUiState.Empty, onAddCard = {}, onOpenCard = {}, onNext = {}, onBack = {}, lucky = true)
+}
+
+@Preview
+@Composable
+private fun SetupLuckyCardsPreview() = BingleTheme {
+    SetupCardsScreen(
+        CardListUiState.Content(
+            listOf(
+                CardRow("a", label = null, number = 1, isDraft = false, isLuckyNumbers = true, shape = setOf(2, 7, 10, 11, 13, 14, 17, 22)),
+                CardRow("b", label = "Gold 7", number = 2, isDraft = true, isLuckyNumbers = true, shape = setOf(0, 6, 18, 24)),
+            ),
+        ),
+        onAddCard = {}, onOpenCard = {}, onNext = {}, onBack = {}, lucky = true,
     )
 }

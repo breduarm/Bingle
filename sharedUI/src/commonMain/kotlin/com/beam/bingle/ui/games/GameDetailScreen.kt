@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
@@ -32,21 +32,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_add_card
-import bingle.sharedui.generated.resources.action_edit_game
+import bingle.sharedui.generated.resources.action_add_lucky_card
 import bingle.sharedui.generated.resources.action_change
-import bingle.sharedui.generated.resources.action_start_playing
-import bingle.sharedui.generated.resources.detail_patterns_error
-import bingle.sharedui.generated.resources.detail_patterns_title
-import bingle.sharedui.generated.resources.picker_preview_description
-import bingle.sharedui.generated.resources.play_error_save
-import bingle.sharedui.generated.resources.play_pattern_won
+import bingle.sharedui.generated.resources.action_edit_game
 import bingle.sharedui.generated.resources.action_resume
+import bingle.sharedui.generated.resources.action_start_playing
+import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.detail_cards_title
 import bingle.sharedui.generated.resources.detail_error
 import bingle.sharedui.generated.resources.detail_not_found
+import bingle.sharedui.generated.resources.detail_patterns_error
+import bingle.sharedui.generated.resources.detail_patterns_title
 import bingle.sharedui.generated.resources.detail_play_calls
 import bingle.sharedui.generated.resources.detail_play_disabled
+import bingle.sharedui.generated.resources.picker_preview_description
+import bingle.sharedui.generated.resources.play_error_save
+import bingle.sharedui.generated.resources.play_pattern_won
 import com.beam.bingle.core.model.BuiltInPattern
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.feature.cards.presentation.CardListUiState
@@ -66,17 +69,17 @@ import com.beam.bingle.ui.cards.cardListSection
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
-import com.beam.bingle.ui.designsystem.PatternPreview
-import com.beam.bingle.ui.designsystem.patternName
-import com.beam.bingle.ui.play.BingoDialog
-import com.beam.bingle.ui.play.PatternPickerActions
-import com.beam.bingle.ui.play.PatternPickerSheet
 import com.beam.bingle.ui.designsystem.BingleTheme
 import com.beam.bingle.ui.designsystem.CenteredMessage
 import com.beam.bingle.ui.designsystem.DeleteGameDialog
 import com.beam.bingle.ui.designsystem.DeleteGameErrorAlert
 import com.beam.bingle.ui.designsystem.GameOverflowMenu
+import com.beam.bingle.ui.designsystem.PatternPreview
 import com.beam.bingle.ui.designsystem.formatMedium
+import com.beam.bingle.ui.designsystem.patternName
+import com.beam.bingle.ui.play.BingoDialog
+import com.beam.bingle.ui.play.PatternPickerActions
+import com.beam.bingle.ui.play.PatternPickerSheet
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -91,17 +94,22 @@ fun GameDetailRoute(
     onPlay: () -> Unit,
     onEditGame: () -> Unit,
     onNewPattern: () -> Unit,
+    onAddLuckyCard: () -> Unit,
     createdPatternId: String?,
     onCreatedPatternHandled: () -> Unit,
     onFinished: () -> Unit,
     onDeleted: () -> Unit,
     viewModel: GameDetailViewModel = koinViewModel(key = gameId) { parametersOf(GameId(gameId)) },
     cardsViewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
+    luckyCardsViewModel: CardListViewModel = koinViewModel(key = "luckyCards:$gameId") {
+        parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS)
+    },
     playEntryViewModel: PlayEntryViewModel = koinViewModel(key = "playEntry:$gameId") { parametersOf(GameId(gameId)) },
     patternsViewModel: GamePatternsViewModel = koinViewModel(key = "gamePatterns:detail:$gameId") { parametersOf(GameId(gameId), false) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val cards by cardsViewModel.uiState.collectAsStateWithLifecycle()
+    val luckyCards by luckyCardsViewModel.uiState.collectAsStateWithLifecycle()
     val playEntry by playEntryViewModel.uiState.collectAsStateWithLifecycle()
     val patterns by patternsViewModel.uiState.collectAsStateWithLifecycle()
     // A Pattern drawn with the sheet's "New pattern" comes back selected (spec 005 AC-28).
@@ -140,13 +148,15 @@ fun GameDetailRoute(
         onEvent = viewModel::onEvent,
         onPatternsEvent = { event -> if (!deleting) patternsViewModel.onEvent(event) },
         onNewPattern = { if (!deleting) onNewPattern() },
+        luckyCards = luckyCards,
+        onAddLuckyCard = { if (!deleting) onAddLuckyCard() },
     )
 }
 
 /**
  * The Game header from `feature/games`, the Patterns section and Play entry point from `feature/play` and the cards
  * section from `feature/cards`, composed here in the app layer, so the features never depend on each other. In the
- * order of spec 012 AC-18: header, Patterns, Cards, and the play action as the screen's main button.
+ * order of spec 014 AC-25: header, Patterns, Cards, Lucky numbers, and the play action as the screen's main button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -162,6 +172,8 @@ fun GameDetailScreen(
     onEvent: (GameDetailEvent) -> Unit,
     onPatternsEvent: (GamePatternsEvent) -> Unit,
     onNewPattern: () -> Unit,
+    luckyCards: CardListUiState = CardListUiState.Empty,
+    onAddLuckyCard: () -> Unit = {},
 ) {
     if (state is GameDetailUiState.Content) DeleteDialogs(state, onEvent)
     // AC-20: "Change" opens the picker over Game detail; each tap is saved at once (spec 013 AC-1, AC-2).
@@ -237,6 +249,25 @@ fun GameDetailScreen(
                     }
                 }
                 cardListSection(cards, onOpenCard)
+                // Spec 014 AC-25: the lucky Cards, with their own "Add lucky card".
+                item(key = "lucky-header") {
+                    Row(
+                        Modifier.padding(start = BingleSpacing.medium, end = BingleSpacing.small, top = BingleSpacing.large),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(Res.string.card_tag_lucky),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                        )
+                        TextButton(
+                            onClick = onAddLuckyCard,
+                            enabled = !state.isDeleting,
+                            modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget),
+                        ) { Text(stringResource(Res.string.action_add_lucky_card)) }
+                    }
+                }
+                cardListSection(luckyCards, onOpenCard, lucky = true)
             }
         }
     }
@@ -274,18 +305,30 @@ private fun PatternsSection(patterns: GamePatternsUiState, onChange: () -> Unit,
         if (patterns.loadFailed) {
             Text(stringResource(Res.string.detail_patterns_error), style = MaterialTheme.typography.bodyLarge)
         }
-        patterns.active.forEach { pattern ->
-            val name = patternName(pattern.name)
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = BingleSizes.minTouchTarget),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
-            ) {
-                PatternPreview(pattern.preview.toSet(), stringResource(Res.string.picker_preview_description, name))
-                Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                if (pattern.isWon) BingleTag(stringResource(Res.string.play_pattern_won))
-            }
+        patterns.activeRegular.forEach { pattern -> ActivePatternRow(pattern) }
+        // Spec 014 AC-25: the selected lucky Patterns as their own group.
+        if (patterns.activeLucky.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.card_tag_lucky),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = BingleSpacing.small).semantics { heading() },
+            )
+            patterns.activeLucky.forEach { pattern -> ActivePatternRow(pattern) }
         }
+    }
+}
+
+@Composable
+private fun ActivePatternRow(pattern: ActivePatternUi) {
+    val name = patternName(pattern.name)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = BingleSizes.minTouchTarget),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BingleSpacing.medium),
+    ) {
+        PatternPreview(pattern.preview.toSet(), stringResource(Res.string.picker_preview_description, name))
+        Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        if (pattern.isWon) BingleTag(stringResource(Res.string.play_pattern_won))
     }
 }
 
@@ -331,6 +374,7 @@ private val previewPatterns = GamePatternsUiState(
     active = listOf(
         ActivePatternUi("single_line", PatternName.BuiltIn(BuiltInPattern.SINGLE_LINE), listOf(0, 1, 2, 3, 4), isWon = true),
         ActivePatternUi("four_corners", PatternName.BuiltIn(BuiltInPattern.FOUR_CORNERS), listOf(0, 4, 20, 24), isWon = false),
+        ActivePatternUi("lucky_plus", PatternName.Custom("+"), listOf(2, 7, 10, 11, 13, 14, 17, 22), isWon = false, isLucky = true),
     ),
 )
 
@@ -342,7 +386,7 @@ private fun GameDetailScreenPreview() = BingleTheme {
         CardListUiState.Content(
             listOf(
                 CardRow("a", label = null, number = 1, isDraft = false, isLuckyNumbers = false),
-                CardRow("b", label = "Blue 0042 with a very long label", number = 2, isDraft = false, isLuckyNumbers = true),
+                CardRow("b", label = "Blue 0042 with a very long label", number = 2, isDraft = false, isLuckyNumbers = false),
                 CardRow("c", label = null, number = 3, isDraft = true, isLuckyNumbers = false),
             ),
         ),
@@ -354,6 +398,10 @@ private fun GameDetailScreenPreview() = BingleTheme {
         onEvent = {},
         onPatternsEvent = {},
         onNewPattern = {},
+        luckyCards = CardListUiState.Content(
+            listOf(CardRow("l", label = null, number = 1, isDraft = false, isLuckyNumbers = true, shape = setOf(2, 7, 10, 11, 13, 14, 17, 22))),
+        ),
+        onAddLuckyCard = {},
     )
 }
 
