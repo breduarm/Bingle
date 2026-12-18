@@ -11,8 +11,14 @@ final class PatternEditorModel {
     @ObservationIgnored private let viewModel: PatternEditorViewModel
 
     /// - Parameter patternId: the custom Pattern to edit, or nil for a new one.
-    init(patternId: String?) {
-        viewModel = store.editor(patternId: patternId, builtInNames: BingleText.builtInPatternNames)
+    /// - Parameter lucky: a new lucky Pattern (spec 014 AC-30a); a saved one keeps its own kind.
+    init(patternId: String?, lucky: Bool = false) {
+        let names = BingleText.builtInPatternNames
+        viewModel = if patternId == nil && lucky {
+            store.luckyPatternEditor(builtInNames: names)
+        } else {
+            store.editor(patternId: patternId, builtInNames: names)
+        }
         state = viewModel.uiState.value
     }
 

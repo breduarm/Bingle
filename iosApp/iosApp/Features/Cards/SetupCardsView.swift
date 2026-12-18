@@ -2,23 +2,26 @@ import SwiftUI
 import Shared
 
 /// Setup step 2 (spec 012 AC-6 to AC-8): add Cards, then "Next"; with no Card yet, "Skip for now".
-/// Back returns to step 1.
+/// Back returns to step 1. With `lucky`, setup step 3, the lucky Cards (spec 014 AC-1 to AC-5); back returns to step 2.
 struct SetupCardsView: View {
     @State private var cards: CardListModel
     /// The Card editor being shown, if any. A full-screen cover, so no swipe can skip the leave prompt.
     @State private var editing: SetupCardEditorTarget?
     private let gameId: String
+    private let lucky: Bool
     private let onNext: () -> Void
 
-    init(gameId: String, onNext: @escaping () -> Void) {
+    init(gameId: String, lucky: Bool = false, onNext: @escaping () -> Void) {
         self.gameId = gameId
+        self.lucky = lucky
         self.onNext = onNext
-        _cards = State(initialValue: CardListModel(gameId: gameId))
+        _cards = State(initialValue: CardListModel(gameId: gameId, lucky: lucky))
     }
 
     var body: some View {
         SetupCardsContent(
             cards: cards.state,
+            lucky: lucky,
             onAddCard: { openEditor(cardId: nil) },
             onOpenCard: { openEditor(cardId: $0) },
             onNext: onNext
@@ -26,7 +29,8 @@ struct SetupCardsView: View {
         .task { await cards.observe() }
         // Back from the editor lands on step 2 (AC-6).
         .fullScreenCover(item: $editing) { target in
-            CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
+            // A Card added here is a lucky Card (spec 014 AC-8).
+            CardEditorView(gameId: gameId, cardId: target.cardId, lucky: lucky, onClose: { editing = nil })
         }
     }
 
@@ -46,6 +50,7 @@ private struct SetupCardEditorTarget: Identifiable {
 /// Stateless and previewable.
 struct SetupCardsContent: View {
     let cards: CardListUiState
+    var lucky = false
     let onAddCard: () -> Void
     let onOpenCard: (String) -> Void
     let onNext: () -> Void
@@ -54,21 +59,21 @@ struct SetupCardsContent: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    SetupStepIndicator(step: .cards)
-                    Text("setup_cards_title").font(.headline)
-                    Text("setup_cards_body")
+                    SetupStepIndicator(step: lucky ? .luckyCards : .cards)
+                    Text(lucky ? "setup_lucky_title" : "setup_cards_title").font(.headline)
+                    Text(lucky ? "setup_lucky_body" : "setup_cards_body")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             .listRowBackground(Color.clear)
-            CardListSection(state: cards, onAddCard: onAddCard, onOpenCard: onOpenCard)
+            CardListSection(state: cards, lucky: lucky, onAddCard: onAddCard, onOpenCard: onOpenCard)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // "Add card" is the step's main action (UX notes), as on Game detail.
             ToolbarItem(placement: .primaryAction) {
-                Button("action_add_card", action: onAddCard)
+                Button(lucky ? "action_add_lucky_card" : "action_add_card", action: onAddCard)
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -110,6 +115,27 @@ struct SetupCardsContent: View {
                 CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false, shape: []),
                 CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false, shape: []),
             ]),
+            onAddCard: {},
+            onOpenCard: { _ in },
+            onNext: {}
+        )
+    }
+}
+
+#Preview("No lucky cards") {
+    NavigationStack {
+        SetupCardsContent(cards: CardListUiStateEmpty.shared, lucky: true, onAddCard: {}, onOpenCard: { _ in }, onNext: {})
+    }
+}
+
+#Preview("Lucky cards") {
+    NavigationStack {
+        SetupCardsContent(
+            cards: CardListUiStateContent(rows: [
+                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: true,
+                        shape: Set([2, 7, 10, 11, 13, 14, 17, 22].map { KotlinInt(int: $0) })),
+            ]),
+            lucky: true,
             onAddCard: {},
             onOpenCard: { _ in },
             onNext: {}

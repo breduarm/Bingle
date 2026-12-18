@@ -33,8 +33,8 @@ class PatternsViewModelStore : KoinComponent {
             if (patternId == null) get { parametersOf(names) } else get { parametersOf(names, PatternId(patternId)) }
         }
 
-    /** A new lucky Pattern (spec 014 AC-30a). To edit one, use [editor]: an edited Pattern keeps its kind. */
-    fun newLuckyPatternEditor(builtInNames: List<String>): PatternEditorViewModel =
+    /** A new lucky Pattern (spec 014 AC-30a). Not named `new…`: Objective-C would see a `new` method, and Swift would get `doNew…`. To edit one, use [editor]: an edited Pattern keeps its kind. */
+    fun luckyPatternEditor(builtInNames: List<String>): PatternEditorViewModel =
         provide("luckyEditor", PatternEditorViewModel::class) {
             get { parametersOf(BuiltInPatternNames(builtInNames), PatternKind.LUCKY) }
         }

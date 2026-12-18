@@ -4,6 +4,7 @@ import Shared
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var cards: CardListModel
+    @State private var luckyCards: CardListModel
     @State private var playEntry: PlayEntryModel
     @State private var patterns: GamePatternsModel
     /// Shown only once the picker sheet is gone: SwiftUI can drop a cover presented in the same update that
@@ -31,6 +32,7 @@ struct GameDetailView: View {
         _playEntry = State(initialValue: PlayEntryModel(gameId: gameId))
         _model = State(initialValue: GameDetailModel(gameId: gameId))
         _cards = State(initialValue: CardListModel(gameId: gameId))
+        _luckyCards = State(initialValue: CardListModel(gameId: gameId, lucky: true))
         _patterns = State(initialValue: GamePatternsModel(gameId: gameId, openPickerAtStart: false))
     }
 
@@ -38,10 +40,13 @@ struct GameDetailView: View {
         GameDetailContent(
             state: model.state,
             cards: cards.state,
+            luckyCards: luckyCards.state,
             playEntry: playEntry.state,
             patterns: patterns.state,
             // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
             onAddCard: { openEditor(cardId: nil) },
+            // Spec 014 AC-25: a Card added here is a lucky Card (AC-8).
+            onAddLuckyCard: { openEditor(cardId: nil, lucky: true) },
             onOpenCard: { cardId in openEditor(cardId: cardId) },
             // Nothing else opens while the Game is being deleted (spec 009).
             onPlay: { if !isDeleting { onPlay() } },
@@ -54,6 +59,7 @@ struct GameDetailView: View {
         .task { await model.observe() }
         .task { await model.observeEffects(onDeleted: onDeleted) }
         .task { await cards.observe() }
+        .task { await luckyCards.observe() }
         .task { await playEntry.observe() }
         .task { await patterns.observe() }
         .onChange(of: isFinished, initial: true) { _, finished in
@@ -65,7 +71,7 @@ struct GameDetailView: View {
             }
         }
         .fullScreenCover(item: $editing) { target in
-            CardEditorView(gameId: gameId, cardId: target.cardId, onClose: { editing = nil })
+            CardEditorView(gameId: gameId, cardId: target.cardId, lucky: target.lucky, onClose: { editing = nil })
         }
         // Each tap is saved at once; Close or a swipe only hides the sheet (spec 013 AC-1, AC-2). A save error belongs to
         // this opening. A win a tap makes is shown from inside the sheet (spec 013 AC-4).
@@ -132,10 +138,10 @@ struct GameDetailView: View {
         if case .content(let game) = onEnum(of: model.state) { game.isDeleting } else { false }
     }
 
-    private func openEditor(cardId: String?) {
+    private func openEditor(cardId: String?, lucky: Bool = false) {
         // Ignore a second tap while the editor is already opening, or while the Game is being deleted.
         guard editing == nil, !isDeleting else { return }
-        editing = EditorTarget(cardId: cardId)
+        editing = EditorTarget(cardId: cardId, lucky: lucky)
     }
 }
 
@@ -143,6 +149,8 @@ private struct EditorTarget: Identifiable {
     let id = UUID()
     /// Nil for a new Card.
     let cardId: String?
+    /// A new lucky Card. An opened Card keeps its own kind.
+    let lucky: Bool
 }
 
 /// The Game header from `feature/games`, the Play entry point from `feature/play` and the cards section
@@ -150,9 +158,11 @@ private struct EditorTarget: Identifiable {
 struct GameDetailContent: View {
     let state: GameDetailUiState
     let cards: CardListUiState
+    let luckyCards: CardListUiState
     let playEntry: PlayEntryUiState
     let patterns: GamePatternsUiState
     let onAddCard: () -> Void
+    let onAddLuckyCard: () -> Void
     let onOpenCard: (String) -> Void
     let onPlay: () -> Void
     let onEditGame: () -> Void
@@ -201,9 +211,10 @@ struct GameDetailContent: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                // Spec 012 AC-18: the active Patterns, before the Cards.
+                // Spec 014 AC-25: the active Patterns, the Cards, then the lucky Cards.
                 PatternsSection(state: patterns, isDisabled: game.isDeleting, onChange: onChangePatterns)
                 CardListSection(state: cards, onAddCard: onAddCard, onOpenCard: onOpenCard)
+                CardListSection(state: luckyCards, lucky: true, showsAddInHeader: true, onAddCard: onAddLuckyCard, onOpenCard: onOpenCard)
             }
             // AC-19: Start playing / Resume is the primary action, always in reach.
             .safeAreaInset(edge: .bottom) {
@@ -224,17 +235,18 @@ private struct PatternsSection: View {
             if state.loadFailed {
                 Text("detail_patterns_error")
             } else {
-                ForEach(state.active, id: \.id) { pattern in
-                    HStack(spacing: 16) {
-                        PatternPreview(cells: Set(pattern.preview.map { $0.int32Value }))
-                            .accessibilityHidden(true)
-                        Text(verbatim: BingleText.patternName(pattern.name))
-                        Spacer()
-                        if pattern.isWon {
-                            BingleTextTag(text: String(localized: "play_pattern_won"), emphasized: true)
-                        }
+                ForEach(state.activeRegular, id: \.id) { pattern in
+                    ActivePatternRow(pattern: pattern)
+                }
+                // Spec 014 AC-25: the selected lucky Patterns as their own group.
+                if !state.activeLucky.isEmpty {
+                    Text("card_tag_lucky")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(state.activeLucky, id: \.id) { pattern in
+                        ActivePatternRow(pattern: pattern)
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
         } header: {
@@ -247,6 +259,23 @@ private struct PatternsSection: View {
                     .disabled(isDisabled || state.isLoading || state.loadFailed)
             }
         }
+    }
+}
+
+private struct ActivePatternRow: View {
+    let pattern: ActivePatternUi
+
+    var body: some View {
+        HStack(spacing: 16) {
+            PatternPreview(cells: Set(pattern.preview.map { $0.int32Value }))
+                .accessibilityHidden(true)
+            Text(verbatim: BingleText.patternName(pattern.name))
+            Spacer()
+            if pattern.isWon {
+                BingleTextTag(text: String(localized: "play_pattern_won"), emphasized: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -312,9 +341,13 @@ private struct PlayEntryBar: View {
                 CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false, shape: []),
                 CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false, shape: []),
             ]),
+            luckyCards: CardListUiStateContent(rows: [
+                CardRow(id: "l", label: nil, number: 1, isDraft: false, isLuckyNumbers: true, shape: Set(previewCells([2, 7, 10, 11, 13, 14, 17, 22]))),
+            ]),
             playEntry: PlayEntryUiStateEnabled(callCount: 12),
             patterns: previewPatterns,
             onAddCard: {},
+            onAddLuckyCard: {},
             onOpenCard: { _ in },
             onPlay: {},
             onEditGame: {},
@@ -337,9 +370,11 @@ private struct PlayEntryBar: View {
                 deleteFailed: false
             ),
             cards: CardListUiStateEmpty.shared,
+            luckyCards: CardListUiStateEmpty.shared,
             playEntry: PlayEntryUiStateDisabled.shared,
             patterns: GamePatternsUiState(isLoading: false, loadFailed: true, active: [], picker: nil, saveFailed: false, bingo: nil),
             onAddCard: {},
+            onAddLuckyCard: {},
             onOpenCard: { _ in },
             onPlay: {},
             onEditGame: {},
@@ -351,7 +386,7 @@ private struct PlayEntryBar: View {
 
 #Preview("Not found") {
     NavigationStack {
-        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, patterns: previewPatterns, onAddCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {}, onDeleteGame: {}, onChangePatterns: {})
+        GameDetailContent(state: GameDetailUiStateNotFound.shared, cards: CardListUiStateLoading.shared, luckyCards: CardListUiStateLoading.shared, playEntry: PlayEntryUiStateLoading.shared, patterns: previewPatterns, onAddCard: {}, onAddLuckyCard: {}, onOpenCard: { _ in }, onPlay: {}, onEditGame: {}, onDeleteGame: {}, onChangePatterns: {})
     }
 }
 
@@ -361,6 +396,7 @@ private let previewPatterns = GamePatternsUiState(
     active: [
         ActivePatternUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isWon: true, isLucky: false),
         ActivePatternUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isWon: false, isLucky: false),
+        ActivePatternUi(id: "lucky_plus", name: PatternNameCustom(text: "+"), preview: previewCells([2, 7, 10, 11, 13, 14, 17, 22]), isWon: false, isLucky: true),
     ],
     picker: nil,
     saveFailed: false,

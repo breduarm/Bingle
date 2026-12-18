@@ -1,7 +1,7 @@
 import Observation
 import Shared
 
-/// Owns the shared `CardListViewModel` for one Game and mirrors its state.
+/// Owns the shared `CardListViewModel` for one Game's regular or lucky Cards and mirrors its state.
 @MainActor
 @Observable
 final class CardListModel {
@@ -10,8 +10,9 @@ final class CardListModel {
     @ObservationIgnored private let store = CardsViewModelStore()
     @ObservationIgnored private let viewModel: CardListViewModel
 
-    init(gameId: String) {
-        viewModel = store.cardList(gameId: gameId)
+    /// - Parameter lucky: the Game's lucky Cards (spec 014 AC-3, AC-25) rather than its regular ones.
+    init(gameId: String, lucky: Bool = false) {
+        viewModel = lucky ? store.luckyCardList(gameId: gameId) : store.cardList(gameId: gameId)
         state = viewModel.uiState.value
     }
 

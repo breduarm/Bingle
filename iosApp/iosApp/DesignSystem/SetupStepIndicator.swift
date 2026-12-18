@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// The three setup steps of a new Game (spec 012).
+/// The four setup steps of a new Game (spec 012, spec 014 AC-1).
 enum SetupStepUi: Int32, CaseIterable {
     case game = 1
     case cards = 2
-    case patterns = 3
+    case luckyCards = 3
+    case patterns = 4
 
     var title: LocalizedStringKey {
         switch self {
         case .game: "setup_step_game"
         case .cards: "setup_step_cards"
+        case .luckyCards: "setup_step_lucky"
         case .patterns: "setup_step_patterns"
         }
     }
@@ -18,13 +20,14 @@ enum SetupStepUi: Int32, CaseIterable {
         switch self {
         case .game: String(localized: "setup_step_game")
         case .cards: String(localized: "setup_step_cards")
+        case .luckyCards: String(localized: "setup_step_lucky")
         case .patterns: String(localized: "setup_step_patterns")
         }
     }
 }
 
-/// "Step 2 of 3 · Cards" with one bar per step (spec 012 AC-5). VoiceOver reads it as one heading,
-/// "Step 2 of 3, Cards".
+/// "Step 2 of 4 · Cards" with one bar per step (spec 012 AC-5). VoiceOver reads it as one heading,
+/// "Step 2 of 4, Cards".
 struct SetupStepIndicator: View {
     let step: SetupStepUi
     private let count = Int32(SetupStepUi.allCases.count)
@@ -54,6 +57,7 @@ struct SetupStepIndicator: View {
     VStack(spacing: 32) {
         SetupStepIndicator(step: .game)
         SetupStepIndicator(step: .cards)
+        SetupStepIndicator(step: .luckyCards)
         SetupStepIndicator(step: .patterns)
     }
     .padding()

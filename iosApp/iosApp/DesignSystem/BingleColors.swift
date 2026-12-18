@@ -7,6 +7,8 @@ enum BingleColors {
     static let cellBackground = Color(uiColor: .systemBackground)
     static let freeCellBackground = Color(uiColor: .secondarySystemFill)
     static let cellBorder = Color(uiColor: .separator)
+    /// A Cell of the chosen lucky Pattern in the Card editor (spec 014 AC-7b); it also has a dot.
+    static let routeCellBackground = Color.accentColor.opacity(0.15)
     static let tagBackground = Color.secondary.opacity(0.15)
     static let emphasizedTagBackground = Color.red.opacity(0.15)
     /// A marked Cell's dauber circle in Play, and the text on it.

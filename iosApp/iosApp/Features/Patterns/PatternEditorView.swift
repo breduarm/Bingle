@@ -6,6 +6,8 @@ import Shared
 struct PatternEditorView: View {
     /// The custom Pattern to edit, or nil for a new one.
     let patternId: String?
+    /// A new lucky Pattern (spec 014 AC-30a); a saved one keeps its own kind.
+    var lucky = false
     let onSaved: (String) -> Void
     let onClose: () -> Void
     /// Made on first appearance, not in `init`: the picker's cover rebuilds this view on every Play change,
@@ -22,7 +24,7 @@ struct PatternEditorView: View {
                 Color.clear.navigationBarBackButtonHidden(true)
             }
         }
-        .onAppear { if model == nil { model = PatternEditorModel(patternId: patternId) } }
+        .onAppear { if model == nil { model = PatternEditorModel(patternId: patternId, lucky: lucky) } }
     }
 }
 
@@ -38,7 +40,7 @@ struct PatternEditorContent: View {
 
     var body: some View {
         content
-            .navigationTitle(state.isNew ? LocalizedStringKey("pattern_editor_title_new") : LocalizedStringKey("pattern_editor_title_edit"))
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .interactiveDismissDisabled(true)
@@ -53,6 +55,15 @@ struct PatternEditorContent: View {
                 }
             }
             .modifier(PatternEditorDialogs(dialog: state.dialog, send: send))
+    }
+
+    private var title: LocalizedStringKey {
+        switch (state.isLucky, state.isNew) {
+        case (true, true): "pattern_editor_title_new_lucky"
+        case (true, false): "pattern_editor_title_edit_lucky"
+        case (false, true): "pattern_editor_title_new"
+        case (false, false): "pattern_editor_title_edit"
+        }
     }
 
     @ViewBuilder
@@ -70,10 +81,17 @@ struct PatternEditorContent: View {
                     // Not focused on open: the user draws first, then names (UX notes).
                     nameField
                     countRow
+                    // Spec 014 AC-30b: a saved lucky Pattern's shape is shown, not edited; only its name can change.
+                    if !state.canEditShape {
+                        Text("pattern_editor_shape_locked")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
                     PatternGridView(cells: state.cells) { index in
                         nameFocused = false
                         send(PatternEditorEventToggleCell(index: index))
                     }
+                    .disabled(!state.canEditShape)
                     if state.needsCell {
                         errorText("pattern_error_needs_cell")
                     }
@@ -105,7 +123,7 @@ struct PatternEditorContent: View {
                 .textInputAutocapitalization(.sentences)
                 .accessibilityLabel(Text("pattern_editor_name_label"))
             if let problem = state.nameProblem {
-                Text(nameProblemText(problem))
+                Text(BingleText.patternNameProblem(problem, maxLength: state.maxNameLength))
                     .font(.footnote)
                     .foregroundStyle(BingleColors.error)
             } else {
@@ -114,14 +132,6 @@ struct PatternEditorContent: View {
                     .foregroundStyle(.secondary)
                     .accessibilityLabel(Text("editor_label_counter_description \(state.nameLength) \(state.maxNameLength)"))
             }
-        }
-    }
-
-    private func nameProblemText(_ problem: PatternNameProblem) -> LocalizedStringKey {
-        switch problem {
-        case .empty: return "pattern_error_name_empty"
-        case .tooLong: return "pattern_error_name_too_long \(state.maxNameLength)"
-        case .taken: return "pattern_error_name_taken"
         }
     }
 
@@ -136,7 +146,7 @@ struct PatternEditorContent: View {
                     .frame(minHeight: 48).padding(.horizontal, 8).contentShape(Rectangle())
             }
                 .buttonStyle(.bordered)
-                .disabled(!state.canEdit || state.cellCount == 0)
+                .disabled(!state.canEdit || !state.canEditShape || state.cellCount == 0)
         }
     }
 
@@ -149,7 +159,7 @@ private struct PatternEditorDialogs: ViewModifier {
     let dialog: PatternEditorDialog?
     let send: (PatternEditorEvent) -> Void
 
-    private enum Kind { case sameShape, leaveSavable, leaveUnsavable, delete }
+    private enum Kind { case sameShape, shapeTaken, leaveSavable, leaveUnsavable, delete }
 
     private var kind: Kind? {
         guard let dialog else { return nil }
@@ -158,14 +168,18 @@ private struct PatternEditorDialogs: ViewModifier {
         case .leaveSavable: return .leaveSavable
         case .leaveUnsavable: return .leaveUnsavable
         case .confirmDelete: return .delete
-        // Spec 014: only the lucky Pattern editor reports a taken shape; its screen arrives in PR 4.
-        case .shapeTaken: return nil
+        case .shapeTaken: return .shapeTaken
         }
     }
 
     private var sameShapeName: String {
         guard let dialog, case .sameShape(let sameShape) = onEnum(of: dialog) else { return "" }
         return BingleText.patternName(sameShape.name)
+    }
+
+    private var shapeTakenName: String {
+        guard let dialog, case .shapeTaken(let taken) = onEnum(of: dialog) else { return "" }
+        return BingleText.patternName(taken.name)
     }
 
     private var deleteBody: LocalizedStringKey {
@@ -186,6 +200,12 @@ private struct PatternEditorDialogs: ViewModifier {
                 Button("action_keep_editing", role: .cancel) { send(PatternEditorEventKeepEditing.shared) }
             } message: {
                 Text("pattern_same_shape_body")
+            }
+            // Spec 014 AC-31: two lucky Patterns never share a shape.
+            .alert(Text("pattern_shape_taken_title \(shapeTakenName)"), isPresented: showing(.shapeTaken)) {
+                Button("action_keep_editing", role: .cancel) { send(PatternEditorEventKeepEditing.shared) }
+            } message: {
+                Text("pattern_shape_taken_body")
             }
             .alert("pattern_leave_valid_title", isPresented: showing(.leaveSavable)) {
                 Button("action_save") { send(PatternEditorEventSave.shared) }
@@ -211,12 +231,13 @@ private struct PatternEditorDialogs: ViewModifier {
 
 // Previews. The states are built by hand: the rules that produce them live in the shared ViewModel.
 
-private func previewCells(_ selected: Set<Int>) -> [PatternCellUi] {
+/// A lucky Pattern's center is a cell like any other (spec 014), so it has no FREE center.
+private func previewCells(_ selected: Set<Int>, lucky: Bool = false) -> [PatternCellUi] {
     (0..<25).map { (index: Int) -> PatternCellUi in
         let cellIndex = Int32(index)
         let row = Int32(index / 5 + 1)
         let column: Column = Column.companion.of(index: cellIndex)
-        return PatternCellUi(index: cellIndex, column: column, row: row, isCenter: index == 12, isSelected: selected.contains(index))
+        return PatternCellUi(index: cellIndex, column: column, row: row, isCenter: index == 12 && !lucky, isSelected: selected.contains(index))
     }
 }
 
@@ -229,12 +250,13 @@ private func previewState(
     nameProblem: PatternNameProblem? = nil,
     needsCell: Bool = false,
     dialog: PatternEditorDialog? = nil,
-    error: PatternEditorError? = nil
+    error: PatternEditorError? = nil,
+    lucky: Bool = false
 ) -> PatternEditorUiState {
     PatternEditorUiState(
         isNew: isNew,
         isLoading: false,
-        cells: previewCells(selected),
+        cells: previewCells(selected, lucky: lucky),
         cellCount: Int32(selected.count),
         name: name,
         nameLength: Int32(name.count),
@@ -244,8 +266,9 @@ private func previewState(
         dialog: dialog,
         error: error,
         isSaving: false,
-        isLucky: false,
-        canEditShape: true
+        isLucky: lucky,
+        // A saved lucky Pattern's shape is locked (spec 014 AC-30b).
+        canEditShape: !(lucky && !isNew)
     )
 }
 
@@ -261,6 +284,24 @@ private func previewState(
     NavigationStack {
         PatternEditorContent(
             state: previewState(isNew: true, selected: [12], name: "Blackout", nameProblem: .taken, needsCell: true, error: .saveFailed),
+            send: { _ in }
+        )
+    }
+}
+
+/// Spec 014 AC-30b: a saved lucky Pattern can be renamed; its shape is shown, locked. No FREE center.
+#Preview("Lucky, shape locked") {
+    NavigationStack {
+        PatternEditorContent(state: previewState(isNew: false, selected: [0, 24], name: "Diagonal ends", lucky: true), send: { _ in })
+    }
+}
+
+/// Spec 014 AC-30a: two lucky Patterns never share a shape.
+#Preview("Lucky, shape taken") {
+    NavigationStack {
+        PatternEditorContent(
+            state: previewState(isNew: true, selected: [0, 24], name: "Corners",
+                                dialog: PatternEditorDialogShapeTaken(name: PatternNameCustom(text: "Diagonal ends")), lucky: true),
             send: { _ in }
         )
     }

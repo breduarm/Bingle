@@ -58,7 +58,7 @@ struct CardDetailView: View {
                     Text("card_detail_wins").font(.headline).accessibilityAddTraits(.isHeader)
                     // "Single line · B-7", in the order they were won (AC-10).
                     ForEach(detail.wins, id: \.self) { win in
-                        Text("card_detail_win \(BingleText.patternName(win.patternName)) \(PlayText.call(win.call))")
+                        Text("card_detail_win \(BingleText.patternName(win.patternName, lucky: win.isLucky)) \(PlayText.call(win.call))")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

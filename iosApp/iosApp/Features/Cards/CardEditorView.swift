@@ -7,8 +7,9 @@ struct CardEditorView: View {
     let onClose: () -> Void
 
     /// - Parameter cardId: the Card or Draft to edit, or nil for a new Card (spec 002 AC-3, AC-39).
-    init(gameId: String, cardId: String?, onClose: @escaping () -> Void) {
-        _model = State(initialValue: CardEditorModel(gameId: gameId, cardId: cardId))
+    /// - Parameter lucky: a new lucky Card (spec 014 AC-6). An edited Card keeps its kind.
+    init(gameId: String, cardId: String?, lucky: Bool = false, onClose: @escaping () -> Void) {
+        _model = State(initialValue: CardEditorModel(gameId: gameId, cardId: cardId, lucky: lucky))
         self.onClose = onClose
     }
 
@@ -41,7 +42,7 @@ struct CardEditorContent: View {
 
     var body: some View {
         content
-            .navigationTitle(state.isNew ? LocalizedStringKey("editor_title_new") : LocalizedStringKey("editor_title_edit"))
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Every way out goes through Leave, which closes at once or asks first (AC-32, AC-34, AC-36).
@@ -56,6 +57,17 @@ struct CardEditorContent: View {
             }
             .safeAreaInset(edge: .bottom) { keypad }
             .modifier(EditorDialogs(dialog: state.dialog, send: send))
+            .modifier(NameLuckyPatternPrompt(dialog: state.dialog, isSaving: state.isSaving, send: send))
+    }
+
+    /// The kind is in the title (spec 014 AC-6, AC-8).
+    private var title: LocalizedStringKey {
+        switch (state.isLuckyNumbers, state.isNew) {
+        case (true, true): "editor_title_new_lucky"
+        case (true, false): "editor_title_edit_lucky"
+        case (false, true): "editor_title_new"
+        case (false, false): "editor_title_edit"
+        }
     }
 
     @ViewBuilder
@@ -88,27 +100,22 @@ struct CardEditorContent: View {
         let columns: CGFloat = 5
         let spacing: CGFloat = 4
         // Padding, the label with its counter, the column headers and the gaps around them (measured on iOS 26).
-        let reserved: CGFloat = 160 + (hasTagLine ? 36 : 0)
+        // A lucky Card also has its Pattern choice above the grid.
+        let reserved: CGFloat = 160 + (hasTagLine ? 36 : 0) + (state.isLuckyNumbers ? 64 : 0)
         let cellByHeight = (size.height - reserved - spacing * (columns - 1)) / columns
         let cell = max(48, cellByHeight)
         return min(size.width - 32, cell * columns + spacing * (columns - 1))
     }
 
-    private var hasTagLine: Bool { state.isLuckyNumbers || state.emptyCount > 0 }
+    /// A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead.
+    private var hasTagLine: Bool { !state.isLuckyNumbers && state.emptyCount > 0 }
 
-    /// The live "Lucky numbers" tag and the count of empty Cells that Save stores as FREE (spec 008 AC-14).
+    /// The count of empty Cells that Save stores as FREE (spec 008 AC-14). The kind is in the title (spec 014 AC-6, AC-8).
     private var tagLine: some View {
-        HStack(spacing: 8) {
-            if state.isLuckyNumbers {
-                BingleTag(text: "card_tag_lucky")
-            }
-            if state.emptyCount > 0 {
-                Text("editor_empty_as_free \(state.emptyCount)")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-        }
+        Text("editor_empty_as_free \(state.emptyCount)")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
     }
 
     private func editorBody(gridWidth: CGFloat) -> some View {
@@ -117,12 +124,18 @@ struct CardEditorContent: View {
             if hasTagLine {
                 tagLine
             }
+            if state.isLuckyNumbers {
+                LuckyPatternChoice(state: state, send: send)
+            }
             CardGridView(cells: state.cells, send: { event in
                 labelFocused = false // leave the label, show the keypad
                 send(event)
             })
             .frame(width: gridWidth)
             .frame(maxWidth: .infinity)
+            if state.isLuckyNumbers {
+                LuckyShapePreview(state: state)
+            }
             flagReasons
             message
             if state.canDelete {
@@ -226,7 +239,7 @@ private struct EditorDialogs: ViewModifier {
         case .leaveValid: return .leaveValid
         case .duplicateCard: return .duplicate
         case .confirmDelete: return .delete
-        // Spec 014: only the lucky Card editor asks for a Pattern name; its screen arrives in PR 4.
+        // Spec 014 AC-12: a sheet of its own, `NameLuckyPatternPrompt`.
         case .nameLuckyPattern: return nil
         }
     }
@@ -269,7 +282,7 @@ private struct EditorDialogs: ViewModifier {
 
 // Previews. The states are built by hand: the rules that produce them live in the shared ViewModel.
 
-private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [], focused: Int? = 0) -> CellUi {
+private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [], focused: Int? = 0, inRoute: Bool = false) -> CellUi {
     let column = Column.companion.of(index: Int32(index))
     return CellUi(
         column: column,
@@ -281,12 +294,13 @@ private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [],
         isEmpty: token == nil,
         flags: flags,
         isFocused: index == focused,
-        isInRoute: false
+        isInRoute: inRoute
     )
 }
 
 private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? = 0, keypad: KeypadMode? = .number,
-                          lucky: Bool = false, empty: Int32 = 0, dialog: EditorDialog? = nil, error: EditorError? = nil) -> CardEditorUiState {
+                          lucky: Bool = false, empty: Int32 = 0, dialog: EditorDialog? = nil, error: EditorError? = nil,
+                          chosen: String? = nil, shape: Set<Int> = []) -> CardEditorUiState {
     CardEditorUiState(
         isNew: isNew,
         isLoading: false,
@@ -297,9 +311,9 @@ private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? =
         labelLength: isNew ? 0 : 9,
         maxLabelLength: 20,
         isLuckyNumbers: lucky,
-        luckyPatterns: [],
-        chosenPatternId: nil,
-        luckyShape: [],
+        luckyPatterns: lucky ? previewLuckyPatterns : [],
+        chosenPatternId: chosen,
+        luckyShape: Set(shape.map { KotlinInt(int: Int32($0)) }),
         luckyShapeName: nil,
         emptyCount: empty,
         dialog: dialog,
@@ -335,17 +349,54 @@ private let flaggedCells: [CellUi] = {
 #Preview("Flagged") {
     NavigationStack {
         CardEditorContent(
-            state: previewState(cells: flaggedCells, isNew: false, focused: 21, lucky: true, empty: 3, error: EditorErrorFlaggedCells.shared),
+            state: previewState(cells: flaggedCells, isNew: false, focused: 21, empty: 3, error: EditorErrorFlaggedCells.shared),
             send: { _ in }
         )
     }
 }
 
-#Preview("Lucky numbers") {
-    let tokens: [Any?] = ["F", 16, 31, "F", 61, 3, "F", 32, 47, "F", 11, 18, 40, 48, 63, "F", 19, 33, "F", 64, 7, "F", 34, 50, "F"]
+private let previewLuckyPatterns = [
+    LuckyPatternUi(id: "lucky_plus", name: "+", shape: Set([2, 7, 10, 11, 13, 14, 17, 22].map { KotlinInt(int: $0) }), isBuiltIn: true),
+    LuckyPatternUi(id: "pair", name: "Diagonal ends", shape: Set([0, 24].map { KotlinInt(int: $0) }), isBuiltIn: false),
+]
+
+/// Spec 014 AC-6: a lucky Card starts with every Cell empty, and no Pattern chosen.
+#Preview("Lucky blank") {
+    NavigationStack {
+        CardEditorContent(state: previewState(cells: (0..<25).map { previewCell($0, nil) }, lucky: true), send: { _ in })
+    }
+}
+
+/// Spec 014 AC-7b: "+" chosen, its Cells marked, half typed, focus on its next Cell.
+#Preview("Lucky, pattern chosen") {
+    let route: Set<Int> = [2, 7, 10, 11, 13, 14, 17, 22]
+    let tokens: [Int: Int] = [2: 31, 7: 32, 10: 5, 11: 20]
     return NavigationStack {
         CardEditorContent(
-            state: previewState(cells: tokens.enumerated().map { previewCell($0, $1) }, keypad: .free, lucky: true),
+            state: previewState(
+                cells: (0..<25).map { previewCell($0, tokens[$0], focused: 17, inRoute: route.contains($0)) },
+                focused: 17,
+                lucky: true,
+                chosen: "lucky_plus",
+                shape: [2, 7, 10, 11]
+            ),
+            send: { _ in }
+        )
+    }
+}
+
+/// Spec 014 AC-12: a new shape asks for its Pattern's name before the Card is saved.
+#Preview("Lucky, name the pattern") {
+    let tokens: [Int: Int] = [0: 11, 24: 75]
+    return NavigationStack {
+        CardEditorContent(
+            state: previewState(
+                cells: (0..<25).map { previewCell($0, tokens[$0], focused: nil) },
+                focused: nil,
+                lucky: true,
+                dialog: EditorDialogNameLuckyPattern(name: "", problem: nil),
+                shape: [0, 24]
+            ),
             send: { _ in }
         )
     }
