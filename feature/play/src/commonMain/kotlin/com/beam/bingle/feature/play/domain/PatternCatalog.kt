@@ -3,8 +3,8 @@ package com.beam.bingle.feature.play.domain
 import com.beam.bingle.core.model.WinPattern
 import kotlinx.coroutines.flow.Flow
 
-/** The Patterns a round can use: the built-ins, then the user's custom ones (spec 005). */
+/** Every Pattern: the regular built-ins and custom ones (spec 005), then the lucky ones (spec 014). */
 internal interface PatternCatalog {
-    /** Built-ins first, in their fixed order. */
+    /** Regular built-ins first, in their fixed order, then custom regular, lucky built-ins and custom lucky. */
     fun observePatterns(): Flow<List<WinPattern>>
 }

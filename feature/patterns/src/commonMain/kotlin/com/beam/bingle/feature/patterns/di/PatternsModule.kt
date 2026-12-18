@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.patterns.di
 
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.feature.patterns.data.DefaultPatternRepository
 import com.beam.bingle.feature.patterns.domain.CountActiveGamesUseCase
 import com.beam.bingle.feature.patterns.domain.DeletePatternUseCase
@@ -16,7 +17,7 @@ import org.koin.dsl.module
 
 /**
  * Spec 005 (Pattern library and editor). Needs `PatternDao`, `IdGenerator` and `Clock` from the app graph.
- * `PatternEditorViewModel` takes [BuiltInPatternNames] and, to edit, a [PatternId].
+ * `PatternEditorViewModel` takes [BuiltInPatternNames]; to edit, a [PatternId]; for a new lucky Pattern, [PatternKind.LUCKY].
  */
 val patternsModule: Module = module {
     single<PatternRepository> { DefaultPatternRepository(get()) }
@@ -27,6 +28,11 @@ val patternsModule: Module = module {
     factory { DeletePatternUseCase(get(), get()) }
     factory { PatternLibraryViewModel(get()) }
     factory { params ->
-        PatternEditorViewModel(params.getOrNull<PatternId>(), params.get<BuiltInPatternNames>(), get(), get(), get(), get(), get())
+        PatternEditorViewModel(
+            params.getOrNull<PatternId>(),
+            params.get<BuiltInPatternNames>(),
+            params.getOrNull<PatternKind>() ?: PatternKind.REGULAR,
+            get(), get(), get(), get(), get(),
+        )
     }
 }

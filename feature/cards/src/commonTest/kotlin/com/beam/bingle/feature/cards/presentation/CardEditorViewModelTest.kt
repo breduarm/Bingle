@@ -1,20 +1,28 @@
 package com.beam.bingle.feature.cards.presentation
 
 import app.cash.turbine.test
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.CellFlag
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
+import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
 import com.beam.bingle.feature.cards.domain.FakeCardRepository
 import com.beam.bingle.feature.cards.domain.LoadCardUseCase
+import com.beam.bingle.feature.cards.domain.ObserveLuckyPatternsUseCase
 import com.beam.bingle.feature.cards.domain.SaveCardUseCase
 import com.beam.bingle.feature.cards.standardLayout
 import com.beam.bingle.feature.cards.testCard
@@ -32,12 +40,15 @@ class CardEditorViewModelTest : MainDispatcherTest() {
     private val repository = FakeCardRepository()
     private val clock = FakeClock(Instant.fromEpochMilliseconds(1_000))
 
-    private fun viewModel(cardId: String? = null, game: String = "g1") = CardEditorViewModel(
+    private fun viewModel(cardId: String? = null, game: String = "g1", kind: CardKind = CardKind.REGULAR) = CardEditorViewModel(
         gameId = GameId(game),
         cardId = cardId?.let(::CardId),
+        kind = kind,
+        regularNames = RegularPatternNames(listOf("Single line", "Four corners", "X", "Blackout")),
         loadCard = LoadCardUseCase(repository),
         saveCard = SaveCardUseCase(repository, FakeIdGenerator(), clock),
         deleteCard = DeleteCardUseCase(repository),
+        observeLuckyPatterns = ObserveLuckyPatternsUseCase(repository),
     )
 
     private val CardEditorViewModel.state get() = uiState.value
@@ -860,5 +871,151 @@ class CardEditorViewModelTest : MainDispatcherTest() {
             assertEquals(CardEditorEffect.Close, awaitItem())
         }
         assertNull(vm.state.dialog)
+    }
+
+    // Spec 014: the lucky Card editor.
+
+    private fun lucky(cardId: String? = null) = viewModel(cardId, kind = CardKind.LUCKY_NUMBERS)
+
+    /** Types a number into each Cell of [shape], in entry order, by tapping it. */
+    private fun CardEditorViewModel.typeShape(shape: Set<Int>) {
+        for (index in shape.sortedBy { (it % 5) * 5 + it / 5 }) {
+            onEvent(CardEditorEvent.CellTapped(index))
+            type((Column.of(index).range.first + index / 5).toString())
+            onEvent(CardEditorEvent.Next)
+        }
+    }
+
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+    private val pair = setOf(0, 1)
+
+    // AC-6
+    @Test
+    fun `a new lucky card starts with every cell empty and says it is lucky`() {
+        val state = lucky().state
+
+        assertTrue(state.isLuckyNumbers)
+        assertTrue(state.cells.all { it.isEmpty })
+        assertEquals(0, state.focusedIndex)
+    }
+
+    // AC-7a
+    @Test
+    fun `offers the lucky patterns with none chosen`() {
+        repository.customPatterns.value = listOf(
+            WinPattern(PatternId("p"), PatternName.Custom("Pair"), listOf(pair), PatternKind.LUCKY),
+            WinPattern(PatternId("r"), PatternName.Custom("Regular"), listOf(setOf(3))),
+        )
+        val state = lucky().state
+
+        assertEquals(listOf("1", "4", "7", "=", "+", "Pair"), state.luckyPatterns.map { it.name })
+        assertEquals(listOf(true, true, true, true, true, false), state.luckyPatterns.map { it.isBuiltIn })
+        assertEquals(plus.preview, state.luckyPatterns[4].shape)
+        assertNull(state.chosenPatternId)
+    }
+
+    @Test
+    fun `a regular editor offers no lucky patterns`() {
+        assertEquals(emptyList(), viewModel().state.luckyPatterns)
+    }
+
+    // AC-7b, AC-7c
+    @Test
+    fun `choosing a pattern outlines its cells and routes typing until another cell is tapped`() {
+        val vm = lucky()
+
+        vm.onEvent(CardEditorEvent.ChoosePattern(plus.id.value))
+
+        assertEquals(plus.id.value, vm.state.chosenPatternId)
+        assertEquals(plus.preview, vm.state.cells.indices.filter { vm.state.cells[it].isInRoute }.toSet())
+        assertEquals(10, vm.state.focusedIndex) // B3
+
+        vm.onEvent(CardEditorEvent.CellTapped(0))
+        assertNull(vm.state.chosenPatternId)
+        assertTrue(vm.state.cells.none { it.isInRoute })
+
+        vm.onEvent(CardEditorEvent.ChoosePattern(plus.id.value))
+        vm.onEvent(CardEditorEvent.ChoosePattern(null))
+        assertNull(vm.state.chosenPatternId)
+    }
+
+    // AC-7
+    @Test
+    fun `shows the live shape and the name of its lucky pattern or that one will be made`() {
+        val vm = lucky()
+        assertEquals(emptySet(), vm.state.luckyShape)
+
+        vm.typeShape(pair)
+        assertEquals(pair, vm.state.luckyShape)
+        assertNull(vm.state.luckyShapeName) // a new lucky Pattern will be made
+
+        val fresh = lucky()
+        fresh.typeShape(plus.preview)
+        assertEquals("+", fresh.state.luckyShapeName)
+    }
+
+    // AC-7d, AC-8
+    @Test
+    fun `saves a lucky card of a built-in shape as lucky`() = runTest {
+        val vm = lucky()
+        vm.typeShape(plus.preview)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        val card = repository.cards.value.single()
+        assertEquals(CardKind.LUCKY_NUMBERS, card.kind)
+        assertEquals(Cell.Free, card.layout.cells[CardLayout.CENTER])
+    }
+
+    // AC-12
+    @Test
+    fun `a new unnamed shape asks for a name then saves the card and its pattern`() = runTest {
+        val vm = lucky()
+        vm.typeShape(pair)
+
+        vm.onEvent(CardEditorEvent.Save)
+        assertEquals(EditorDialog.NameLuckyPattern(name = "", problem = null), vm.state.dialog)
+        assertTrue(repository.cards.value.isEmpty())
+
+        vm.onEvent(CardEditorEvent.PatternNameChanged("+"))
+        vm.onEvent(CardEditorEvent.ConfirmPatternName)
+        assertEquals(EditorDialog.NameLuckyPattern(name = "+", problem = PatternNameProblem.TAKEN), vm.state.dialog)
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.PatternNameChanged("Pair"))
+            vm.onEvent(CardEditorEvent.ConfirmPatternName)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+        assertEquals(PatternName.Custom("Pair"), repository.customPatterns.value.single().name)
+        assertEquals(CardKind.LUCKY_NUMBERS, repository.cards.value.single().kind)
+    }
+
+    @Test
+    fun `keep editing closes the name prompt and saves nothing`() {
+        val vm = lucky()
+        vm.typeShape(pair)
+        vm.onEvent(CardEditorEvent.Save)
+
+        vm.onEvent(CardEditorEvent.KeepEditing)
+
+        assertNull(vm.state.dialog)
+        assertTrue(repository.cards.value.isEmpty())
+        assertFalse(vm.state.isSaving)
+    }
+
+    // AC-8
+    @Test
+    fun `editing a lucky card keeps it lucky and opens with no pattern chosen`() {
+        repository.cards.value = listOf(
+            testCard("c", layout = CardRules.withEmptyAsFree(CardLayout(List(25) { if (it in pair) Cell.Number(it + 1) else Cell.Empty })), kind = CardKind.LUCKY_NUMBERS),
+        )
+        val vm = viewModel("c") // opened without saying its kind, as from Card detail
+
+        assertTrue(vm.state.isLuckyNumbers)
+        assertNull(vm.state.chosenPatternId)
+        assertEquals(LuckyBuiltInPattern.entries.size, vm.state.luckyPatterns.size)
+        assertEquals(pair, vm.state.luckyShape)
     }
 }

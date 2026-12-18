@@ -107,8 +107,8 @@ struct SetupCardsContent: View {
     NavigationStack {
         SetupCardsContent(
             cards: CardListUiStateContent(rows: [
-                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false),
-                CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false),
+                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false, shape: []),
+                CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false, shape: []),
             ]),
             onAddCard: {},
             onOpenCard: { _ in },

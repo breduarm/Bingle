@@ -19,7 +19,7 @@ import kotlinx.datetime.LocalDate
 
 internal class DefaultGameRepository(private val dao: GameDao) : GameRepository {
     override fun observeActiveGames(): Flow<List<GameWithSetup>> = dao.observeActiveWithSetup().map { rows ->
-        rows.map { GameWithSetup(it.game.toGame(), SetupRules.resumeStep(it.cardCount, it.activePatternCount)) }
+        rows.map { GameWithSetup(it.game.toGame(), SetupRules.resumeStep(it.cardCount, it.luckyCardCount, it.activePatternCount)) }
     }
 
     override fun observeGame(id: GameId): Flow<Game?> = dao.observeById(id.value).map { it?.toGame() }

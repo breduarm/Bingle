@@ -309,8 +309,8 @@ private struct PlayEntryBar: View {
                 deleteFailed: false
             ),
             cards: CardListUiStateContent(rows: [
-                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false),
-                CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false),
+                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false, shape: []),
+                CardRow(id: "b", label: nil, number: 2, isDraft: true, isLuckyNumbers: false, shape: []),
             ]),
             playEntry: PlayEntryUiStateEnabled(callCount: 12),
             patterns: previewPatterns,
@@ -359,8 +359,8 @@ private let previewPatterns = GamePatternsUiState(
     isLoading: false,
     loadFailed: false,
     active: [
-        ActivePatternUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isWon: true),
-        ActivePatternUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isWon: false),
+        ActivePatternUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isWon: true, isLucky: false),
+        ActivePatternUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isWon: false, isLucky: false),
     ],
     picker: nil,
     saveFailed: false,

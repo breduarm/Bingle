@@ -226,6 +226,8 @@ private struct EditorDialogs: ViewModifier {
         case .leaveValid: return .leaveValid
         case .duplicateCard: return .duplicate
         case .confirmDelete: return .delete
+        // Spec 014: only the lucky Card editor asks for a Pattern name; its screen arrives in PR 4.
+        case .nameLuckyPattern: return nil
         }
     }
 
@@ -278,7 +280,8 @@ private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [],
         isFree: (token as? String) == "F",
         isEmpty: token == nil,
         flags: flags,
-        isFocused: index == focused
+        isFocused: index == focused,
+        isInRoute: false
     )
 }
 
@@ -294,6 +297,10 @@ private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? =
         labelLength: isNew ? 0 : 9,
         maxLabelLength: 20,
         isLuckyNumbers: lucky,
+        luckyPatterns: [],
+        chosenPatternId: nil,
+        luckyShape: [],
+        luckyShapeName: nil,
         emptyCount: empty,
         dialog: dialog,
         error: error,

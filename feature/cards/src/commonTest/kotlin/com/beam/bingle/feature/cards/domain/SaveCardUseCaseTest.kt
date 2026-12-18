@@ -1,12 +1,20 @@
 package com.beam.bingle.feature.cards.domain
 
 import com.beam.bingle.core.common.AppError
+import com.beam.bingle.core.common.PatternNameProblem
+import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardId
-import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
+import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.feature.cards.standardLayout
@@ -296,5 +304,209 @@ class SaveCardUseCaseTest {
 
         assertEquals(SaveCardResult.Saved(CardId("d")), result)
         assertFalse(repository.cards.value.single().isDraft)
+    }
+
+    // Spec 014: lucky Cards and their Patterns.
+
+    private val regularNames = listOf("Single line", "Four corners", "X", "Blackout")
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+    private val pair = setOf(0, 1)
+
+    /** A lucky layout: a number in each Cell of [shape], every other Cell empty (saved as FREE). */
+    private fun luckyLayout(shape: Set<Int>): CardLayout = CardLayout(
+        List(CardLayout.CELL_COUNT) { i -> if (i in shape) Cell.Number(Column.of(i).range.first + i / 5) else Cell.Empty },
+    )
+
+    private suspend fun SaveCardUseCase.saveLucky(
+        layout: CardLayout,
+        existing: CardId? = null,
+        patternName: String? = null,
+        asDraft: Boolean = false,
+        allowDuplicate: Boolean = false,
+    ) = this(game, existing, layout, "", asDraft, allowDuplicate, CardKind.LUCKY_NUMBERS, patternName, regularNames)
+
+    @Test
+    fun `a new card takes the kind it is added with`() = runTest {
+        val repository = FakeCardRepository()
+
+        useCase(repository).saveLucky(luckyLayout(plus.preview))
+
+        assertEquals(CardKind.LUCKY_NUMBERS, repository.cards.value.single().kind)
+    }
+
+    @Test
+    fun `a lucky card of a built-in shape uses the built-in and makes no pattern`() = runTest {
+        val repository = FakeCardRepository()
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(plus.preview)))
+
+        assertEquals(emptyList(), repository.customPatterns.value)
+    }
+
+    @Test
+    fun `a lucky card of a saved lucky shape uses it`() = runTest {
+        val repository = FakeCardRepository()
+        repository.customPatterns.value = listOf(WinPattern(PatternId("p"), PatternName.Custom("Pair"), listOf(pair), PatternKind.LUCKY))
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(pair)))
+
+        assertEquals(1, repository.customPatterns.value.size)
+    }
+
+    @Test
+    fun `a new shape that no regular pattern names asks for a name`() = runTest {
+        val repository = FakeCardRepository()
+
+        assertEquals(SaveCardResult.NeedsPatternName(pair), useCase(repository).saveLucky(luckyLayout(pair)))
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
+    @Test
+    fun `a named new shape saves the card and its lucky pattern`() = runTest {
+        val repository = FakeCardRepository()
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(pair), patternName = "  Pair "))
+
+        val pattern = repository.customPatterns.value.single()
+        assertEquals(PatternName.Custom("Pair"), pattern.name)
+        assertEquals(listOf(pair), pattern.shapes)
+        assertEquals(PatternKind.LUCKY, pattern.kind)
+    }
+
+    @Test
+    fun `a new shape of a regular pattern takes its name`() = runTest {
+        val repository = FakeCardRepository()
+        val x = BuiltInPattern.X.pattern.preview
+        val tee = setOf(0, 1, 2, 3, 4, 7)
+        repository.customPatterns.value = listOf(WinPattern(PatternId("t"), PatternName.Custom("Letter T"), listOf(tee)))
+
+        useCase(repository).saveLucky(luckyLayout(x))
+        useCase(repository).saveLucky(luckyLayout(tee))
+
+        val made = repository.customPatterns.value.filter { it.kind == PatternKind.LUCKY }
+        assertEquals(listOf(PatternName.Custom("X"), PatternName.Custom("Letter T")), made.map { it.name })
+    }
+
+    // Spec 014 edge cases: the FREE center of a lucky Card is not one of its Cells, but the regular shape's name still applies.
+    @Test
+    fun `a lucky shape that leaves out the free center takes the regular name`() = runTest {
+        val repository = FakeCardRepository()
+        val blackout = BuiltInPattern.BLACKOUT.pattern.preview - CardLayout.CENTER
+        val x = BuiltInPattern.X.pattern.preview - CardLayout.CENTER
+
+        useCase(repository).saveLucky(luckyLayout(blackout))
+        useCase(repository).saveLucky(luckyLayout(x))
+
+        assertEquals(listOf(PatternName.Custom("Blackout"), PatternName.Custom("X")), repository.customPatterns.value.map { it.name })
+    }
+
+    // AC-12, AC-13: an edit into a new shape names it as a new Card would.
+    @Test
+    fun `editing a lucky card into a regular shape takes its name`() = runTest {
+        val first = testCard("a", layout = CardRules.withEmptyAsFree(luckyLayout(plus.preview)), kind = CardKind.LUCKY_NUMBERS)
+        val repository = FakeCardRepository(first)
+        val x = BuiltInPattern.X.pattern.preview - CardLayout.CENTER
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(x), existing = CardId("a")))
+
+        assertEquals(PatternName.Custom("X"), repository.customPatterns.value.single().name)
+    }
+
+    // Another screen made a lucky Pattern of this shape meanwhile: the Card uses it.
+    @Test
+    fun `a shape taken while saving is saved again with that pattern`() = runTest {
+        val repository = FakeCardRepository()
+        repository.luckyOutcomes += LuckySaveOutcome.SHAPE_TAKEN
+        repository.onShapeTaken = {
+            repository.customPatterns.value = listOf(WinPattern(PatternId("p"), PatternName.Custom("Pair"), listOf(pair), PatternKind.LUCKY))
+        }
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(pair), patternName = "Twins"))
+
+        assertEquals(listOf("Pair"), repository.customPatterns.value.map { (it.name as PatternName.Custom).text })
+        assertEquals(1, repository.cards.value.size)
+    }
+
+    @Test
+    fun `a name taken among lucky patterns is refused but a regular name is not`() = runTest {
+        val repository = FakeCardRepository()
+        repository.customPatterns.value = listOf(
+            WinPattern(PatternId("p"), PatternName.Custom("Pair"), listOf(setOf(5, 6)), PatternKind.LUCKY),
+            WinPattern(PatternId("r"), PatternName.Custom("Corner"), listOf(setOf(4))),
+        )
+
+        assertEquals(SaveCardResult.InvalidPatternName(PatternNameProblem.TAKEN), useCase(repository).saveLucky(luckyLayout(pair), patternName = "pair"))
+        assertEquals(SaveCardResult.InvalidPatternName(PatternNameProblem.TAKEN), useCase(repository).saveLucky(luckyLayout(pair), patternName = "+"))
+        assertEquals(SaveCardResult.InvalidPatternName(PatternNameProblem.EMPTY), useCase(repository).saveLucky(luckyLayout(pair), patternName = " "))
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(pair), patternName = "Corner"))
+    }
+
+    @Test
+    fun `an automatic name already taken among lucky patterns asks for a name`() = runTest {
+        val repository = FakeCardRepository()
+        repository.customPatterns.value = listOf(WinPattern(PatternId("p"), PatternName.Custom("X"), listOf(pair), PatternKind.LUCKY))
+
+        val x = BuiltInPattern.X.pattern.preview
+        assertEquals(SaveCardResult.NeedsPatternName(x), useCase(repository).saveLucky(luckyLayout(x)))
+    }
+
+    @Test
+    fun `storage refusing the name reports it`() = runTest {
+        val repository = FakeCardRepository()
+        repository.luckyOutcomes += LuckySaveOutcome.NAME_TAKEN
+
+        assertEquals(SaveCardResult.InvalidPatternName(PatternNameProblem.TAKEN), useCase(repository).saveLucky(luckyLayout(pair), patternName = "Pair"))
+    }
+
+    @Test
+    fun `a lucky draft brings no pattern`() = runTest {
+        val repository = FakeCardRepository()
+        val draft = luckyLayout(pair).with(0, Cell.Number(99))
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(draft, asDraft = true))
+
+        assertTrue(repository.cards.value.single().isDraft)
+        assertEquals(emptyList(), repository.customPatterns.value)
+    }
+
+    @Test
+    fun `before setup is done nothing is activated`() = runTest {
+        val repository = FakeCardRepository()
+
+        useCase(repository).saveLucky(luckyLayout(plus.preview))
+
+        assertEquals(emptyMap(), repository.active.value)
+    }
+
+    @Test
+    fun `after setup a shape new to the game is activated`() = runTest {
+        val repository = FakeCardRepository()
+        repository.active.value = mapOf(game to setOf(BuiltInPattern.X.id))
+
+        useCase(repository).saveLucky(luckyLayout(plus.preview))
+
+        assertEquals(setOf(BuiltInPattern.X.id, plus.id), repository.active.value[game])
+    }
+
+    @Test
+    fun `a shape the game already has stays as the user left it`() = runTest {
+        // The user unticked "+" (AC-17); a second "+" Card, or an edit of the first, doesn't tick it again.
+        val first = testCard("a", layout = CardRules.withEmptyAsFree(luckyLayout(plus.preview)), kind = CardKind.LUCKY_NUMBERS)
+        val repository = FakeCardRepository(first)
+        repository.active.value = mapOf(game to setOf(BuiltInPattern.X.id))
+
+        useCase(repository).saveLucky(luckyLayout(plus.preview).with(2, Cell.Number(32)), allowDuplicate = true)
+        useCase(repository).saveLucky(luckyLayout(plus.preview), existing = CardId("a"))
+
+        assertEquals(setOf(BuiltInPattern.X.id), repository.active.value[game])
+    }
+
+    @Test
+    fun `the duplicate warning compares cards of the same kind only`() = runTest {
+        val layout = CardRules.withEmptyAsFree(luckyLayout(plus.preview))
+        val repository = FakeCardRepository(testCard("regular", layout = layout))
+
+        assertIs<SaveCardResult.Saved>(useCase(repository).saveLucky(luckyLayout(plus.preview)))
+        assertEquals(SaveCardResult.DuplicateCard, useCase(repository).saveLucky(luckyLayout(plus.preview)))
     }
 }

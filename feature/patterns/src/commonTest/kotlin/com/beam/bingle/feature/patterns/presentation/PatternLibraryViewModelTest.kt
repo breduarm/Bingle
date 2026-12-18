@@ -3,6 +3,7 @@ package com.beam.bingle.feature.patterns.presentation
 import app.cash.turbine.test
 import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.model.BuiltInPattern
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.patterns.LETTER_T
@@ -74,4 +75,21 @@ class PatternLibraryViewModelTest : MainDispatcherTest() {
             assertEquals(PatternLibraryUiState.Error, item)
         }
     }
+
+    // Spec 014 AC-30
+    @Test
+    fun `lucky patterns have their own section after the custom ones`() = runTest {
+        dao.rows.value = listOf(row("t", "Letter T"), row("z", "zig", shape = setOf(1, 2), isLucky = true), row("a", "Arc", shape = setOf(3), isLucky = true))
+
+        val content = viewModel().content()
+
+        assertEquals(listOf("t"), content.custom.map { it.id })
+        assertEquals(LuckyBuiltInPattern.entries.map { it.pattern.id.value }, content.luckyBuiltIns.map { it.id })
+        assertTrue(content.luckyBuiltIns.all { it.isBuiltIn && it.isLucky })
+        assertEquals(PatternName.Custom("+"), content.luckyBuiltIns.last().name)
+        assertEquals(listOf("a", "z"), content.lucky.map { it.id })
+        assertTrue(content.lucky.none { it.isBuiltIn })
+        assertTrue(content.custom.none { it.isLucky })
+    }
 }
+

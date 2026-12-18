@@ -5,6 +5,7 @@ import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
+import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import kotlin.time.Instant
 
@@ -57,3 +58,17 @@ fun BingoCard.row(row: Int): Set<Int> =
     (0 until 5).mapNotNull { (layout.cells[row * 5 + it] as? Cell.Number)?.value }.toSet()
 
 fun BingoCard.numbers(): Set<Int> = layout.cells.filterIsInstance<Cell.Number>().map { it.value }.toSet()
+
+/**
+ * A lucky Card (spec 014) whose numbers fill exactly [shape], every other Cell FREE: in each column, row r holds the
+ * column's first number + r, so two lucky Cards of the same [shape] share their numbers unless [offset] differs.
+ */
+fun luckyCard(id: String, shape: Set<Int>, createdAt: Long = 0, offset: Int = 0, label: String? = null) = BingoCard(
+    CardId(id),
+    GameId(GAME),
+    label,
+    CardLayout(List(CardLayout.CELL_COUNT) { i -> if (i in shape) Cell.Number(Column.of(i).range.first + i / 5 + offset) else Cell.Free }),
+    Instant.fromEpochMilliseconds(createdAt),
+    CardKind.LUCKY_NUMBERS,
+)
+

@@ -56,7 +56,7 @@ Getting a Game ready takes three things: the Game itself, its Cards, and the Pat
 
 **Leaving and resuming setup**
 - **AC-14:** Given the user leaves the flow at step 2 or 3 (closes it, goes back to Home, or the app is closed or killed), then the Game stays saved with any Cards added, and it is listed on Home as usual.
-- **AC-15:** Given a Game has no active Patterns (its setup is not finished), when the user opens it from Home, then the setup flow reopens at step 2 if the Game has no Cards, or at step 3 if it has at least one Card or Draft. The step indicator shows the same numbering as in AC-5.
+- **AC-15:** Given a Game has no active Patterns (its setup is not finished), when the user opens it from Home, then the setup flow reopens at step 2 if the Game has no Cards, or at step 3 if it has at least one Card or Draft. The step indicator shows the same numbering as in AC-5. *Replaced by [spec 014](../014-lucky-numbers/spec.md) AC-33: setup now has four steps, and a Game resumes at step 2 with no Card, step 3 (Lucky numbers) with regular Cards only, and step 4 (Patterns) once it has a lucky Card or Draft.*
 - **AC-16:** Given a Game has at least one active Pattern, when the user opens it from Home, then Game detail opens, as today (spec 001 AC-16). Games set up before this spec shipped behave by these same rules.
 - **AC-17:** Given a Game whose setup is not finished, then its row on Home looks the same as any other Game's row (spec 001 AC-2). Its setup state shows only when it is opened (AC-15).
 

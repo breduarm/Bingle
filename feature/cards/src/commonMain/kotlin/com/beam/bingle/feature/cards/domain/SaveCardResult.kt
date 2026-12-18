@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.cards.domain
 
 import com.beam.bingle.core.common.AppError
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardValidation
 
@@ -19,4 +20,10 @@ internal sealed interface SaveCardResult {
     data object CardNotFound : SaveCardResult
 
     data class Failed(val error: AppError) : SaveCardResult
+
+    /** Spec 014 AC-12: a lucky Card of a new shape that no regular Pattern names. Ask for a name, then save again with it. */
+    data class NeedsPatternName(val shape: Set<Int>) : SaveCardResult
+
+    /** The name given for a new lucky Pattern can't be used (spec 005 AC-12 to AC-14, among lucky Patterns only). */
+    data class InvalidPatternName(val problem: PatternNameProblem) : SaveCardResult
 }

@@ -1,10 +1,10 @@
 # Exec plan 014: lucky-numbers
-Spec: ../../specs/014-lucky-numbers/spec.md · Branch: feat/014-lucky-numbers
+Spec: ../../specs/014-lucky-numbers/spec.md · Branches: feat/014-lucky-numbers (PR 1), feat/014-shared-logic (PR 2)
 
 ## Progress
 - [x] 2026-12-17: spec approved; plan approved (migration 4→5 deleting old lucky Cards, `room-testing` test dependency, `PatternNameRules` moved to `core/common`, built-in-named lucky Patterns keep the text of the language at creation)
-- [x] 2026-12-17: PR 1 core and data: kinds stored, lucky built-ins, `LuckyPatterns`, `WinRules`, schema v5 + `MIGRATION_4_5`, `PatternDao.saveLuckyCard`, `PatternNameRules` in `core/common`, docs
-- [ ] PR 2: shared domain and ViewModels
+- [x] 2026-12-17: PR 1 core and data (#53, merged): kinds stored, lucky built-ins, `LuckyPatterns`, `WinRules`, schema v5 + `MIGRATION_4_5`, `PatternDao.saveLuckyCard`, `PatternNameRules` in `core/common`, docs
+- [x] 2026-12-18: PR 2 shared domain and ViewModels: lucky Card editor (route, choice, name prompt), lists by kind, `SetupStep.LuckyCards`, Game-scoped lucky Patterns in Play and the picker, lucky library and editor, history tags, iOS stores
 - [ ] PR 3: Android UI
 - [ ] PR 4: iOS UI
 
@@ -14,9 +14,15 @@ Spec: ../../specs/014-lucky-numbers/spec.md · Branch: feat/014-lucky-numbers
 - 2026-12-17: `room-testing` was **not** added after all: `core/database` already tests migrations by writing a real older file (`VERSION_n_SQL` + `writeDatabase`) and opening it with Room, so 4 → 5 uses the same harness (`VERSION_4_SQL`). No new dependency.
 - 2026-12-17: `saveLuckyCard` lives in `PatternDao`, not `CardDao` (an interface, no transactions), so the lucky name and shape uniqueness checks are in one place.
 - 2026-12-17: until PR 2, every Card is saved as regular and the regular editor shows no lucky tag (spec 014 AC-8).
+- 2026-12-18: the plan's `LuckyPatternSource` became methods of `feature/cards`' `CardRepository` (`observeLuckyPatterns`, `customPatterns`, `activePatternIds`, `saveLucky`), which already wraps the DAOs; `RegularPatternNames` is passed to the editor as a Koin parameter.
+- 2026-12-18: signatures that differ from plan.md: `SaveCardUseCase(…, kind, patternName, builtInPatternNames: List<String>)` (the editor holds `RegularPatternNames`); `PatternPickerRules.open(active, known, firstTime)`, with the Game's lucky Patterns already in `known` (`PlayData.patterns`) instead of a `gameLucky` argument. `firstTime` is set only by setup's Patterns step, so a Game left with no active Pattern after setup still opens its picker empty (spec 003 Q2).
+- 2026-12-18: a lucky shape matches a regular Pattern's shape with or without the center, since a lucky Card's FREE center is not one of its Cells (spec 014 edge case: 24 numbers and the center FREE is "Blackout").
+- 2026-12-18: Game-scoped lucky Patterns are applied once, in `ObservePlayUseCase` (`PlayData.patterns`), so wins, the picker, the active list and Bingo! all agree (AC-13, AC-32).
+- 2026-12-18: the regular and lucky built-in names stay plain strings; a new lucky Pattern named after a regular built-in takes the name in the app's language at that moment (plan, approved).
+- 2026-12-18: until PRs 3 and 4, `SetupStep.LuckyCards` resumes at the Patterns screen and the two new dialogs (`NameLuckyPattern`, `ShapeTaken`) render nothing on either platform; neither can be reached before the lucky screens exist. Swift previews pass the new fields explicitly (Kotlin defaults aren't visible to Swift).
 
 ## Surprises / blockers
 - …
 
 ## Next session should start by
-- Reading this file, then `tasks.md`, and continuing with PR 2 (shared domain and ViewModels).
+- Reading this file, then `tasks.md`, and continuing with PR 3 (Android UI) once PR 2 is merged.

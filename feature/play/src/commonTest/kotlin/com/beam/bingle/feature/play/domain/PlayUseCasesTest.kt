@@ -5,12 +5,20 @@ import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
+import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.feature.play.GAME
+import com.beam.bingle.feature.play.luckyCard
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.testCard
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -168,4 +176,25 @@ class PlayUseCasesTest {
         assertEquals(AppResult.Failure(AppError.Storage), DeleteCardUseCase(repository)(game, a.id))
         assertEquals(listOf(a), repository.state.value.cards)
     }
+
+    // Spec 014 AC-13, AC-15, AC-32: a Game uses the regular Patterns and only its own lucky ones.
+    @Test
+    fun `a game sees the regular patterns and the lucky patterns of its own cards`() = runTest {
+        val catalog = FakePatternCatalog()
+        val pair = WinPattern(PatternId("pair"), PatternName.Custom("Pair"), listOf(setOf(0, 1)), PatternKind.LUCKY)
+        val corner = WinPattern(PatternId("corner"), PatternName.Custom("Corner"), listOf(setOf(4)), PatternKind.LUCKY)
+        catalog.custom.value = listOf(pair, corner)
+        val plus = LuckyBuiltInPattern.PLUS.pattern
+        repository.state.value = repository.state.value.copy(
+            // "big": a lucky Card whose shape no lucky Pattern has brings none.
+            cards = listOf(a, luckyCard("l", plus.preview), testCard("big", kind = CardKind.LUCKY_NUMBERS)),
+            wins = listOf(Win(CardId("gone"), corner.id, 5)),
+        )
+
+        val ids = ObservePlayUseCase(repository, catalog)(game).first().patterns.map { it.id }
+
+        // "+" from a lucky Card, "Corner" because it is won; "Pair" has no lucky Card of its shape.
+        assertEquals(BuiltInPattern.entries.map { it.id } + plus.id + corner.id, ids)
+    }
 }
+

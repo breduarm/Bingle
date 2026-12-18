@@ -19,7 +19,8 @@ enum PlayPreviews {
         }
         return PlayCardUi(
             id: id, label: label, number: number, cells: cells,
-            wonCells: won.sorted().map { KotlinInt(int: $0) }
+            wonCells: won.sorted().map { KotlinInt(int: $0) },
+            isLuckyNumbers: false
         )
     }
 
@@ -62,8 +63,8 @@ enum PlayPreviews {
 
     static let playing = state(
         activePatterns: [
-            PatternChipUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), isWon: false),
-            PatternChipUi(id: "blackout", name: PatternNameBuiltIn(pattern: .blackout), isWon: true),
+            PatternChipUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), isWon: false, isLucky: false),
+            PatternChipUi(id: "blackout", name: PatternNameBuiltIn(pattern: .blackout), isWon: true, isLucky: false),
         ],
         called: [14, 16, 17, 18, 61],
         latestCall: LatestCallUi(call: CallUi(number: 61, letter: "O"), markedCards: 2),
@@ -108,7 +109,7 @@ enum PlayPreviews {
 
     static let cardDetail = CardDetailUi(
         card: card(id: "a", number: 2, label: "Blue 0042", marked: [14, 16, 31, 46, 61, 3, 18], won: [0, 1, 2, 3, 4]),
-        wins: [CardWinUi_(patternName: PatternNameBuiltIn(pattern: .singleLine), call: CallUi(number: 61, letter: "O"))],
+        wins: [CardWinUi_(patternName: PatternNameBuiltIn(pattern: .singleLine), call: CallUi(number: 61, letter: "O"), isLucky: false)],
         deletePromptOpen: false,
         isDeleting: false
     )
@@ -121,7 +122,8 @@ enum PlayPreviews {
         WinUi(
             card: card(id: "a", number: 1, marked: [16, 17, 18, 19, 20]),
             patternName: PatternNameBuiltIn(pattern: .singleLine),
-            winningCells: [1, 6, 11, 16, 21].map { KotlinInt(int: $0) }
+            winningCells: [1, 6, 11, 16, 21].map { KotlinInt(int: $0) },
+            isLuckyPattern: false
         ),
     ])
 }

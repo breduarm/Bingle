@@ -62,7 +62,8 @@ class HomeViewModelTest : MainDispatcherTest() {
 
         viewModel().uiState.test {
             val rows = assertIs<HomeUiState.Content>(expectMostRecentItem()).games
-            assertEquals(listOf(SetupStep.Cards, SetupStep.Patterns, SetupStep.Done), rows.map { it.setupStep })
+            // Spec 014 AC-33: regular Cards only resume at the Lucky numbers step.
+            assertEquals(listOf(SetupStep.Cards, SetupStep.LuckyCards, SetupStep.Done), rows.map { it.setupStep })
         }
     }
 

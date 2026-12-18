@@ -66,9 +66,9 @@ private struct CardRowView: View {
     List {
         CardListSection(
             state: CardListUiStateContent(rows: [
-                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false),
-                CardRow(id: "b", label: "Blue 0042 with a very long label", number: 2, isDraft: false, isLuckyNumbers: true),
-                CardRow(id: "c", label: nil, number: 3, isDraft: true, isLuckyNumbers: false),
+                CardRow(id: "a", label: nil, number: 1, isDraft: false, isLuckyNumbers: false, shape: []),
+                CardRow(id: "b", label: "Blue 0042 with a very long label", number: 2, isDraft: false, isLuckyNumbers: true, shape: []),
+                CardRow(id: "c", label: nil, number: 3, isDraft: true, isLuckyNumbers: false, shape: []),
             ]),
             onAddCard: {},
             onOpenCard: { _ in }

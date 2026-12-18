@@ -2,6 +2,10 @@ package com.beam.bingle.feature.cards.di
 
 import com.beam.bingle.core.common.IdGenerator
 import com.beam.bingle.core.database.CardDao
+import com.beam.bingle.core.database.PatternDao
+import com.beam.bingle.core.database.PlayDao
+import com.beam.bingle.core.database.testing.FakePatternDao
+import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.FakeClock
@@ -27,6 +31,8 @@ import kotlin.time.Clock
 class CardsModuleTest : MainDispatcherTest() {
     private val appGraph = module {
         single<CardDao> { FakeCardDao() }
+        single<PatternDao> { FakePatternDao() }
+        single<PlayDao> { FakePlayDao() }
         single<IdGenerator> { FakeIdGenerator() }
         single<Clock> { FakeClock() }
     }

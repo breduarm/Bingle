@@ -3,20 +3,30 @@ package com.beam.bingle.feature.play.domain
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyPatterns
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlin.time.Clock
 
-/** A Game's snapshot together with the Patterns it can use. */
+/**
+ * A Game's snapshot together with the Patterns it can use: every regular Pattern, then only the Game's own lucky
+ * Patterns (spec 014 AC-13, AC-15, AC-32), in catalog order.
+ */
 internal data class PlayData(val snapshot: PlaySnapshot, val patterns: List<WinPattern>)
 
 /** See [PlayRepository.observeSnapshot]: collectors must catch failures. */
 internal class ObservePlayUseCase(private val repository: PlayRepository, private val catalog: PatternCatalog) {
     operator fun invoke(gameId: GameId): Flow<PlayData> =
-        combine(repository.observeSnapshot(gameId), catalog.observePatterns(), ::PlayData)
+        combine(repository.observeSnapshot(gameId), catalog.observePatterns()) { snapshot, catalog ->
+            // A lucky Pattern no Card of the Game can win leaves it, unless already won (AC-13). An active row left
+            // behind is harmless: it is never shown, and it is selected again if a Card returns to that shape.
+            val gameLucky = LuckyPatterns.forGame(snapshot.cards, snapshot.wins, catalog).toSet()
+            PlayData(snapshot, catalog.filter { it.kind == PatternKind.REGULAR || it in gameLucky })
+        }
 }
 
 internal class ObservePlayEntryUseCase(private val repository: PlayRepository) {

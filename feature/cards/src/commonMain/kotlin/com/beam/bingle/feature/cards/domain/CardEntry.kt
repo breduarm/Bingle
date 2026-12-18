@@ -13,8 +13,10 @@ import com.beam.bingle.core.model.Column
  * @property focus the Cell that takes digits, or null when no Cell has focus.
  * @property pending the digits typed into [focus] that do not make a complete number yet ("1" in B,
  *   or "0"). Empty when the focused Cell is complete or untouched.
+ * @property route the Cells of a chosen lucky Pattern, in entry order (spec 014 AC-7b), or null. While set, typing
+ *   moves only through these Cells; focusing a Cell outside it clears it (AC-7c).
  */
-internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pending: String) {
+internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pending: String, val route: List<Int>? = null) {
     /** The focused Cell while it can still take a digit. It is not judged yet (AC-21, AC-22). */
     val unjudged: Set<Int> get() = if (focus != null && pending.isNotEmpty()) setOf(focus) else emptySet()
 
@@ -42,8 +44,20 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
         return moveOn(index)
     }
 
-    /** Tapping a Cell completes the one being left (AC-18). A FREE Cell can take focus, for "Make number". */
-    fun focus(index: Int): CardEntry = copy(focus = index, pending = "")
+    /**
+     * Tapping a Cell completes the one being left (AC-18). A FREE Cell can take focus, for "Make number". A Cell outside
+     * the [route] unchooses its Pattern (spec 014 AC-7c).
+     */
+    fun focus(index: Int): CardEntry = copy(focus = index, pending = "", route = route?.takeIf { index in it })
+
+    /** Spec 014 AC-7b: typing follows [shape]'s Cells in entry order, from its first one. Every Cell keeps its value. */
+    fun choose(shape: Set<Int>): CardEntry {
+        val cells = ENTRY_ORDER.filter { it in shape }
+        return copy(route = cells, focus = cells.firstOrNull { layout.cells[it] != Cell.Free }, pending = "")
+    }
+
+    /** Typing runs through every Cell again; focus and Cells stay. */
+    fun unchoose(): CardEntry = copy(route = null)
 
     /** AC-10. On the focused Cell, focus moves to the next non-FREE Cell (AC-19). */
     fun makeFree(index: Int): CardEntry {
@@ -54,7 +68,7 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
     /** AC-11: a FREE Cell becomes empty. Either way the Cell takes focus, ready for a number. */
     fun makeNumber(index: Int): CardEntry {
         val cell = if (layout.cells[index] == Cell.Free) Cell.Empty else layout.cells[index]
-        return copy(layout = layout.set(index, cell), focus = index, pending = "")
+        return copy(layout = layout.set(index, cell)).focus(index)
     }
 
     /** Before Save or leaving: no Cell is left pending, so every Cell is judged. Focus stays. */
@@ -63,8 +77,9 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
     private fun moveOn(from: Int): CardEntry = copy(focus = nextNonFree(after = from), pending = "")
 
     private fun nextNonFree(after: Int): Int? {
-        val position = ENTRY_ORDER.indexOf(after)
-        return ENTRY_ORDER.drop(position + 1).firstOrNull { layout.cells[it] != Cell.Free }
+        val order = route ?: ENTRY_ORDER
+        val position = order.indexOf(after)
+        return order.drop(position + 1).firstOrNull { layout.cells[it] != Cell.Free }
     }
 
     companion object {

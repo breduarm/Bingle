@@ -20,5 +20,8 @@ data class GamePatternsUiState(
     val bingo: BingoUi? = null,
 )
 
-/** @property preview the cell indices of the shape to draw on a 5×5 grid, row-major. */
-data class ActivePatternUi(val id: String, val name: PatternName, val preview: List<Int>, val isWon: Boolean)
+/**
+ * @property preview the cell indices of the shape to draw on a 5×5 grid, row-major.
+ * @property isLucky a lucky Pattern: Game detail groups these under "Lucky numbers" (spec 014 AC-25).
+ */
+data class ActivePatternUi(val id: String, val name: PatternName, val preview: List<Int>, val isWon: Boolean, val isLucky: Boolean = false)

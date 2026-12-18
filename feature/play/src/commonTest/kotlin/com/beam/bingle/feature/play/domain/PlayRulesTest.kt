@@ -6,10 +6,12 @@ import com.beam.bingle.core.model.BuiltInPattern.BLACKOUT
 import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
+import com.beam.bingle.feature.play.luckyCard
 import com.beam.bingle.feature.play.numbers
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
@@ -350,4 +352,50 @@ class PlayRulesTest {
 
         assertEquals(WinChanges(add = emptyList(), remove = listOf(aWon)), changes)
     }
+
+    // Spec 014: lucky Cards win only the lucky Pattern of exactly their shape.
+
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+    private val withLucky = patterns + LuckyBuiltInPattern.entries.map { it.pattern }
+
+    // AC-21, AC-24
+    @Test
+    fun `a lucky card wins its lucky pattern on its last number with every same shape card`() {
+        val one = luckyCard("one", plus.preview)
+        val two = luckyCard("two", plus.preview) // same numbers: both win on the same Call
+        val calls = one.numbers().sorted()
+        val state = PlaySnapshot(listOf(a, one, two), calls.dropLast(1), setOf(plus.id, SINGLE_LINE.id), emptyList())
+
+        val outcome = recorded(PlayRules.onCall(state, withLucky, calls.last()))
+
+        assertEquals(listOf(Win(one.id, plus.id, calls.last()), Win(two.id, plus.id, calls.last())), outcome.newWins)
+    }
+
+    // AC-21
+    @Test
+    fun `a regular card never wins a lucky pattern even when it completes the shape`() {
+        val called = a.numbers().toList()
+        val state = PlaySnapshot(listOf(a), called.dropLast(1), setOf(plus.id), emptyList())
+
+        assertEquals(emptyList(), recorded(PlayRules.onCall(state, withLucky, called.last())).newWins)
+    }
+
+    // AC-22
+    @Test
+    fun `a lucky card never wins a regular pattern`() {
+        val line = luckyCard("line", (0 until 5).toSet()) // the whole top row
+        val state = PlaySnapshot(listOf(line), line.numbers().toList().dropLast(1), setOf(SINGLE_LINE.id), emptyList())
+
+        assertEquals(emptyList(), recorded(PlayRules.onCall(state, withLucky, line.numbers().last())).newWins)
+    }
+
+    // AC-21: a lucky Card of a bigger shape that contains "+" never wins "+".
+    @Test
+    fun `a lucky card of another shape never wins even when it contains the shape`() {
+        val bigger = luckyCard("bigger", plus.preview + 0)
+        val state = PlaySnapshot(listOf(bigger), bigger.numbers().toList(), setOf(plus.id), emptyList())
+
+        assertEquals(WinChanges.NONE, PlayRules.reconcile(state, withLucky))
+    }
 }
+

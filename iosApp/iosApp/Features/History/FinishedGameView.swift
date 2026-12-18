@@ -229,7 +229,7 @@ private enum FinishedPreviews {
                 ))
             }
         }
-        return FinishedCardUi(id: id, label: nil, number: number, isDraft: isDraft, cells: cells, wins: wins)
+        return FinishedCardUi(id: id, label: nil, number: number, isDraft: isDraft, cells: cells, wins: wins, isLuckyNumbers: false)
     }
 
     static let singleLine = PatternNameBuiltIn(pattern: .singleLine)
@@ -239,14 +239,14 @@ private enum FinishedPreviews {
             nickname: "Friday at St. Mary's",
             date: Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 12),
             finishedAt: Kotlinx_datetimeLocalDateTime(year: 2026, month: 12, day: 14, hour: 21, minute: 30, second: 0, nanosecond: 0),
-            wins: [FinishedWinUi(cardLabel: nil, cardNumber: 1, patternName: singleLine, call: calls[5])],
+            wins: [FinishedWinUi(cardLabel: nil, cardNumber: 1, patternName: singleLine, call: calls[5], isLuckyCard: false, isLuckyPattern: false)],
             patterns: [
-                PatternResultUi(id: "single_line", name: singleLine, isWon: true),
-                PatternResultUi(id: "x", name: PatternNameBuiltIn(pattern: .x), isWon: false),
+                PatternResultUi(id: "single_line", name: singleLine, isWon: true, isLucky: false),
+                PatternResultUi(id: "x", name: PatternNameBuiltIn(pattern: .x), isWon: false, isLucky: false),
             ],
             calls: calls,
             cards: [
-                card("a", number: 1, wins: [CardWinUi(patternName: singleLine, winningCells: [15, 16, 17, 18, 19].map { KotlinInt(int: $0) })]),
+                card("a", number: 1, wins: [CardWinUi(patternName: singleLine, winningCells: [15, 16, 17, 18, 19].map { KotlinInt(int: $0) }, isLucky: false)]),
                 card("d", number: 2, isDraft: true),
             ],
             isDeletePromptShown: false,

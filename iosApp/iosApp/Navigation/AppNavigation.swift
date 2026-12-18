@@ -163,7 +163,8 @@ struct AppNavigation: View {
             [.gameDetail(gameId: gameId)]
         case .cards:
             [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId)]
-        case .patterns:
+        // Spec 014: the Lucky numbers step arrives with its screen (PR 4); until then it resumes at Patterns, as before.
+        case .luckyCards, .patterns:
             [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId), .setupPatterns(gameId: gameId)]
         }
     }

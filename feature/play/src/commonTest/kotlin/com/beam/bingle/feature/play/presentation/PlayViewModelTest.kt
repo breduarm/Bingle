@@ -1,5 +1,6 @@
 package com.beam.bingle.feature.play.presentation
 
+import app.cash.turbine.test
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.BuiltInPattern.BLACKOUT
@@ -7,6 +8,7 @@ import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
@@ -15,20 +17,21 @@ import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.MainDispatcherTest
 import com.beam.bingle.feature.play.GAME
 import com.beam.bingle.feature.play.domain.DeleteCardUseCase
-import com.beam.bingle.feature.play.domain.FakePatternCatalog
 import com.beam.bingle.feature.play.domain.EnterCallUseCase
-import com.beam.bingle.feature.play.domain.FinishGameUseCase
+import com.beam.bingle.feature.play.domain.FakePatternCatalog
 import com.beam.bingle.feature.play.domain.FakePlayRepository
+import com.beam.bingle.feature.play.domain.FinishGameUseCase
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
-import com.beam.bingle.feature.play.domain.PlaySnapshot
 import com.beam.bingle.feature.play.domain.PlayRepository
+import com.beam.bingle.feature.play.domain.PlaySnapshot
 import com.beam.bingle.feature.play.domain.ReconcileWinsUseCase
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
 import com.beam.bingle.feature.play.domain.TapNumberUseCase
+import com.beam.bingle.feature.play.luckyCard
+import com.beam.bingle.feature.play.numbers
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
 import com.beam.bingle.feature.play.testCard
-import app.cash.turbine.test
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -290,6 +293,25 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf("a", "b"), state.cards.map { it.id })
         assertEquals(1, state.incompleteCards)
+    }
+
+    // Spec 014 AC-27, AC-24: regular Cards first, then lucky ones; lucky Patterns and their wins are tagged.
+    @Test
+    fun `lucky cards follow the regular ones and lucky patterns are tagged`() = runTest {
+        val plus = LuckyBuiltInPattern.PLUS.pattern
+        val lucky = luckyCard("l", plus.preview, createdAt = 0)
+        repository.cards = listOf(lucky, a, b)
+        repository.state.value = repository.state.value.copy(
+            activePatterns = setOf(BuiltInPattern.X.id, plus.id),
+            calls = lucky.numbers().toList(),
+            wins = listOf(Win(lucky.id, plus.id, lucky.numbers().last())),
+        )
+        val vm = viewModel()
+
+        assertEquals(listOf("a", "b", "l"), vm.state.cards.map { it.id })
+        assertEquals(listOf(false, true), vm.state.activePatterns.map { it.isLucky })
+        vm.onEvent(PlayEvent.OpenCard("l"))
+        assertEquals(listOf(true), vm.state.cardDetail?.wins?.map { it.isLucky })
     }
 
     // AC-21 to AC-23

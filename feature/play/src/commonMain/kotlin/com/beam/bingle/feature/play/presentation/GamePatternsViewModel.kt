@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.PlayData
@@ -87,7 +88,7 @@ class GamePatternsViewModel internal constructor(
                     data.value = fresh
                     local.update { l ->
                         if (openPickerAtStart && !l.pickerOpenedAtStart) {
-                            l.copy(pickerOpenedAtStart = true, selection = PatternPickerRules.open(fresh.snapshot.activePatterns, fresh.patterns))
+                            l.copy(pickerOpenedAtStart = true, selection = PatternPickerRules.open(fresh.snapshot.activePatterns, fresh.patterns, firstTime = true))
                         } else {
                             l
                         }
@@ -238,7 +239,7 @@ class GamePatternsViewModel internal constructor(
         return GamePatternsUiState(
             isLoading = false,
             active = d.patterns.filter { it.id in s.activePatterns }
-                .map { ActivePatternUi(it.id.value, it.name, it.preview.sorted(), PlayRules.isWon(s, it.id)) },
+                .map { ActivePatternUi(it.id.value, it.name, it.preview.sorted(), PlayRules.isWon(s, it.id), it.kind == PatternKind.LUCKY) },
             picker = l.selection?.let {
                 PatternPickerRules.toUi(it, d.patterns, s.wins, l.isSaving, savesOnTap = savesOnTap, needsOneHint = l.needsOneHint)
             },

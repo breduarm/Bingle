@@ -6,7 +6,9 @@ import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Column
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
@@ -32,10 +34,10 @@ class PatternEditorViewModelTest : MainDispatcherTest() {
     private val dao = FakePatternDao()
     private val clock = FakeClock(Instant.fromEpochMilliseconds(50))
 
-    private fun viewModel(id: String? = null): PatternEditorViewModel {
+    private fun viewModel(id: String? = null, kind: PatternKind = PatternKind.REGULAR): PatternEditorViewModel {
         val repository = DefaultPatternRepository(dao)
         return PatternEditorViewModel(
-            id?.let(::PatternId), BuiltInPatternNames(BUILT_IN_NAMES), ObservePatternLibraryUseCase(repository), LoadPatternUseCase(repository),
+            id?.let(::PatternId), BuiltInPatternNames(BUILT_IN_NAMES), kind, ObservePatternLibraryUseCase(repository), LoadPatternUseCase(repository),
             SavePatternUseCase(repository, FakeIdGenerator("p"), clock), CountActiveGamesUseCase(repository), DeletePatternUseCase(repository, clock),
         )
     }
@@ -592,4 +594,59 @@ class PatternEditorViewModelTest : MainDispatcherTest() {
 
         assertFalse(vm.state.canDelete)
     }
+
+    // Spec 014: the lucky Pattern editor.
+
+    // AC-30a
+    @Test
+    fun `a new lucky pattern is drawn named and saved as lucky`() = runTest {
+        val vm = viewModel(kind = PatternKind.LUCKY)
+        assertTrue(vm.state.isLucky)
+        assertTrue(vm.state.canEditShape)
+
+        vm.draw(CardLayout.CENTER)
+        vm.name("Dot")
+        vm.effects.test {
+            vm.onEvent(PatternEditorEvent.Save)
+            assertEquals(PatternEditorEffect.Saved("p1"), awaitItem())
+        }
+        assertTrue(dao.rows.value.single().isLucky)
+    }
+
+    // AC-30a
+    @Test
+    fun `a taken lucky shape is told with the pattern that has it`() = runTest {
+        val vm = viewModel(kind = PatternKind.LUCKY)
+        vm.draw(*LuckyBuiltInPattern.PLUS.pattern.preview.toIntArray())
+        vm.name("Cross")
+
+        vm.onEvent(PatternEditorEvent.Save)
+
+        assertEquals(PatternEditorDialog.ShapeTaken(PatternName.Custom("+")), vm.state.dialog)
+        vm.onEvent(PatternEditorEvent.SaveAnyway) // never offered; ignored
+        assertTrue(dao.rows.value.isEmpty())
+    }
+
+    // AC-30b
+    @Test
+    fun `a custom lucky pattern opens with its shape locked`() = runTest {
+        dao.rows.value = listOf(row("l", "Pair", shape = setOf(0, 1), isLucky = true))
+        val vm = viewModel("l")
+
+        assertTrue(vm.state.isLucky)
+        assertFalse(vm.state.canEditShape)
+        vm.draw(5)
+        vm.onEvent(PatternEditorEvent.Clear)
+        assertEquals(setOf(0, 1), vm.shape)
+        assertTrue(vm.state.canDelete)
+    }
+
+    @Test
+    fun `a regular pattern is not lucky and its shape can be edited`() = runTest {
+        val state = viewModel().state
+
+        assertFalse(state.isLucky)
+        assertTrue(state.canEditShape)
+    }
 }
+

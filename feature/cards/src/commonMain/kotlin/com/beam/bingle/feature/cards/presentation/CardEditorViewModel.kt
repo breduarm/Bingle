@@ -4,22 +4,30 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyPatterns
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.cards.domain.CardEntry
 import com.beam.bingle.feature.cards.domain.CardLabel
 import com.beam.bingle.feature.cards.domain.DeleteCardUseCase
 import com.beam.bingle.feature.cards.domain.LoadCardUseCase
+import com.beam.bingle.feature.cards.domain.ObserveLuckyPatternsUseCase
 import com.beam.bingle.feature.cards.domain.SaveCardResult
 import com.beam.bingle.feature.cards.domain.SaveCardUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
@@ -29,14 +37,21 @@ import kotlinx.coroutines.launch
  * The Card editor (spec 002 AC-9 to AC-42): typing through [CardEntry], live validation, Save, the
  * leave prompts, the duplicate-Card warning and Delete.
  *
+ * A lucky Card's editor (spec 014 AC-6 to AC-7d, AC-12) also offers the lucky Patterns to route typing through, shows the
+ * shape being made, and asks for a name when Save makes a lucky Pattern no regular Pattern names.
+ *
  * @param cardId the Card or Draft to edit, or null for a new, blank Card.
+ * @param kind the kind of a new Card, from where it is added (spec 014 AC-8). An edited Card keeps its own.
  */
 class CardEditorViewModel internal constructor(
     private val gameId: GameId,
     private val cardId: CardId?,
+    kind: CardKind,
+    private val regularNames: RegularPatternNames,
     private val loadCard: LoadCardUseCase,
     private val saveCard: SaveCardUseCase,
     private val deleteCard: DeleteCardUseCase,
+    private val observeLuckyPatterns: ObserveLuckyPatternsUseCase,
 ) : ViewModel() {
     /** What the editor holds. The UI state is rendered from it after every change. */
     private data class Editor(
@@ -51,13 +66,24 @@ class CardEditorViewModel internal constructor(
         val isSaving: Boolean = false,
         /** Close was sent: every later event is ignored, so Close is sent once. */
         val isClosing: Boolean = false,
+        /** A new Card's kind, or the edited Card's once loaded. */
+        val kind: CardKind = CardKind.REGULAR,
+        /** The lucky Patterns to choose from; empty in a regular Card's editor. */
+        val luckyPatterns: List<WinPattern> = emptyList(),
+        val chosen: PatternId? = null,
+        /** How the save that asked for a Pattern name was made, to repeat it with the name. */
+        val pendingSave: PendingSave? = null,
     )
+
+    private data class PendingSave(val asDraft: Boolean, val allowDuplicate: Boolean)
 
     private data class Snapshot(val layout: CardLayout, val label: String?)
 
     private val editor = MutableStateFlow(
         if (cardId == null) {
-            Editor(entry = CardEntry.open(CardLayout.blank()), original = Snapshot(CardLayout.blank(), null))
+            // A lucky Card starts with every Cell empty, the center included (spec 014 AC-6).
+            val blank = if (kind == CardKind.LUCKY_NUMBERS) LUCKY_BLANK else CardLayout.blank()
+            Editor(entry = CardEntry.open(blank), original = Snapshot(blank, null), kind = kind)
         } else {
             Editor(entry = null, original = null, isLoading = true)
         },
@@ -68,8 +94,21 @@ class CardEditorViewModel internal constructor(
     private val effectChannel = Channel<CardEditorEffect>(Channel.BUFFERED)
     val effects: Flow<CardEditorEffect> = effectChannel.receiveAsFlow()
 
+    private var luckyPatternsJob: Job? = null
+
     init {
-        if (cardId != null) viewModelScope.launch { open(cardId) }
+        if (cardId != null) viewModelScope.launch { open(cardId) } else if (kind == CardKind.LUCKY_NUMBERS) watchLuckyPatterns()
+    }
+
+    /** Keeps the lucky Pattern choice current; a read failure leaves it empty, and typing still works. */
+    private fun watchLuckyPatterns() {
+        if (luckyPatternsJob != null) return
+        luckyPatternsJob = viewModelScope.launch {
+            observeLuckyPatterns()
+                // Not logged: there is no logger yet (tech debt #7). Typing and Save still work without the choice.
+                .catch { emit(emptyList()) }
+                .collect { patterns -> update { it.copy(luckyPatterns = patterns) } }
+        }
     }
 
     fun onEvent(event: CardEditorEvent) {
@@ -78,6 +117,12 @@ class CardEditorViewModel internal constructor(
         when (event) {
             // Indices come from Swift and Compose as plain Ints: one outside the grid is ignored.
             is CardEditorEvent.CellTapped -> if (event.index.isCell()) edit { it.focus(event.index) }
+            is CardEditorEvent.ChoosePattern -> choose(event.id)
+            is CardEditorEvent.PatternNameChanged -> update {
+                val dialog = it.dialog
+                if (dialog is EditorDialog.NameLuckyPattern) it.copy(dialog = dialog.copy(name = event.name)) else it
+            }
+            CardEditorEvent.ConfirmPatternName -> confirmPatternName()
             is CardEditorEvent.Digit -> if (event.value in 0..9) edit { it.typeDigit('0' + event.value) }
             CardEditorEvent.Backspace -> edit { it.backspace() }
             CardEditorEvent.Next -> edit { it.next() }
@@ -89,7 +134,7 @@ class CardEditorViewModel internal constructor(
             CardEditorEvent.SaveAnyway -> save(asDraft = false, allowDuplicate = true)
             CardEditorEvent.Leave -> leave()
             CardEditorEvent.Discard -> if (editor.value.dialog.isLeavePrompt()) close()
-            CardEditorEvent.KeepEditing -> update { it.copy(dialog = null) }
+            CardEditorEvent.KeepEditing -> update { it.copy(dialog = null, pendingSave = null) }
             CardEditorEvent.Delete -> update {
                 val canAsk = cardId != null && it.entry != null && it.dialog == null
                 if (canAsk) it.copy(dialog = EditorDialog.ConfirmDelete, error = null) else it
@@ -113,15 +158,40 @@ class CardEditorViewModel internal constructor(
                     original = Snapshot(card.layout, card.label),
                     label = card.label.orEmpty(),
                     isLoading = false,
+                    kind = card.kind,
                 )
             }
         }
+        if (card?.kind == CardKind.LUCKY_NUMBERS) watchLuckyPatterns()
     }
 
-    /** Grid input. Ignored while loading or while a dialog is open. */
+    /** Spec 014 AC-7a to AC-7c: route typing through a lucky Pattern's Cells, or through every Cell again. */
+    private fun choose(id: String?) = update {
+        val entry = it.entry
+        val pattern = id?.let { chosen -> it.luckyPatterns.firstOrNull { p -> p.id.value == chosen } }
+        when {
+            entry == null || it.dialog != null || it.kind != CardKind.LUCKY_NUMBERS -> it
+            pattern == null -> it.copy(entry = entry.unchoose(), chosen = null)
+            else -> it.copy(entry = entry.choose(pattern.shapes.first()), chosen = pattern.id, error = null)
+        }
+    }
+
+    private fun confirmPatternName() {
+        val current = editor.value
+        val dialog = current.dialog as? EditorDialog.NameLuckyPattern ?: return
+        val pending = current.pendingSave ?: return
+        save(pending.asDraft, pending.allowDuplicate, patternName = dialog.name)
+    }
+
+    /** Grid input. Ignored while loading or while a dialog is open. Tapping a Cell outside the route unchooses (AC-7c). */
     private fun edit(change: (CardEntry) -> CardEntry) = update {
         val entry = it.entry
-        if (entry == null || it.dialog != null) it else it.copy(entry = change(entry), error = null)
+        if (entry == null || it.dialog != null) {
+            it
+        } else {
+            val changed = change(entry)
+            it.copy(entry = changed, error = null, chosen = it.chosen?.takeIf { changed.route != null })
+        }
     }
 
     /** A label over the limit can't be entered (AC-15): the change is ignored and the counter stays at the limit. */
@@ -133,18 +203,24 @@ class CardEditorViewModel internal constructor(
         }
     }
 
-    private fun save(asDraft: Boolean, allowDuplicate: Boolean) {
-        // Atomically claim the save before the coroutine starts, so a second tap is ignored (AC-31).
+    private fun save(asDraft: Boolean, allowDuplicate: Boolean, patternName: String? = null) {
+        // Atomically claim the save before the coroutine starts, so a second tap is ignored (AC-31). The name prompt
+        // stays open while its name is being saved, so a refused name shows in it.
         val before = editor.getAndUpdate {
             val entry = it.entry
-            if (it.isSaving || entry == null) it else it.copy(entry = entry.commit(), isSaving = true, dialog = null, error = null)
+            val dialog = it.dialog.takeIf { patternName != null }
+            if (it.isSaving || entry == null) it else it.copy(entry = entry.commit(), isSaving = true, dialog = dialog, error = null)
         }
         val entry = before.entry
         if (before.isSaving || entry == null) return
         val layout = entry.commit().layout
         render()
         viewModelScope.launch {
-            when (val result = saveCard(gameId, cardId, layout, before.label, asDraft, allowDuplicate)) {
+            val result = saveCard(
+                gameId, cardId, layout, before.label, asDraft, allowDuplicate,
+                kind = before.kind, patternName = patternName, builtInPatternNames = regularNames.builtIns,
+            )
+            when (result) {
                 // Stay in "saving" so nothing more can change before the editor closes (AC-30, AC-33).
                 is SaveCardResult.Saved -> effectChannel.send(CardEditorEffect.Close)
                 is SaveCardResult.Invalid -> update {
@@ -153,10 +229,26 @@ class CardEditorViewModel internal constructor(
                     it.copy(isSaving = false, error = if (flagged) EditorError.FlaggedCells else EditorError.NeedsANumber)
                 }
                 SaveCardResult.DuplicateCard -> update { it.copy(isSaving = false, dialog = EditorDialog.DuplicateCard) }
+                // Spec 014 AC-12: nothing was saved; ask for a name, then save the same way with it.
+                is SaveCardResult.NeedsPatternName -> update {
+                    it.copy(
+                        isSaving = false,
+                        dialog = EditorDialog.NameLuckyPattern(name = "", problem = null),
+                        pendingSave = PendingSave(asDraft, allowDuplicate),
+                    )
+                }
+                is SaveCardResult.InvalidPatternName -> update {
+                    it.copy(
+                        isSaving = false,
+                        // A name the player gave is shown with its problem; an automatic one taken meanwhile just asks.
+                        dialog = EditorDialog.NameLuckyPattern(name = patternName.orEmpty(), problem = result.problem.takeIf { patternName != null }),
+                        pendingSave = PendingSave(asDraft, allowDuplicate),
+                    )
+                }
                 SaveCardResult.InvalidLabel -> update { it.copy(isSaving = false, error = EditorError.LabelTooLong) }
                 // The edited Card vanished meanwhile: nothing was saved, as with a storage failure.
                 SaveCardResult.CardNotFound, is SaveCardResult.Failed -> update {
-                    it.copy(isSaving = false, error = EditorError.SaveFailed)
+                    it.copy(isSaving = false, dialog = null, pendingSave = null, error = EditorError.SaveFailed)
                 }
             }
         }
@@ -167,7 +259,7 @@ class CardEditorViewModel internal constructor(
         val entry = current.entry
         when {
             // Back while a dialog is open closes the dialog, like "Keep editing".
-            current.dialog != null -> update { it.copy(dialog = null) }
+            current.dialog != null -> update { it.copy(dialog = null, pendingSave = null) }
             // Loading, or the Card could not be opened: there is nothing to lose.
             entry == null -> close()
             else -> {
@@ -233,6 +325,9 @@ class CardEditorViewModel internal constructor(
         if (entry == null) return base
         val cells = entry.layout.cells
         val flags = CardRules.validate(entry.layout, ignoring = entry.unjudged).flags
+        val route = entry.route.orEmpty().toSet()
+        val isLucky = editor.kind == CardKind.LUCKY_NUMBERS
+        val shape = LuckyPatterns.shapeOf(entry.layout)
         return base.copy(
             cells = cells.mapIndexed { index, cell ->
                 val column = Column.of(index)
@@ -246,17 +341,28 @@ class CardEditorViewModel internal constructor(
                     isEmpty = cell == Cell.Empty,
                     flags = flags[index].orEmpty(),
                     isFocused = index == entry.focus,
+                    isInRoute = index in route,
                 )
             },
             focusedIndex = entry.focus,
             keypad = entry.focus?.let { if (cells[it] == Cell.Free) KeypadMode.FREE else KeypadMode.NUMBER },
             // The kind is chosen by where the Card is added, never by its layout (spec 014 AC-8).
-            isLuckyNumbers = false,
+            isLuckyNumbers = isLucky,
+            luckyPatterns = editor.luckyPatterns.map { it.toUi() },
+            chosenPatternId = editor.chosen?.value,
+            luckyShape = if (isLucky) shape else emptySet(),
+            luckyShapeName = if (isLucky) LuckyPatterns.findByShape(shape, editor.luckyPatterns)?.text else null,
             emptyCount = cells.count { it == Cell.Empty },
         )
     }
 
     private companion object {
+        val LUCKY_BLANK = CardLayout(List(CardLayout.CELL_COUNT) { Cell.Empty })
+
+        val WinPattern.text: String get() = (name as? PatternName.Custom)?.text.orEmpty()
+
+        fun WinPattern.toUi(): LuckyPatternUi = LuckyPatternUi(id.value, text, shapes.first(), isBuiltIn)
+
         fun trimmedLabel(raw: String): String? = raw.trim().ifEmpty { null }
 
         fun Int.isCell(): Boolean = this in 0 until CardLayout.CELL_COUNT
