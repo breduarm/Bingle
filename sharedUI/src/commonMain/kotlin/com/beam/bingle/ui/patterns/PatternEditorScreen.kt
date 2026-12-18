@@ -74,12 +74,12 @@ import bingle.sharedui.generated.resources.pattern_leave_valid_body
 import bingle.sharedui.generated.resources.pattern_leave_valid_title
 import bingle.sharedui.generated.resources.pattern_same_shape_body
 import bingle.sharedui.generated.resources.pattern_same_shape_title
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Column as BingoColumn
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
-import com.beam.bingle.feature.patterns.domain.PatternNameProblem
 import com.beam.bingle.feature.patterns.presentation.BuiltInPatternNames
 import com.beam.bingle.feature.patterns.presentation.PatternCellUi
 import com.beam.bingle.feature.patterns.presentation.PatternEditorDialog

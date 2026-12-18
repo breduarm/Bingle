@@ -142,6 +142,85 @@ class PatternDaoTest : DatabaseTest() {
         assertFalse(dao.delete("missing", atEpochMs = 3))
     }
 
+    // Spec 014: lucky Patterns.
+
+    private fun lucky(id: String, name: String, cells: String = "0,1") = pattern(id, name, cells).copy(isLucky = true)
+
+    @Test
+    fun `a lucky and a regular pattern may share a name`() = withDatabase { db ->
+        val dao = db.patternDao()
+        dao.save(pattern("r", "X"))
+        dao.save(lucky("l", "x"))
+
+        assertEquals(setOf("r", "l"), dao.observeLive().first().map { it.id }.toSet())
+    }
+
+    @Test
+    fun `two lucky patterns can't share a name or a shape`() = withDatabase { db ->
+        val dao = db.patternDao()
+        dao.save(lucky("a", "Pair"))
+
+        assertFailsWith<PatternNameTakenException> { dao.save(lucky("b", "PAIR", cells = "2,3")) }
+        assertFailsWith<LuckyShapeTakenException> { dao.save(lucky("c", "Other")) }
+        dao.save(pattern("r", "Regular", cells = "0,1"))
+        assertEquals(setOf("a", "r"), dao.observeLive().first().map { it.id }.toSet())
+    }
+
+    @Test
+    fun `an edit keeps the kind`() = withDatabase { db ->
+        val dao = db.patternDao()
+        dao.save(lucky("a", "Pair"))
+        dao.save(pattern("a", "Renamed", cells = "0,1"))
+
+        assertTrue(dao.getLive("a")!!.isLucky)
+    }
+
+    @Test
+    fun `save lucky card stores the card the new pattern and the activation together`() = withDatabase { db ->
+        game(db, "g", patterns = listOf("blackout"))
+        val card = CardEntity("lc", "g", null, cells = "14,16,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F", 2, isLucky = true)
+
+        db.patternDao().saveLuckyCard(card, newPattern = lucky("p", "Pair"), activate = "p")
+
+        assertEquals(card, db.cardDao().getById("lc"))
+        assertTrue(db.patternDao().getLive("p")!!.isLucky)
+        assertEquals(setOf("blackout", "p"), db.playDao().observeActivePatternIds("g").first().toSet())
+    }
+
+    @Test
+    fun `save lucky card stores nothing when its new pattern is refused`() = withDatabase { db ->
+        game(db, "g", patterns = emptyList())
+        db.patternDao().save(lucky("taken", "Pair"))
+        val card = CardEntity("lc", "g", null, cells = "14,16,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F", 2, isLucky = true)
+
+        assertFailsWith<PatternNameTakenException> {
+            db.patternDao().saveLuckyCard(card, newPattern = lucky("p", "pair", cells = "0,2"), activate = "p")
+        }
+
+        assertNull(db.cardDao().getById("lc"))
+        assertNull(db.patternDao().getLive("p"))
+        assertEquals(emptyList(), db.playDao().observeActivePatternIds("g").first())
+    }
+
+    @Test
+    fun `save lucky card without a new pattern or activation stores only the card`() = withDatabase { db ->
+        game(db, "g", patterns = listOf("blackout"))
+        val card = CardEntity("lc", "g", null, cells = "14,16,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F", 2, isLucky = true)
+
+        db.patternDao().saveLuckyCard(card, newPattern = null, activate = null)
+
+        assertEquals(card, db.cardDao().getById("lc"))
+        assertEquals(listOf("blackout"), db.playDao().observeActivePatternIds("g").first())
+    }
+
+    @Test
+    fun `finishing a game copies a lucky pattern as lucky`() = withDatabase { db ->
+        db.patternDao().save(lucky("p", "Pair"))
+        game(db, "g", patterns = listOf("p"), finished = true)
+
+        assertEquals(listOf(true), db.playDao().loadFinishedPatterns("g").map { it.isLucky })
+    }
+
     @Test
     fun `patterns read back after reopening the database file`() = runTest {
         val name = "pattern-dao-reopen-test.db"

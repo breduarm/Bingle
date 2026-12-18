@@ -2,6 +2,7 @@ package com.beam.bingle.core.database
 
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
@@ -54,6 +55,15 @@ class CardMapperTest {
 
         assertEquals(card, card.toEntity().toCard())
     }
+
+    @Test
+    fun `the kind round-trips as isLucky`() {
+        val lucky = testCard("a", label = null, createdAt = 1).copy(kind = CardKind.LUCKY_NUMBERS)
+
+        assertEquals(true, lucky.toEntity().isLucky)
+        assertEquals(lucky, lucky.toEntity().toCard())
+        assertEquals(CardKind.REGULAR, testCard("b", label = null, createdAt = 1).toEntity().toCard().kind)
+    }
 }
 
 // Moved from feature/cards with the mapper (spec 003, plan decision 5).
@@ -72,4 +82,4 @@ private fun standardLayout(): CardLayout = CardLayout(
 private fun CardLayout.with(index: Int, cell: Cell): CardLayout = CardLayout(cells.toMutableList().also { it[index] = cell })
 
 private fun testCard(id: String, label: String? = null, createdAt: Long = 0) =
-    BingoCard(CardId(id), GameId("g1"), label, standardLayout(), Instant.fromEpochMilliseconds(createdAt))
+    BingoCard(CardId(id), GameId("g1"), label, standardLayout(), Instant.fromEpochMilliseconds(createdAt), CardKind.REGULAR)

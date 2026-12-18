@@ -1,5 +1,6 @@
 package com.beam.bingle.core.database.testing
 
+import com.beam.bingle.core.database.CardEntity
 import com.beam.bingle.core.database.CustomPatternEntity
 import com.beam.bingle.core.database.PatternDao
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,12 @@ public class FakePatternDao : PatternDao() {
 
     /** Each Pattern id removed from unfinished Games by [delete]. */
     public val removedFromGames: MutableList<String> = mutableListOf()
+
+    /** Lucky Cards saved by [saveLuckyCard] (spec 014), in order. */
+    public val luckyCards: MutableList<CardEntity> = mutableListOf()
+
+    /** (Game id, Pattern id) made active by [saveLuckyCard]. */
+    public val activated: MutableList<Pair<String, String>> = mutableListOf()
 
     private fun <T> answer(value: T): T {
         failure?.let { throw it }
@@ -42,6 +49,12 @@ public class FakePatternDao : PatternDao() {
         val row = rows.value.firstOrNull { it.id == id && it.deletedAtEpochMs == null } ?: return 0
         rows.value = rows.value.map { if (it == row) it.copy(deletedAtEpochMs = atEpochMs) else it }
         return 1
+    }
+    override suspend fun upsertCard(card: CardEntity) {
+        answer(luckyCards.add(card))
+    }
+    override suspend fun activateIn(gameId: String, patternId: String) {
+        answer(activated.add(gameId to patternId))
     }
     override suspend fun removeFromUnfinishedGames(id: String) {
         answer(removedFromGames.add(id))

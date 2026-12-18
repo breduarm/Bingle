@@ -2,6 +2,7 @@ package com.beam.bingle.feature.cards
 
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
@@ -38,4 +39,5 @@ fun testCard(
     layout: CardLayout = standardLayout(),
     label: String? = null,
     createdAt: Long = 0,
-) = BingoCard(CardId(id), GameId(game), label, layout, Instant.fromEpochMilliseconds(createdAt))
+    kind: CardKind = CardKind.REGULAR,
+) = BingoCard(CardId(id), GameId(game), label, layout, Instant.fromEpochMilliseconds(createdAt), kind)

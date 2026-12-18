@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.cards.presentation
 
 import app.cash.turbine.test
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.testing.MainDispatcherTest
@@ -76,19 +77,21 @@ class CardListViewModelTest : MainDispatcherTest() {
 
     // AC-6, AC-7
     @Test
-    fun `flags drafts as incomplete and only valid lucky cards as lucky`() = runTest {
+    fun `flags drafts as incomplete and lucky numbers cards by their stored kind`() = runTest {
         repository.cards.value = listOf(
             testCard("standard", createdAt = 1),
-            testCard("lucky", createdAt = 2, layout = luckyLayout),
+            // Spec 014 AC-8: a lucky-looking layout added as a regular Card stays regular.
+            testCard("luckyLooking", createdAt = 2, layout = luckyLayout),
             testCard("draft", createdAt = 3, layout = draftLayout),
-            // Lucky-looking layout that is still a Draft: no kind tag, only the badge.
-            testCard("luckyDraft", createdAt = 4, layout = luckyLayout.with(1, Cell.Empty)),
+            testCard("lucky", createdAt = 4, layout = luckyLayout, kind = CardKind.LUCKY_NUMBERS),
+            // AC-9: a lucky Draft carries both the badge and the tag.
+            testCard("luckyDraft", createdAt = 5, layout = draftLayout, kind = CardKind.LUCKY_NUMBERS),
         )
 
         viewModel().uiState.test {
             val rows = (expectMostRecentItem() as CardListUiState.Content).rows
-            assertEquals(listOf(false, false, true, true), rows.map { it.isDraft })
-            assertEquals(listOf(false, true, false, false), rows.map { it.isLuckyNumbers })
+            assertEquals(listOf(false, false, true, false, true), rows.map { it.isDraft })
+            assertEquals(listOf(false, false, false, true, true), rows.map { it.isLuckyNumbers })
         }
     }
 

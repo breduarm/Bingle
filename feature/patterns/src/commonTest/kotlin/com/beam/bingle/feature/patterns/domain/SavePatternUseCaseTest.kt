@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.patterns.domain
 
 import com.beam.bingle.core.common.AppError
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout

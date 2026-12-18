@@ -1,0 +1,46 @@
+# Tasks 014: Lucky numbers mini game
+
+## PR 1: core and data
+- [x] Failing tests: `LuckyBuiltInPatternTest` (AC-29a), `LuckyPatternsTest` (AC-11, AC-13, AC-14), `WinRulesTest` updates (AC-20 to AC-23)
+- [x] `CardKind` stored on `BingoCard`; remove the layout-derived kind (`CardValidation.kind`, `CardRules.prospectiveKind`, `kindFor`) (AC-8)
+- [x] `PatternKind`, `WinPattern.kind`, `isBuiltIn`; `LuckyBuiltInPattern`; `LuckyPatterns`; `WinRules` (AC-20 to AC-23, AC-29a)
+- [x] Move `PatternNameRules` / `PatternNameProblem` to `core/common`; update `feature/patterns` and Swift references (R3)
+- [x] Failing tests: `LegacyLuckyRuleTest`, `MigrationTest` 4→5 (AC-34)
+- [x] Schema v5 entities + `Migration(4, 5)`; export `5.json`; register the migration in the shared `build()` (AC-34)
+- [x] `PatternDao.saveLuckyCard` (in `PatternDao`, so the lucky name and shape checks live in one DAO), `PatternDao` kind-aware queries and name/shape checks, `GameDao` `luckyCardCount`, `PlayDao.finishGame` copies `isLucky`, with DAO tests (AC-11, AC-16, AC-29, AC-31, AC-33)
+- [x] Mappers: `isLucky` ↔ `CardKind` / `PatternKind`; fakes in `core/database-testing`
+- [x] Callers compile: existing Cards are saved as `REGULAR`, everything else is unchanged in behavior
+- [x] Docs: bingo rules, glossary, ARCHITECTURE (schema v5), "replaced by spec 014" notes in 002, 003, 005, 008 (012's AC-15 note goes with PR 2)
+- [x] `/verify`, PR 1
+
+## PR 2: shared domain and ViewModels
+- [ ] [P] `feature/cards`: `CardEntry` route (AC-7b, AC-7c) test-first
+- [ ] [P] `feature/cards`: `SaveCardUseCase` kind, lucky Pattern find/create/name, activation (AC-7d, AC-8, AC-10 to AC-12, AC-16, AC-29) test-first
+- [ ] `feature/cards`: `CardEditorViewModel` lucky mode, choice, preview, name prompt (AC-6, AC-7, AC-7a, AC-12); `CardListViewModel` by kind (AC-3, AC-4, AC-9)
+- [ ] [P] `feature/games`: `SetupStep.LuckyCards`, `SetupRules` (AC-33); Game detail state (AC-25, AC-26)
+- [ ] [P] `feature/play`: catalog with both kinds; `PlayRules` kind matching (AC-21, AC-22, AC-24); `PatternPickerRules` sections and defaults (AC-15 to AC-18, AC-32); `PlayCardMapper` order and tag (AC-27)
+- [ ] [P] `feature/patterns`: library lucky section, lucky editor mode, lucky save rules (AC-30 to AC-31)
+- [ ] [P] `feature/history`: lucky tag on Cards and wins (AC-28)
+- [ ] Everything that reads Patterns follows their kind: `DefaultPatternCatalog`, `ObservePatternLibraryUseCase`, `SavePatternUseCase` (names unique within a kind, AC-30a); history and play resolve `LuckyBuiltInPattern.of` as well as `BuiltInPattern.of` (from the PR 1 review)
+- [ ] `SaveCardUseCase`: the duplicate check compares Cards of the same kind only (AC-10); the editor's `isLuckyNumbers` follows its mode
+- [ ] `sharedLogic`: Koin and iOS stores
+- [ ] `/verify`, PR 2
+
+## PR 3: Android UI
+- [ ] Setup step 3 route and "Step N of 4" (AC-1 to AC-5)
+- [ ] Card editor lucky mode: Pattern choice, route outline, shape preview, name dialog; regular editor without the lucky tag (AC-6, AC-7 to AC-7d, AC-12)
+- [ ] Game detail Lucky numbers section (AC-25, AC-26)
+- [ ] Picker sheet and setup step 4 sections (AC-15 to AC-18)
+- [ ] Library lucky section, lucky Pattern editor (AC-30 to AC-31)
+- [ ] Play Cards row, Card detail, Bingo!, Finished game tags (AC-24, AC-27, AC-28)
+- [ ] Strings `values` + `values-es` (AC-35); TalkBack check
+- [ ] Emulator run with screenshots; `/verify`, PR 3
+
+## PR 4: iOS UI
+- [ ] The same screens in SwiftUI (AC-1 to AC-33)
+- [ ] String Catalog `en` + `es` (AC-35); VoiceOver check
+- [ ] Simulator run with screenshots; `/verify`, PR 4
+
+## Wrap-up
+- [ ] Screen flow updated; spec `Done`; exec plan to `completed/`
+- [ ] Client reviews the new Spanish strings

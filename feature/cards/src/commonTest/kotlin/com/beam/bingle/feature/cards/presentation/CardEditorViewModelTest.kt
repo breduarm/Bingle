@@ -240,45 +240,30 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         assertNull(vm.state.keypad)
     }
 
-    // AC-26, rewritten for spec 008 AC-14: empty Cells count as FREE.
+    // AC-26, replaced by spec 014 AC-8: the kind comes from where the Card is added, so the layout never makes it lucky.
     @Test
-    fun `lucky tag follows the layout live with empty cells as free`() {
+    fun `a regular card never shows the lucky tag whatever its layout`() {
         val vm = viewModel()
-        assertFalse(vm.state.isLuckyNumbers) // no number yet: no kind
-
         vm.type("4")
-        assertTrue(vm.state.isLuckyNumbers) // saved now, it would be a one-number lucky Card
+        assertFalse(vm.state.isLuckyNumbers)
 
         val full = viewModel()
         full.typeLayout(standardLayout())
-        assertFalse(full.state.isLuckyNumbers)
-
         full.onEvent(CardEditorEvent.MakeFree(0))
-        assertTrue(full.state.isLuckyNumbers)
-
-        full.onEvent(CardEditorEvent.MakeNumber(CardLayout.CENTER))
-        assertTrue(full.state.isLuckyNumbers) // the empty center counts as FREE, with the corner FREE too
-
-        full.onEvent(CardEditorEvent.MakeNumber(0))
-        full.onEvent(CardEditorEvent.CellTapped(0))
-        full.type("14")
-        full.onEvent(CardEditorEvent.CellTapped(CardLayout.CENTER))
-        full.type("40")
-        assertFalse(full.state.isLuckyNumbers) // 25 numbers is standard
+        assertFalse(full.state.isLuckyNumbers)
     }
 
-    // Spec 008 AC-14
+    // Spec 008 AC-14; spec 014: the empty count stays the safeguard, with no lucky tag.
     @Test
-    fun `a forgotten cell on a standard card shows the tag and the empty count`() {
+    fun `a forgotten cell on a standard card shows the empty count`() {
         val vm = viewModel()
         vm.typeLayout(standardLayout().with(7, Cell.Empty))
 
-        assertTrue(vm.state.isLuckyNumbers)
+        assertFalse(vm.state.isLuckyNumbers)
         assertEquals(1, vm.state.emptyCount)
 
         vm.onEvent(CardEditorEvent.CellTapped(7))
         vm.type("35")
-        assertFalse(vm.state.isLuckyNumbers)
         assertEquals(0, vm.state.emptyCount)
     }
 
@@ -393,7 +378,7 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         }
         val saved = stored("id-1")
         assertFalse(saved.isDraft)
-        assertEquals(CardKind.LUCKY_NUMBERS, saved.validation.kind)
+        assertEquals(CardKind.REGULAR, saved.kind) // spec 014 AC-8: from the regular editor
         assertEquals(CardLayout.CELL_COUNT - 1, saved.layout.cells.count { it == Cell.Free })
     }
 

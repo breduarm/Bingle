@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.CardId
-import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
@@ -251,8 +250,8 @@ class CardEditorViewModel internal constructor(
             },
             focusedIndex = entry.focus,
             keypad = entry.focus?.let { if (cells[it] == Cell.Free) KeypadMode.FREE else KeypadMode.NUMBER },
-            // Follows the layout live, judged as Save would store it: empty Cells as FREE (spec 008 AC-14).
-            isLuckyNumbers = CardRules.prospectiveKind(CardRules.withEmptyAsFree(entry.layout)) == CardKind.LUCKY_NUMBERS,
+            // The kind is chosen by where the Card is added, never by its layout (spec 014 AC-8).
+            isLuckyNumbers = false,
             emptyCount = cells.count { it == Cell.Empty },
         )
     }

@@ -1,5 +1,6 @@
 package com.beam.bingle.feature.patterns.domain
 
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName

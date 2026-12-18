@@ -2,6 +2,7 @@ package com.beam.bingle.feature.history
 
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
@@ -42,8 +43,14 @@ fun layoutOf(vararg rows: List<Any?>): CardLayout = CardLayout(
     },
 )
 
-fun testCard(id: String, vararg rows: List<Any?> = standardRows(), label: String? = null, createdAt: Long = 0, game: String = GAME) =
-    BingoCard(CardId(id), GameId(game), label, layoutOf(*rows), Instant.fromEpochMilliseconds(createdAt))
+fun testCard(
+    id: String,
+    vararg rows: List<Any?> = standardRows(),
+    label: String? = null,
+    createdAt: Long = 0,
+    game: String = GAME,
+    kind: CardKind = CardKind.REGULAR,
+) = BingoCard(CardId(id), GameId(game), label, layoutOf(*rows), Instant.fromEpochMilliseconds(createdAt), kind)
 
 /** The numbers of a card's row (0-based), FREE left out. */
 fun BingoCard.row(row: Int): Set<Int> =

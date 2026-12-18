@@ -13,13 +13,15 @@ import kotlin.coroutines.CoroutineContext
  * - 2: adds `cards` (spec 002). Auto-migration: `games` is untouched.
  * - 3: adds `calls`, `active_patterns` and `wins` (spec 003). Auto-migration: `games` and `cards` are untouched.
  * - 4: adds `custom_patterns` and `finished_game_patterns` (spec 005). Auto-migration: no existing table changes.
+ * - 5: adds `isLucky` to `cards`, `custom_patterns` and `finished_game_patterns` (spec 014). Manual: [MIGRATION_4_5]
+ *   also removes the Cards the old layout rule made lucky numbers.
  */
 @Database(
     entities = [
         GameEntity::class, CardEntity::class, CallEntity::class, ActivePatternEntity::class, WinEntity::class,
         CustomPatternEntity::class, FinishedGamePatternEntity::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ConstructedBy(BingleDatabaseConstructor::class)
@@ -43,6 +45,6 @@ public expect object BingleDatabaseConstructor : RoomDatabaseConstructor<BingleD
     override fun initialize(): BingleDatabase
 }
 
-/** Finishes a platform builder: queries run on [queryContext] (the injected IO dispatcher). */
+/** Finishes a platform builder: adds the manual migrations, and queries run on [queryContext] (the injected IO dispatcher). */
 public fun RoomDatabase.Builder<BingleDatabase>.build(queryContext: CoroutineContext): BingleDatabase =
-    setQueryCoroutineContext(queryContext).build()
+    addMigrations(*MANUAL_MIGRATIONS).setQueryCoroutineContext(queryContext).build()

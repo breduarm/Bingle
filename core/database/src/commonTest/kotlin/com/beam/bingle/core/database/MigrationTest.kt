@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * On the Android host this runs on Robolectric's framework SQLite; the iOS run uses the bundled driver
@@ -70,6 +71,33 @@ class MigrationTest : DatabaseTest() {
             val pattern = CustomPatternEntity(id = "p1", name = "Letter T", cells = "0,1,2,3,4,7,12,17,22", createdAtEpochMs = 3)
             db.patternDao().save(pattern)
             assertEquals(listOf(pattern), db.patternDao().observeLive().first())
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `4 to 5 removes the old lucky numbers cards and their wins and keeps everything else`() = runTest {
+        val name = "migration-4-5-test.db"
+        writeDatabase(name, VERSION_4_SQL)
+
+        // Room migrates on open and fails if the result doesn't match schema 5 exactly.
+        val db = fileDatabaseBuilder(name, deleteFirst = false).build(Dispatchers.Default)
+        try {
+            val game1 = db.cardDao().observeByGame("game-1").first()
+            assertEquals(listOf("std", "full", "draft", "blank"), game1.map { it.id })
+            assertTrue(game1.none { it.isLucky })
+            assertEquals(emptyList(), db.cardDao().observeByGame("game-2").first())
+
+            val play = db.playDao().loadPlay("game-1")
+            assertEquals(listOf(WinEntity("game-1", "std", "p1", 14)), play.wins)
+            assertEquals(listOf(14, 70), play.calls.map { it.number })
+            assertEquals(listOf("p1"), play.activePatternIds)
+            assertEquals(emptyList(), db.playDao().loadPlay("game-2").wins)
+
+            assertEquals(false, db.patternDao().getLive("p1")?.isLucky)
+            assertEquals(listOf(false), db.playDao().loadFinishedPatterns("game-2").map { it.isLucky })
+            assertEquals("Friday", db.gameDao().observeById("game-1").first()?.nickname)
         } finally {
             db.close()
         }

@@ -8,19 +8,24 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 class WinRulesTest {
-    private fun card(vararg rows: List<Any?>) =
-        BingoCard(CardId("c"), GameId("g"), label = null, layout = layoutOf(*rows), createdAt = Instant.fromEpochMilliseconds(0))
+    private fun card(vararg rows: List<Any?>, kind: CardKind = CardKind.REGULAR) =
+        BingoCard(CardId("c"), GameId("g"), label = null, layout = layoutOf(*rows), createdAt = Instant.fromEpochMilliseconds(0), kind = kind)
 
     private val standard = card(*standardRows())
 
-    /** Lucky numbers: center numbered, a FREE in row 1 and row 5. */
+    /** Lucky numbers (spec 014): center numbered, a FREE in row 1 and row 5. */
     private val lucky = card(
         listOf("F", 16, 31, 46, 61),
         listOf(3, 17, 32, 47, 62),
         listOf(11, 18, 35, 48, 63),
         listOf(1, 19, 33, 49, 64),
         listOf(7, 20, 34, 50, "F"),
+        kind = CardKind.LUCKY_NUMBERS,
     )
+
+    /** A lucky Pattern with exactly [lucky]'s shape, and one with only its middle row. */
+    private val luckyShape = WinPattern(PatternId("ls"), PatternName.Custom("L"), listOf((0 until 25).toSet() - index(0, 0) - index(4, 4)), PatternKind.LUCKY)
+    private val luckyMiddleRow = WinPattern(PatternId("lr"), PatternName.Custom("R"), listOf((0..4).map { index(2, it) }.toSet()), PatternKind.LUCKY)
 
     private val singleLine = BuiltInPattern.SINGLE_LINE.pattern
 
@@ -64,21 +69,55 @@ class WinRulesTest {
         assertEquals((0..4).map { index(it, 4) }.toSet(), shape)
     }
 
-    @Test
-    fun `lucky shape needs every cell a called number`() {
-        val middleRow = setOf(11, 18, 35, 48, 63)
+    // Spec 014 AC-21, AC-22: a lucky Card wins only the lucky Pattern of exactly its shape; a regular Card never does.
 
-        assertEquals((0..4).map { index(2, it) }.toSet(), WinRules.completedShape(lucky, singleLine, middleRow))
-        assertNull(WinRules.completedShape(lucky, singleLine, middleRow - 35))
+    @Test
+    fun `lucky card wins its exact shape once every number is called`() {
+        val numbers = lucky.layout.cells.filterIsInstance<Cell.Number>().map { it.value }.toSet()
+
+        assertEquals(luckyShape.preview, WinRules.completedShape(lucky, luckyShape, numbers))
+        assertNull(WinRules.completedShape(lucky, luckyShape, numbers - 35))
     }
 
     @Test
-    fun `lucky shape with a free cell never completes`() {
+    fun `lucky card never wins a smaller lucky shape its numbers contain`() {
+        assertNull(WinRules.completedShape(lucky, luckyMiddleRow, (1..75).toSet()))
+    }
+
+    @Test
+    fun `lucky card never wins a regular pattern`() {
         val all = (1..75).toSet()
 
-        assertNull(WinRules.completedShape(lucky, BuiltInPattern.FOUR_CORNERS.pattern, all))
-        assertNull(WinRules.completedShape(lucky, BuiltInPattern.X.pattern, all))
-        assertNull(WinRules.completedShape(lucky, BuiltInPattern.BLACKOUT.pattern, all))
+        BuiltInPattern.entries.forEach { assertNull(WinRules.completedShape(lucky, it.pattern, all), it.name) }
+    }
+
+    @Test
+    fun `regular card never wins a lucky pattern`() {
+        val full = card(*standardRows().also { it[2] = listOf(11, 18, 35, 48, 63) })
+
+        assertNull(WinRules.completedShape(full, luckyMiddleRow, (1..75).toSet()))
+        LuckyBuiltInPattern.entries.forEach { assertNull(WinRules.completedShape(standard, it.pattern, (1..75).toSet()), it.name) }
+    }
+
+    @Test
+    fun `lucky built-in won by a lucky card of its shape`() {
+        val plus = LuckyBuiltInPattern.PLUS.pattern
+        val card = BingoCard(CardId("p"), GameId("g"), null, luckyLayout(plus.preview), Instant.fromEpochMilliseconds(0), CardKind.LUCKY_NUMBERS)
+        val numbers = card.layout.cells.filterIsInstance<Cell.Number>().map { it.value }.toSet()
+
+        assertEquals(plus.preview, WinRules.completedShape(card, plus, numbers))
+    }
+
+    // Spec 014 AC-23: on a regular Card only the FREE center counts.
+
+    @Test
+    fun `regular card free cell off the center is never marked`() {
+        val holed = card(*standardRows().also { it[0] = listOf("F", 16, 31, 46, 61) })
+        val topRow = setOf(16, 31, 46, 61)
+
+        assertFalse(WinRules.isMarked(holed, index(0, 0), called = (1..75).toSet()))
+        assertTrue(WinRules.isMarked(holed, CardLayout.CENTER, called = emptySet()))
+        assertNull(WinRules.completedShape(holed, singleLine, topRow))
     }
 
     @Test
@@ -129,17 +168,9 @@ class WinRulesTest {
     }
 
     @Test
-    fun `custom shape with the center needs its number on a lucky card`() {
+    fun `custom regular shape never completes on a lucky card`() {
         val center = WinPattern(PatternId("p"), PatternName.Custom("Center"), listOf(setOf(index(1, 1), CardLayout.CENTER)))
 
-        assertNull(WinRules.completedShape(lucky, center, called = setOf(17)))
-        assertEquals(setOf(index(1, 1), CardLayout.CENTER), WinRules.completedShape(lucky, center, called = setOf(17, 35)))
-    }
-
-    @Test
-    fun `custom shape with a free cell never completes on a lucky card`() {
-        val topLeft = WinPattern(PatternId("p"), PatternName.Custom("Top left"), listOf(setOf(index(0, 0), index(0, 1))))
-
-        assertNull(WinRules.completedShape(lucky, topLeft, called = (1..75).toSet()))
+        assertNull(WinRules.completedShape(lucky, center, called = (1..75).toSet()))
     }
 }

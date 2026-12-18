@@ -61,7 +61,7 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 **Marking**
 - **AC-16:** Given a Call is recorded, then every valid Card in the Game that holds that number has that Cell marked, and the user sees it without leaving Play.
 - **AC-17:** Given a Call is recorded, then Play shows it with its letter (e.g. "B-7"; 1–15 B, 16–30 I, 31–45 N, 46–60 G, 61–75 O) and how many Cards it marked, including "not on any card" when it marked none. A Call that marks no Card is still recorded.
-- **AC-18:** Given a standard Card with a FREE center, then the center is shown marked from the start of play. On a lucky-numbers Card, FREE Cells are never shown marked.
+- **AC-18:** Given a standard Card with a FREE center, then the center is shown marked from the start of play. On a lucky-numbers Card, FREE Cells are never shown marked. *Spec [014](../014-lucky-numbers/spec.md) AC-23: on a regular Card only the FREE center counts.*
 - **AC-19:** Given a Game holds Drafts, when Play is shown, then Drafts are not listed and never marked, and Play shows how many incomplete Cards are not being checked (e.g. "2 incomplete cards are not being checked").
 - **AC-20:** Given a Game with 36 valid Cards, when the user enters a Call, then the marks on every Card and any Bingo appear with no noticeable delay, and scrolling the Cards stays smooth.
 
@@ -72,7 +72,7 @@ A player has a Game with their Cards typed in (spec 002), and the caller has sta
 
 **Bingo**
 - **AC-24:** Given an active Pattern that is not yet won, when a Call makes one or more valid Cards complete that Pattern, then that Pattern is won by each of those Cards, with that Call as the winning Call, and it shows as "Won" in Play.
-- **AC-25:** Given a standard Card, then a Pattern is complete when every Cell of any one of its shapes is marked, and the FREE center counts as marked. Given a lucky-numbers Card, then a Pattern is complete only when every Cell of one of its shapes holds a number and all of those numbers are called; a shape that contains a FREE Cell can never be completed on that Card. (Rules: [win patterns](../../references/bingo-rules-us-75.md#win-patterns-mvp).)
+- **AC-25:** Given a standard Card, then a Pattern is complete when every Cell of any one of its shapes is marked, and the FREE center counts as marked. Given a lucky-numbers Card, then a Pattern is complete only when every Cell of one of its shapes holds a number and all of those numbers are called; a shape that contains a FREE Cell can never be completed on that Card. (Rules: [win patterns](../../references/bingo-rules-us-75.md#win-patterns-mvp).) *Replaced by [spec 014](../014-lucky-numbers/spec.md) AC-21 to AC-23: a Card wins only Patterns of its own kind, and a lucky Card only the lucky Pattern of exactly its shape.*
 - **AC-26:** Given a Call produces one or more wins, then a Bingo! dialog appears at once. It lists every win from that Call: the Card (its label, or "Card N" as in spec 002 AC-5), the Pattern, and the Card itself with the Cells of the completed shape shown. One Call that completes several Patterns, on one Card or several, shows them all in one dialog.
 - **AC-27:** Given the Bingo! dialog, when the user dismisses it ("Keep playing"), then they return to Play with the number entry ready, and the wins stay recorded with their Card, Pattern, and winning Call.
 - **AC-28:** Given a Pattern is won, then later Calls that complete the same Pattern on another Card are not announced. If every active Pattern is won, Play says so, and Calls can still be entered.

@@ -30,6 +30,9 @@ public class FakeGameDao : GameDao {
     /** Active Patterns per Game id, for [observeActiveWithSetup]; a Game not listed has none. */
     public val activePatternCounts: MutableStateFlow<Map<String, Int>> = MutableStateFlow(emptyMap())
 
+    /** Lucky Cards per Game id (spec 014), for [observeActiveWithSetup]; a Game not listed has none. */
+    public val luckyCardCounts: MutableStateFlow<Map<String, Int>> = MutableStateFlow(emptyMap())
+
     /** Makes [getById], [observeFinished], [observeActiveWithSetup] and [observeCounts] throw, like a broken read. */
     public var readFailure: Exception? = null
     public var insertFailure: Exception? = null
@@ -59,10 +62,16 @@ public class FakeGameDao : GameDao {
 
     /** Cards come from [contents]; like [observeActive], in insertion order. Throws on [readFailure]. */
     override fun observeActiveWithSetup(): Flow<List<ActiveGameSetupRow>> =
-        combine(rows, contents, activePatternCounts) { list, cards, patterns ->
+        combine(rows, contents, activePatternCounts, luckyCardCounts) { list, cards, patterns, lucky ->
             readFailure?.let { throw it }
-            list.filter { it.finishedAtEpochMs == null }
-                .map { ActiveGameSetupRow(it, cardCount = cards[it.id]?.cardCount ?: 0, activePatternCount = patterns[it.id] ?: 0) }
+            list.filter { it.finishedAtEpochMs == null }.map {
+                ActiveGameSetupRow(
+                    game = it,
+                    cardCount = cards[it.id]?.cardCount ?: 0,
+                    luckyCardCount = lucky[it.id] ?: 0,
+                    activePatternCount = patterns[it.id] ?: 0,
+                )
+            }
         }
 
     override fun observeById(id: String): Flow<GameEntity?> = rows.map { list -> list.firstOrNull { it.id == id } }

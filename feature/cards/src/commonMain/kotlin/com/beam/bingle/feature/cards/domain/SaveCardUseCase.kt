@@ -4,6 +4,7 @@ import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.common.IdGenerator
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.GameId
@@ -65,6 +66,8 @@ internal class SaveCardUseCase(
             label = label,
             layout = stored,
             createdAt = previous?.createdAt ?: clock.now(),
+            // An edit keeps the kind: it never changes once saved (spec 014 AC-8). PR 2 lets a new Card be lucky.
+            kind = previous?.kind ?: CardKind.REGULAR,
         )
         return when (val saved = repository.save(card)) {
             is AppResult.Success -> SaveCardResult.Saved(card.id)

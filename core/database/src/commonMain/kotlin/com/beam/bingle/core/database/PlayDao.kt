@@ -127,8 +127,8 @@ public abstract class PlayDao {
 
     // Deleted Patterns too: a win on one keeps its name and shape (spec 005 AC-25).
     @Query(
-        "INSERT INTO finished_game_patterns (gameId, patternId, name, cells) " +
-            "SELECT :gameId, p.id, p.name, p.cells FROM custom_patterns p WHERE p.id IN " +
+        "INSERT INTO finished_game_patterns (gameId, patternId, name, cells, isLucky) " +
+            "SELECT :gameId, p.id, p.name, p.cells, p.isLucky FROM custom_patterns p WHERE p.id IN " +
             "(SELECT patternId FROM active_patterns WHERE gameId = :gameId UNION SELECT patternId FROM wins WHERE gameId = :gameId)",
     )
     protected abstract suspend fun copyCustomPatterns(gameId: String)

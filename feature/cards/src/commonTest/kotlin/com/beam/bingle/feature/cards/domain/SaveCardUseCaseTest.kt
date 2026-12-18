@@ -139,6 +139,16 @@ class SaveCardUseCaseTest {
         assertEquals(Instant.fromEpochMilliseconds(5), saved.createdAt)
     }
 
+    // Spec 014 AC-8: the kind never changes once saved.
+    @Test
+    fun `editing keeps the card's kind`() = runTest {
+        val repository = FakeCardRepository(testCard("a", kind = CardKind.LUCKY_NUMBERS))
+
+        useCase(repository).save(standardLayout().with(0, Cell.Number(15)), existing = CardId("a"))
+
+        assertEquals(CardKind.LUCKY_NUMBERS, repository.cards.value.single().kind)
+    }
+
     @Test
     fun `completing a draft updates it and keeps createdAt`() = runTest {
         val repository = FakeCardRepository(testCard("d", layout = standardLayout().with(0, Cell.Empty), createdAt = 5))
@@ -222,16 +232,16 @@ class SaveCardUseCaseTest {
         val saved = repository.cards.value.single()
         assertEquals(CardRules.withEmptyAsFree(typed), saved.layout)
         assertFalse(saved.isDraft)
-        assertEquals(CardKind.LUCKY_NUMBERS, saved.validation.kind)
+        assertEquals(CardKind.REGULAR, saved.kind) // spec 014 AC-8: the layout never makes it lucky
     }
 
     @Test
-    fun `a full card with the center left empty is saved as standard`() = runTest {
+    fun `a full card with the center left empty is saved with the center free`() = runTest {
         val repository = FakeCardRepository()
 
         useCase(repository).save(standardLayout().with(CardLayout.CENTER, Cell.Empty))
 
-        assertEquals(CardKind.STANDARD, repository.cards.value.single().validation.kind)
+        assertEquals(standardLayout(), repository.cards.value.single().layout)
     }
 
     @Test
