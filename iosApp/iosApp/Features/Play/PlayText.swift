@@ -15,8 +15,8 @@ enum PlayText {
         return String(localized: "finish_body \(calls) \(wins)")
     }
 
-    /// The label, or "Card N" as in Game detail.
+    /// The label, or "Card N" ("Lucky card N") as in Game detail.
     static func cardTitle(_ card: PlayCardUi) -> String {
-        BingleText.cardTitle(label: card.label, number: card.number)
+        BingleText.cardTitle(label: card.label, number: card.number, lucky: card.isLuckyNumbers)
     }
 }

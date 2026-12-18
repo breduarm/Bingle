@@ -120,8 +120,8 @@ private struct FinishedWins: View {
                 Text("finished_no_bingo")
             }
             ForEach(Array(wins.enumerated()), id: \.offset) { _, win in
-                let card = BingleText.cardTitle(label: win.cardLabel, number: win.cardNumber)
-                let pattern = BingleText.patternName(win.patternName)
+                let card = BingleText.cardTitle(label: win.cardLabel, number: win.cardNumber, lucky: win.isLuckyCard)
+                let pattern = BingleText.patternName(win.patternName, lucky: win.isLuckyPattern)
                 Text("finished_win \(card) \(pattern) \(BingleText.call(letter: win.call.letter, number: win.call.number))")
                     .accessibilityLabel(Text("finished_win_description \(card) \(pattern) \(win.call.letter) \(win.call.number)"))
             }
@@ -137,7 +137,7 @@ private struct FinishedPatterns: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("finished_patterns").font(.headline).accessibilityAddTraits(.isHeader)
             ForEach(patterns, id: \.id) { pattern in
-                let name = BingleText.patternName(pattern.name)
+                let name = BingleText.patternName(pattern.name, lucky: pattern.isLucky)
                 let result = String(localized: pattern.isWon ? "play_pattern_won" : "finished_pattern_not_won")
                 BingleTextTag(text: String(localized: "play_pattern_chip_won \(name) \(result)"), emphasized: pattern.isWon)
             }
@@ -175,18 +175,20 @@ private struct FinishedCalls: View {
 private struct FinishedCardView: View {
     let card: FinishedCardUi
 
-    private var title: String { BingleText.cardTitle(label: card.label, number: card.number) }
+    private var title: String { BingleText.cardTitle(label: card.label, number: card.number, lucky: card.isLuckyNumbers) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(verbatim: title).font(.headline).lineLimit(1)
                 if card.isDraft { BingleTag(text: "card_badge_incomplete", emphasized: true) }
+                // Spec 014 AC-28.
+                if card.isLuckyNumbers { BingleTag(text: "card_tag_lucky") }
             }
             if card.isDraft {
                 Text("finished_not_played").font(.subheadline)
             } else if !card.wins.isEmpty {
-                let names = card.wins.map { BingleText.patternName($0.patternName) }.joined(separator: ", ")
+                let names = card.wins.map { BingleText.patternName($0.patternName, lucky: $0.isLucky) }.joined(separator: ", ")
                 Text("finished_card_won \(names)").font(.subheadline)
             }
             ReadOnlyCardGridView(

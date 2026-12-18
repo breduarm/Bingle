@@ -39,10 +39,12 @@
 - [x] `/verify`, PR 3
 
 ## PR 4: iOS UI
-- [ ] The same screens in SwiftUI (AC-1 to AC-33)
-- [ ] String Catalog `en` + `es` (AC-35); VoiceOver check
-- [ ] Simulator run with screenshots; `/verify`, PR 4
+- [x] The same screens in SwiftUI (AC-1 to AC-33)
+- [x] String Catalog `en` + `es` (AC-35); labels checked in the simulator's accessibility tree
+- [ ] VoiceOver check on a device by the reviewer
+- [x] Simulator run with screenshots; `/verify`, PR 4
 
 ## Wrap-up
-- [ ] Screen flow updated (Android done in PR 3); spec `Done`; exec plan to `completed/`
+- [x] Screen flow updated (PR 3; it describes both platforms)
+- [ ] Spec `Done`; exec plan to `completed/`
 - [ ] Client reviews the new Spanish strings

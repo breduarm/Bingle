@@ -10,6 +10,8 @@ struct AppNavigation: View {
         /// confirmed (and stays locked) is never the one back returns to (AC-9).
         case setupGame(gameId: String, visit: UUID)
         case setupCards(gameId: String)
+        /// Setup step 3, the lucky Cards (spec 014 AC-1).
+        case setupLuckyCards(gameId: String)
         case setupPatterns(gameId: String)
         case gameDetail(gameId: String)
         case play(gameId: String)
@@ -17,8 +19,8 @@ struct AppNavigation: View {
         case finishedGame(gameId: String)
         case settings
         case patterns
-        /// `patternId` is nil for a new Pattern.
-        case patternEditor(patternId: String?)
+        /// `patternId` is nil for a new Pattern; `lucky` makes a new lucky Pattern (spec 014 AC-30a).
+        case patternEditor(patternId: String?, lucky: Bool)
     }
 
     @State private var path: [Route] = []
@@ -89,6 +91,12 @@ struct AppNavigation: View {
                     // AC-7, AC-8: Next or Skip for now. Back (the system one) returns to step 1.
                     SetupCardsView(gameId: gameId, onNext: {
                         guard path.last == .setupCards(gameId: gameId) else { return }
+                        path.append(.setupLuckyCards(gameId: gameId))
+                    })
+                case .setupLuckyCards(let gameId):
+                    // Spec 014 AC-1, AC-5: Next or Skip for now, on to the Patterns. Back returns to step 2.
+                    SetupCardsView(gameId: gameId, lucky: true, onNext: {
+                        guard path.last == .setupLuckyCards(gameId: gameId) else { return }
                         path.append(.setupPatterns(gameId: gameId))
                     })
                 case .setupPatterns(let gameId):
@@ -142,15 +150,16 @@ struct AppNavigation: View {
                 case .patterns:
                     PatternLibraryView(
                         onNewPattern: { openPatternEditor(nil) },
-                        onOpenPattern: { patternId in openPatternEditor(patternId) }
+                        onOpenPattern: { patternId in openPatternEditor(patternId) },
+                        onNewLuckyPattern: { openPatternEditor(nil, lucky: true) }
                     )
-                case .patternEditor(let patternId):
+                case .patternEditor(let patternId, let lucky):
                     // Saved, deleted or left: back to the library. Pops only the editor, once.
                     let close = {
-                        guard path.last == .patternEditor(patternId: patternId) else { return }
+                        guard path.last == .patternEditor(patternId: patternId, lucky: lucky) else { return }
                         path.removeLast()
                     }
-                    PatternEditorView(patternId: patternId, onSaved: { _ in close() }, onClose: close)
+                    PatternEditorView(patternId: patternId, lucky: lucky, onSaved: { _ in close() }, onClose: close)
                 }
             }
         }
@@ -163,15 +172,20 @@ struct AppNavigation: View {
             [.gameDetail(gameId: gameId)]
         case .cards:
             [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId)]
-        // Spec 014: the Lucky numbers step arrives with its screen (PR 4); until then it resumes at Patterns, as before.
-        case .luckyCards, .patterns:
-            [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId), .setupPatterns(gameId: gameId)]
+        // Spec 014 AC-33: a Game with a lucky Card resumes at step 4, one with regular Cards only at step 3.
+        case .luckyCards:
+            [.setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId), .setupLuckyCards(gameId: gameId)]
+        case .patterns:
+            [
+                .setupGame(gameId: gameId, visit: UUID()), .setupCards(gameId: gameId),
+                .setupLuckyCards(gameId: gameId), .setupPatterns(gameId: gameId),
+            ]
         }
     }
 
-    private func openPatternEditor(_ patternId: String?) {
+    private func openPatternEditor(_ patternId: String?, lucky: Bool = false) {
         // Only from the library, once: two quick taps on different rows can't push two editors.
         guard path.last == .patterns else { return }
-        path.append(.patternEditor(patternId: patternId))
+        path.append(.patternEditor(patternId: patternId, lucky: lucky))
     }
 }

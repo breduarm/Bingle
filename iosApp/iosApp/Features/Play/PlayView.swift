@@ -267,7 +267,7 @@ private struct PatternsHeader: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(state.activePatterns, id: \.id) { chip in
-                        let name = BingleText.patternName(chip.name)
+                        let name = BingleText.patternName(chip.name, lucky: chip.isLucky)
                         let status = String(localized: chip.isWon ? "play_pattern_won" : "play_pattern_open")
                         // Won is said in words, never by color alone.
                         BingleTextTag(text: chip.isWon ? String(localized: "play_pattern_chip_won \(name) \(status)") : name, emphasized: chip.isWon)
@@ -410,12 +410,20 @@ private struct CardsRow: View {
                 LazyHStack(alignment: .top, spacing: 8) {
                     ForEach(state.cards, id: \.id) { card in
                         let name = PlayText.cardTitle(card)
+                        // "Gold 7, Lucky numbers, won": the kind is said even when a label replaces "Lucky card N".
+                        let named = card.isLuckyNumbers ? String(localized: "play_card_lucky_description \(name)") : name
                         Button { send(PlayEventOpenCard(cardId: card.id)) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: name)
                                     .font(.caption2)
                                     .lineLimit(1)
                                 PlayCardGridView(card: card, compact: true)
+                                // Spec 014 AC-27: lucky Cards come after the regular ones, tagged. Below the grid, so
+                                // every grid in the row starts at the same height.
+                                if card.isLuckyNumbers {
+                                    // It wraps in the narrow Card rather than cut its words.
+                                    BingleTag(text: "card_tag_lucky")
+                                }
                             }
                             .frame(width: cardWidth)
                             .contentShape(Rectangle())
@@ -423,7 +431,7 @@ private struct CardsRow: View {
                         .buttonStyle(.plain)
                         // "Card 3, won", button; the Cells are not read one by one here.
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(card.wonCells.isEmpty ? Text(verbatim: name) : Text("play_card_won \(name)"))
+                        .accessibilityLabel(card.wonCells.isEmpty ? Text(verbatim: named) : Text("play_card_won \(named)"))
                         .accessibilityHint(Text("play_card_open_hint"))
                     }
                 }
@@ -467,6 +475,16 @@ private struct CardsRow: View {
 
 #Preview("Bingo") {
     BingoView(bingo: PlayPreviews.bingo, onDismiss: {})
+}
+
+#Preview("Lucky numbers won") {
+    NavigationStack {
+        PlayContent(state: PlayPreviews.luckyWon, title: "Friday at St. Mary's", send: { _ in })
+    }
+}
+
+#Preview("Lucky Bingo") {
+    BingoView(bingo: PlayPreviews.luckyBingo, onDismiss: {})
 }
 
 #Preview("Load error") {

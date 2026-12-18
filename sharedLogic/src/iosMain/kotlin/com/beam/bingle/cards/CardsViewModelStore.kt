@@ -37,11 +37,11 @@ class CardsViewModelStore : KoinComponent {
         provide("luckyCardList:$gameId", CardListViewModel::class) { get { parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS) } }
 
     /**
-     * A new lucky Card (spec 014 AC-6). To edit one, use [cardEditor]: an edited Card keeps its kind.
+     * A new lucky Card (spec 014 AC-6). Not named `new…`: Objective-C would see a `new` method, and Swift would get `doNew…`. To edit one, use [cardEditor]: an edited Card keeps its kind.
      *
      * @param regularPatternNames the regular built-ins' names as the app shows them, in `BuiltInPattern` order (AC-12).
      */
-    fun newLuckyCardEditor(gameId: String, regularPatternNames: List<String>): CardEditorViewModel =
+    fun luckyCardEditor(gameId: String, regularPatternNames: List<String>): CardEditorViewModel =
         provide("luckyCardEditor:$gameId", CardEditorViewModel::class) {
             get { parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS, RegularPatternNames(regularPatternNames)) }
         }

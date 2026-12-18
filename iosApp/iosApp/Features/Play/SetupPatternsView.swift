@@ -1,8 +1,8 @@
 import SwiftUI
 import Shared
 
-/// Setup step 3 (spec 012 AC-10 to AC-12): the Pattern picker as a full screen. "Done" saves and goes on to
-/// Game detail; back returns to step 2 with nothing saved.
+/// Setup step 4 (spec 012 AC-10 to AC-12, spec 014 AC-15 to AC-17): the Pattern picker as a full screen, with the
+/// Game's lucky Patterns already ticked. "Done" saves and goes on to Game detail; back returns to step 3 with nothing saved.
 struct SetupPatternsView: View {
     @State private var model: GamePatternsModel
     private let onDone: () -> Void
@@ -57,6 +57,26 @@ struct SetupPatternsContent: View {
 #Preview("Picker") {
     NavigationStack {
         SetupPatternsContent(state: previewState(picker: previewPicker), send: { _ in })
+    }
+}
+
+/// Spec 014 AC-15, AC-16: the Game's lucky Patterns in their own section, already ticked.
+#Preview("Lucky numbers") {
+    let picker = PatternPickerUi(
+        options: previewPicker.options.map {
+            PatternOptionUi(id: $0.id, name: $0.name, preview: $0.preview, isSelected: false, isWon: false, isLucky: false)
+        },
+        canConfirm: true,
+        canCreate: true,
+        savesOnTap: false,
+        needsOneHint: false,
+        luckyOptions: [
+            PatternOptionUi(id: "lucky_plus", name: PatternNameCustom(text: "+"), preview: previewCells([2, 7, 10, 11, 13, 14, 17, 22]),
+                            isSelected: true, isWon: false, isLucky: true),
+        ]
+    )
+    return NavigationStack {
+        SetupPatternsContent(state: previewState(picker: picker), send: { _ in })
     }
 }
 

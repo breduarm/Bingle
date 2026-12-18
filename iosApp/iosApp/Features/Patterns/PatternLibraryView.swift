@@ -5,18 +5,21 @@ struct PatternLibraryView: View {
     @State private var model = PatternLibraryModel()
     let onNewPattern: () -> Void
     let onOpenPattern: (String) -> Void
+    let onNewLuckyPattern: () -> Void
 
     var body: some View {
-        PatternLibraryContent(state: model.state, onNewPattern: onNewPattern, onOpenPattern: onOpenPattern)
+        PatternLibraryContent(state: model.state, onNewPattern: onNewPattern, onOpenPattern: onOpenPattern, onNewLuckyPattern: onNewLuckyPattern)
             .task { await model.observe() }
     }
 }
 
-/// Built-ins first, then the user's own by name, or an empty state (spec 005 AC-3 to AC-7). Stateless and previewable.
+/// Built-ins first, then the user's own by name, or an empty state (spec 005 AC-3 to AC-7). Then the "Lucky numbers"
+/// section: the lucky built-ins, the user's lucky Patterns and "New lucky pattern" (spec 014 AC-30). Stateless and previewable.
 struct PatternLibraryContent: View {
     let state: PatternLibraryUiState
     let onNewPattern: () -> Void
     let onOpenPattern: (String) -> Void
+    let onNewLuckyPattern: () -> Void
 
     var body: some View {
         content
@@ -56,6 +59,15 @@ struct PatternLibraryContent: View {
                                 .foregroundStyle(.primary)
                         }
                     }
+                }
+                Section("card_tag_lucky") {
+                    ForEach(content.luckyBuiltIns, id: \.id) { row in PatternRow(row: row) }
+                    ForEach(content.lucky, id: \.id) { row in
+                        Button { onOpenPattern(row.id) } label: { PatternRow(row: row) }
+                            .foregroundStyle(.primary)
+                    }
+                    Button("action_new_lucky_pattern", systemImage: "plus", action: onNewLuckyPattern)
+                        .frame(minHeight: 48)
                 }
             }
         }
@@ -101,8 +113,8 @@ private struct PatternRow: View {
 
 // Previews. The states are built by hand: the rules that produce them live in the shared ViewModel.
 
-private func previewRow(_ id: String, _ name: PatternName, _ cells: [Int32], builtIn: Bool) -> PatternRowUi {
-    PatternRowUi(id: id, name: name, cells: cells.map { KotlinInt(int: $0) }, cellCount: Int32(cells.count), isBuiltIn: builtIn, isLucky: false)
+private func previewRow(_ id: String, _ name: PatternName, _ cells: [Int32], builtIn: Bool, lucky: Bool = false) -> PatternRowUi {
+    PatternRowUi(id: id, name: name, cells: cells.map { KotlinInt(int: $0) }, cellCount: Int32(cells.count), isBuiltIn: builtIn, isLucky: lucky)
 }
 
 private let previewBuiltIns = [
@@ -121,11 +133,16 @@ private let previewBuiltIns = [
                     previewRow("t", PatternNameCustom(text: "Letter T"), [0, 1, 2, 3, 4, 7, 12, 17, 22], builtIn: false),
                     previewRow("p", PatternNameCustom(text: "Postage stamp, top left and a long name"), [0, 1, 5, 6], builtIn: false),
                 ],
-                luckyBuiltIns: [],
-                lucky: []
+                luckyBuiltIns: [
+                    previewRow("lucky_plus", PatternNameCustom(text: "+"), [2, 7, 10, 11, 13, 14, 17, 22], builtIn: true, lucky: true),
+                ],
+                lucky: [
+                    previewRow("l", PatternNameCustom(text: "Corners and center"), [0, 4, 12, 20, 24], builtIn: false, lucky: true),
+                ]
             ),
             onNewPattern: {},
-            onOpenPattern: { _ in }
+            onOpenPattern: { _ in },
+            onNewLuckyPattern: {}
         )
     }
 }
@@ -135,13 +152,14 @@ private let previewBuiltIns = [
         PatternLibraryContent(
             state: PatternLibraryUiStateContent(builtIns: previewBuiltIns, custom: [], luckyBuiltIns: [], lucky: []),
             onNewPattern: {},
-            onOpenPattern: { _ in }
+            onOpenPattern: { _ in },
+            onNewLuckyPattern: {}
         )
     }
 }
 
 #Preview("Error") {
     NavigationStack {
-        PatternLibraryContent(state: PatternLibraryUiStateError.shared, onNewPattern: {}, onOpenPattern: { _ in })
+        PatternLibraryContent(state: PatternLibraryUiStateError.shared, onNewPattern: {}, onOpenPattern: { _ in }, onNewLuckyPattern: {})
     }
 }

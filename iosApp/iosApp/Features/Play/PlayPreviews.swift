@@ -3,7 +3,8 @@ import Shared
 /// Sample states for the Play previews. Kotlin defaults don't reach Swift, so each state lists every field.
 enum PlayPreviews {
     static func card(
-        id: String, number: Int32, label: String? = nil, marked: Set<Int32> = [14, 16, 17, 18, 61], won: Set<Int32> = []
+        id: String, number: Int32, label: String? = nil, marked: Set<Int32> = [14, 16, 17, 18, 61], won: Set<Int32> = [],
+        lucky: Bool = false
     ) -> PlayCardUi {
         let numbers: [Int32?] = [14, 16, 31, 46, 61, 3, 17, 32, 47, 62, 11, 18, nil, 48, 63, 1, 19, 33, 49, 64, 7, 20, 34, 50, 65]
         let letters = ["B", "I", "N", "G", "O"]
@@ -20,7 +21,7 @@ enum PlayPreviews {
         return PlayCardUi(
             id: id, label: label, number: number, cells: cells,
             wonCells: won.sorted().map { KotlinInt(int: $0) },
-            isLuckyNumbers: false
+            isLuckyNumbers: lucky
         )
     }
 
@@ -124,6 +125,29 @@ enum PlayPreviews {
             patternName: PatternNameBuiltIn(pattern: .singleLine),
             winningCells: [1, 6, 11, 16, 21].map { KotlinInt(int: $0) },
             isLuckyPattern: false
+        ),
+    ])
+}
+
+extension PlayPreviews {
+    /// Spec 014 AC-24, AC-27: a lucky win, its chip and the tagged lucky Card after the regular ones.
+    static let luckyWon = state(
+        activePatterns: [
+            PatternChipUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), isWon: false, isLucky: false),
+            PatternChipUi(id: "pair", name: PatternNameCustom(text: "Diagonal ends"), isWon: true, isLucky: true),
+        ],
+        called: [14, 65],
+        latestCall: LatestCallUi(call: CallUi(number: 65, letter: "O"), markedCards: 2),
+        callCount: 2,
+        cards: [card(id: "a", number: 1, marked: [14, 65]), card(id: "l", number: 1, marked: [14, 65], won: [0, 24], lucky: true)]
+    )
+
+    static let luckyBingo = BingoUi(wins: [
+        WinUi(
+            card: card(id: "l", number: 1, marked: [14, 65], won: [0, 24], lucky: true),
+            patternName: PatternNameCustom(text: "Diagonal ends"),
+            winningCells: [0, 24].map { KotlinInt(int: $0) },
+            isLuckyPattern: true
         ),
     ])
 }

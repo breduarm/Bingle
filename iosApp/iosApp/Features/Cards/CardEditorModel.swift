@@ -13,8 +13,17 @@ final class CardEditorModel {
     @ObservationIgnored private let viewModel: CardEditorViewModel
 
     /// - Parameter cardId: the Card or Draft to edit, or nil for a new Card.
-    init(gameId: String, cardId: String?) {
-        viewModel = store.cardEditor(gameId: gameId, cardId: cardId)
+    /// - Parameter lucky: a new lucky Card (spec 014 AC-6). An edited Card keeps its kind. The regular built-ins' names are
+    ///   this app's strings, so a lucky Card of a built-in's shape names its Pattern in the shown language (AC-12).
+    init(gameId: String, cardId: String?, lucky: Bool = false) {
+        let names = BingleText.builtInPatternNames
+        viewModel = if let cardId {
+            store.cardEditor(gameId: gameId, cardId: cardId, regularPatternNames: names)
+        } else if lucky {
+            store.luckyCardEditor(gameId: gameId, regularPatternNames: names)
+        } else {
+            store.cardEditor(gameId: gameId, cardId: nil)
+        }
         state = viewModel.uiState.value
     }
 

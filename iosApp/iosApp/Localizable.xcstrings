@@ -18,6 +18,23 @@
         }
       }
     },
+    "action_add_lucky_card" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add lucky card"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agregar cartón de la suerte"
+          }
+        }
+      }
+    },
     "action_cancel" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -235,6 +252,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Más opciones"
+          }
+        }
+      }
+    },
+    "action_new_lucky_pattern" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New lucky pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego de la suerte"
           }
         }
       }
@@ -1161,6 +1195,23 @@
         }
       }
     },
+    "editor_cell_in_pattern" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "en el modo de juego"
+          }
+        }
+      }
+    },
     "editor_cell_marker" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1191,6 +1242,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "fuera del rango de %1$d a %2$d"
+          }
+        }
+      }
+    },
+    "editor_cell_route_marker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "•"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "•"
           }
         }
       }
@@ -1627,6 +1695,142 @@
         }
       }
     },
+    "editor_lucky_pattern_choose" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elegir un modo de juego"
+          }
+        }
+      }
+    },
+    "editor_lucky_pattern_description %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern: %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de juego: %1$@"
+          }
+        }
+      }
+    },
+    "editor_lucky_pattern_hint" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing follows the pattern's cells. Tap another cell to use your own shape."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al escribir se siguen las casillas del modo de juego. Toca otra casilla para usar tu propia figura."
+          }
+        }
+      }
+    },
+    "editor_lucky_pattern_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo de juego"
+          }
+        }
+      }
+    },
+    "editor_lucky_pattern_none" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguno"
+          }
+        }
+      }
+    },
+    "editor_lucky_shape_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type numbers to make the shape."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escribe números para formar la figura."
+          }
+        }
+      }
+    },
+    "editor_lucky_shape_label" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This card's shape"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Figura de este cartón"
+          }
+        }
+      }
+    },
+    "editor_lucky_shape_new" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego"
+          }
+        }
+      }
+    },
     "editor_make_free" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1657,6 +1861,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convertir en número"
+          }
+        }
+      }
+    },
+    "editor_name_pattern_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This card's shape is a new lucky pattern. Give it a name to save the card."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La figura de este cartón es un nuevo modo de juego de la suerte. Ponle un nombre para guardar el cartón."
+          }
+        }
+      }
+    },
+    "editor_name_pattern_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name this pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponle nombre a este modo de juego"
           }
         }
       }
@@ -1712,6 +1950,23 @@
         }
       }
     },
+    "editor_title_edit_lucky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit lucky card"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar cartón de la suerte"
+          }
+        }
+      }
+    },
     "editor_title_new" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1725,6 +1980,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuevo cartón"
+          }
+        }
+      }
+    },
+    "editor_title_new_lucky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New lucky card"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo cartón de la suerte"
           }
         }
       }
@@ -2515,6 +2787,57 @@
         }
       }
     },
+    "lucky_card_row_default %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lucky card %1$d"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cartón de la suerte %1$d"
+          }
+        }
+      }
+    },
+    "lucky_cards_empty" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No lucky numbers cards yet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay cartones de números de la suerte"
+          }
+        }
+      }
+    },
+    "lucky_cards_empty_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each lucky numbers card wins only its own shape."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada cartón de números de la suerte gana solo con su propia figura."
+          }
+        }
+      }
+    },
     "pattern_blackout" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2750,6 +3073,23 @@
         }
       }
     },
+    "pattern_editor_shape_locked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A lucky pattern's shape can't be changed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La figura de un modo de juego de la suerte no se puede cambiar."
+          }
+        }
+      }
+    },
     "pattern_editor_title_edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2767,6 +3107,23 @@
         }
       }
     },
+    "pattern_editor_title_edit_lucky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit lucky pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar modo de juego de la suerte"
+          }
+        }
+      }
+    },
     "pattern_editor_title_new" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2780,6 +3137,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nuevo modo de juego"
+          }
+        }
+      }
+    },
+    "pattern_editor_title_new_lucky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New lucky pattern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuevo modo de juego de la suerte"
           }
         }
       }
@@ -3022,6 +3396,23 @@
         }
       }
     },
+    "pattern_name_lucky %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (Lucky numbers)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (Números de la suerte)"
+          }
+        }
+      }
+    },
     "pattern_same_shape_body" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3052,6 +3443,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Misma figura que %@"
+          }
+        }
+      }
+    },
+    "pattern_shape_taken_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two lucky patterns can't share a shape. Change the cells to save this one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos modos de juego de la suerte no pueden tener la misma figura. Cambia las casillas para guardar este."
+          }
+        }
+      }
+    },
+    "pattern_shape_taken_title %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same shape as %1$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misma figura que %1$@"
           }
         }
       }
@@ -3518,6 +3943,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, columnas B I N G O"
+          }
+        }
+      }
+    },
+    "play_card_lucky_description %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Lucky numbers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, Números de la suerte"
           }
         }
       }
@@ -4029,6 +4471,40 @@
         }
       }
     },
+    "setup_lucky_body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lucky numbers cards play their own shape. Skip this step if you have none."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada cartón de números de la suerte juega su propia figura. Omite este paso si no tienes ninguno."
+          }
+        }
+      }
+    },
+    "setup_lucky_title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add your lucky numbers cards"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrega tus cartones de números de la suerte"
+          }
+        }
+      }
+    },
     "setup_step_cards" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4076,6 +4552,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Partida"
+          }
+        }
+      }
+    },
+    "setup_step_lucky" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lucky numbers"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Números de la suerte"
           }
         }
       }

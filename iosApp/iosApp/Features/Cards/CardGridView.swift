@@ -61,6 +61,16 @@ private struct CardCellView: View {
                 .minimumScaleFactor(0.5)
                 .padding(.horizontal, 2)
                 .frame(minWidth: 48, maxWidth: .infinity, minHeight: 48, maxHeight: .infinity)
+                // A Cell of the chosen lucky Pattern (spec 014 AC-7b): tinted, with a dot, and said by VoiceOver,
+                // so not by color alone.
+                if cell.isInRoute {
+                    Text("editor_cell_route_marker")
+                        .font(.caption.bold())
+                        .foregroundStyle(BingleColors.focus)
+                        .padding(4)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                        .accessibilityHidden(true)
+                }
                 if needsAttention {
                     Text("editor_cell_marker")
                         .font(.caption.bold())
@@ -69,10 +79,7 @@ private struct CardCellView: View {
                 }
             }
             .aspectRatio(1, contentMode: .fit)
-            .background(
-                cell.isFree ? BingleColors.freeCellBackground : BingleColors.cellBackground,
-                in: RoundedRectangle(cornerRadius: 6)
-            )
+            .background(background, in: RoundedRectangle(cornerRadius: 6))
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(borderColor, lineWidth: borderWidth))
         }
         .buttonStyle(.plain)
@@ -86,6 +93,11 @@ private struct CardCellView: View {
                 send(CardEditorEventMakeFree(index: Int32(index)))
             }
         }
+    }
+
+    private var background: Color {
+        if cell.isFree { return BingleColors.freeCellBackground }
+        return cell.isInRoute ? BingleColors.routeCellBackground : BingleColors.cellBackground
     }
 
     private var borderColor: Color {
@@ -111,6 +123,9 @@ private struct CardCellView: View {
         }
         if isDuplicate {
             parts.append(String(localized: "editor_cell_duplicate"))
+        }
+        if cell.isInRoute {
+            parts.append(String(localized: "editor_cell_in_pattern"))
         }
         return parts.joined(separator: ", ")
     }

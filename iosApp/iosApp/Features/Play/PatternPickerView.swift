@@ -78,6 +78,14 @@ struct PatternPickerList<Header: View>: View {
             } footer: {
                 Text("picker_body")
             }
+            // Spec 014 AC-15: the Game's lucky Patterns under a visible heading; hidden when it has none.
+            if !picker.luckyOptions.isEmpty {
+                Section("card_tag_lucky") {
+                    ForEach(picker.luckyOptions, id: \.id) { option in
+                        PatternOptionRow(option: option) { actions.onToggle(option.id) }
+                    }
+                }
+            }
             Section {
                 Button("picker_new_pattern") { isCreatingPattern = true }
                     .frame(minHeight: 48)
