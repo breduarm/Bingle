@@ -285,4 +285,34 @@
     <string name="setup_cards_body">Escribe cada cartón de papel. También puedes agregar cartones después desde la página de la partida.</string>
     <string name="detail_patterns_title">Modos de juego</string>
     <string name="detail_patterns_error">No se pudieron cargar los modos de juego.</string>
+    <!-- Spec 014: lucky numbers -->
+    <string name="setup_step_lucky">Números de la suerte</string>
+    <string name="setup_lucky_title">Agrega tus cartones de números de la suerte</string>
+    <string name="setup_lucky_body">Cada cartón de números de la suerte juega su propia figura. Omite este paso si no tienes ninguno.</string>
+    <string name="action_add_lucky_card">Agregar cartón de la suerte</string>
+    <string name="lucky_card_row_default">Cartón de la suerte %1$d</string>
+    <string name="lucky_cards_empty">Aún no hay cartones de números de la suerte</string>
+    <string name="lucky_cards_empty_body">Cada cartón de números de la suerte gana solo con su propia figura.</string>
+    <string name="editor_title_new_lucky">Nuevo cartón de la suerte</string>
+    <string name="editor_title_edit_lucky">Editar cartón de la suerte</string>
+    <string name="editor_lucky_pattern_label">Modo de juego</string>
+    <string name="editor_lucky_pattern_none">Ninguno</string>
+    <string name="editor_lucky_pattern_choose">Elegir un modo de juego</string>
+    <string name="editor_lucky_pattern_hint">Al escribir se siguen las casillas del modo de juego. Toca otra casilla para usar tu propia figura.</string>
+    <string name="editor_lucky_shape_label">Figura de este cartón</string>
+    <string name="editor_lucky_shape_new">Nuevo modo de juego</string>
+    <string name="editor_lucky_shape_empty">Escribe números para formar la figura.</string>
+    <string name="editor_cell_in_pattern">en el modo de juego</string>
+    <string name="editor_name_pattern_title">Ponle nombre a este modo de juego</string>
+    <string name="editor_name_pattern_body">La figura de este cartón es un nuevo modo de juego de la suerte. Ponle un nombre para guardar el cartón.</string>
+    <string name="action_new_lucky_pattern">Nuevo modo de juego de la suerte</string>
+    <string name="pattern_editor_title_new_lucky">Nuevo modo de juego de la suerte</string>
+    <string name="pattern_editor_title_edit_lucky">Editar modo de juego de la suerte</string>
+    <string name="pattern_editor_shape_locked">La figura de un modo de juego de la suerte no se puede cambiar.</string>
+    <string name="pattern_shape_taken_title">Misma figura que %1$s</string>
+    <string name="pattern_shape_taken_body">Dos modos de juego de la suerte no pueden tener la misma figura. Cambia las casillas para guardar este.</string>
+    <string name="pattern_name_lucky">%1$s (Números de la suerte)</string>
+    <string name="play_card_lucky_description">%1$s, Números de la suerte</string>
+    <string name="editor_lucky_pattern_description">Modo de juego: %1$s</string>
+    <string name="editor_cell_route_marker">•</string>
 </resources>

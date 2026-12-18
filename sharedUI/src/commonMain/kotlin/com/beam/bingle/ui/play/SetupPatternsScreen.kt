@@ -132,6 +132,19 @@ private fun SetupPatternsPreview() = BingleTheme {
     SetupPatternsScreen(GamePatternsUiState(isLoading = false, picker = previewPicker), onEvent = {}, onBack = {}, onNewPattern = {})
 }
 
+/** Spec 014 AC-15, AC-16: the Game's lucky Patterns in their own section, already ticked. */
+@Preview
+@Composable
+private fun SetupPatternsLuckyPreview() = BingleTheme {
+    val picker = previewPicker.copy(
+        options = previewPicker.options.map { it.copy(isSelected = false) },
+        luckyOptions = listOf(
+            PatternOptionUi("lucky_plus", PatternName.Custom("+"), listOf(2, 7, 10, 11, 13, 14, 17, 22), isSelected = true, isWon = false, isLucky = true),
+        ),
+    )
+    SetupPatternsScreen(GamePatternsUiState(isLoading = false, picker = picker), onEvent = {}, onBack = {}, onNewPattern = {})
+}
+
 @Preview
 @Composable
 private fun SetupPatternsLoadingPreview() = BingleTheme {

@@ -35,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_edit_game
 import bingle.sharedui.generated.resources.card_badge_incomplete
+import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.finished_call
 import bingle.sharedui.generated.resources.finished_call_description
 import bingle.sharedui.generated.resources.finished_calls
@@ -199,8 +200,8 @@ private fun Wins(wins: List<FinishedWinUi>) {
             Text(stringResource(Res.string.finished_no_bingo), style = MaterialTheme.typography.bodyLarge)
         }
         wins.forEach { win ->
-            val card = cardTitle(win.cardLabel, win.cardNumber)
-            val pattern = patternName(win.patternName)
+            val card = cardTitle(win.cardLabel, win.cardNumber, win.isLuckyCard)
+            val pattern = patternName(win.patternName, win.isLuckyPattern)
             val description = stringResource(Res.string.finished_win_description, card, pattern, win.call.letter, win.call.number)
             Text(
                 stringResource(Res.string.finished_win, card, pattern, callText(win.call.letter, win.call.number)),
@@ -223,7 +224,7 @@ private fun Patterns(patterns: List<PatternResultUi>) {
         ) {
             patterns.forEach { pattern ->
                 val result = stringResource(if (pattern.isWon) Res.string.play_pattern_won else Res.string.finished_pattern_not_won)
-                BingleTag(stringResource(Res.string.play_pattern_chip_won, patternName(pattern.name), result))
+                BingleTag(stringResource(Res.string.play_pattern_chip_won, patternName(pattern.name, pattern.isLucky), result))
             }
         }
     }
@@ -266,16 +267,17 @@ private fun Calls(calls: List<FinishedCallUi>) {
  */
 @Composable
 private fun FinishedCard(card: FinishedCardUi) {
-    val title = cardTitle(card.label, card.number)
+    val title = cardTitle(card.label, card.number, card.isLuckyNumbers)
     Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
             Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (card.isLuckyNumbers) BingleTag(stringResource(Res.string.card_tag_lucky))
             if (card.isDraft) BingleTag(stringResource(Res.string.card_badge_incomplete))
         }
         when {
             card.isDraft -> Text(stringResource(Res.string.finished_not_played), style = MaterialTheme.typography.bodyMedium)
             card.wins.isNotEmpty() -> Text(
-                stringResource(Res.string.finished_card_won, card.wins.map { patternName(it.patternName) }.joinToString(", ")),
+                stringResource(Res.string.finished_card_won, card.wins.map { patternName(it.patternName, it.isLucky) }.joinToString(", ")),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

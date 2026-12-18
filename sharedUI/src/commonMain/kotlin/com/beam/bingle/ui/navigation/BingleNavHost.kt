@@ -14,6 +14,7 @@ import androidx.navigation.toRoute
 import com.beam.bingle.feature.games.domain.SetupStep
 import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.cards.SetupCardsRoute
+import com.beam.bingle.ui.cards.SetupLuckyCardsRoute
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.EditGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
@@ -44,7 +45,11 @@ internal data class SetupGame(val gameId: String)
 @Serializable
 internal data class SetupCards(val gameId: String)
 
-/** Setup step 3 (spec 012 AC-10 to AC-12). */
+/** Setup step 3: the lucky Cards (spec 014 AC-3 to AC-5). */
+@Serializable
+internal data class SetupLuckyCards(val gameId: String)
+
+/** Setup step 4 (spec 012 AC-10 to AC-12, spec 014 AC-1). */
 @Serializable
 internal data class SetupPatterns(val gameId: String)
 
@@ -74,17 +79,17 @@ internal data object Patterns
 
 /**
  * [patternId] is null for a new Pattern. [fromPicker]: a save hands the new Pattern back to the picker below it: Play,
- * setup step 3 or Game detail (spec 005 AC-28, spec 012).
+ * setup step 4 or Game detail (spec 005 AC-28, spec 012). [lucky]: a new lucky Pattern (spec 014 AC-30a).
  */
 @Serializable
-internal data class PatternEditor(val patternId: String? = null, val fromPicker: Boolean = false)
+internal data class PatternEditor(val patternId: String? = null, val fromPicker: Boolean = false, val lucky: Boolean = false)
 
 /** The saved-state key a picker's screen reads for a Pattern created from it. */
 private const val CREATED_PATTERN_KEY = "createdPatternId"
 
-/** [cardId] is null for a new Card. */
+/** [cardId] is null for a new Card. [lucky]: a new lucky Card (spec 014 AC-6); an edited Card keeps its own kind. */
 @Serializable
-internal data class CardEditor(val gameId: String, val cardId: String? = null)
+internal data class CardEditor(val gameId: String, val cardId: String? = null, val lucky: Boolean = false)
 
 @Composable
 fun BingleNavHost() {
@@ -137,6 +142,17 @@ fun BingleNavHost() {
                 gameId = gameId,
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
+                // Spec 014 AC-2: on to the Lucky numbers step.
+                onNext = { if (entry.isResumed()) navController.navigate(SetupLuckyCards(gameId)) },
+                onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
+        composable<SetupLuckyCards> { entry ->
+            val gameId = entry.toRoute<SetupLuckyCards>().gameId
+            SetupLuckyCardsRoute(
+                gameId = gameId,
+                onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId, lucky = true)) },
+                onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onNext = { if (entry.isResumed()) navController.navigate(SetupPatterns(gameId)) },
                 onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
             )
@@ -165,6 +181,7 @@ fun BingleNavHost() {
                 gameId = gameId,
                 // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
+                onAddLuckyCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId, lucky = true)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
                 onEditGame = { if (entry.isResumed()) navController.navigate(EditGame(gameId)) },
@@ -222,6 +239,7 @@ fun BingleNavHost() {
         composable<Patterns> { entry ->
             PatternLibraryRoute(
                 onNewPattern = { if (entry.isResumed()) navController.navigate(PatternEditor()) },
+                onNewLuckyPattern = { if (entry.isResumed()) navController.navigate(PatternEditor(lucky = true)) },
                 onOpenPattern = { patternId -> if (entry.isResumed()) navController.navigate(PatternEditor(patternId)) },
             )
         }
@@ -229,6 +247,7 @@ fun BingleNavHost() {
             val route = entry.toRoute<PatternEditor>()
             PatternEditorRoute(
                 patternId = route.patternId,
+                lucky = route.lucky,
                 onSaved = { patternId ->
                     if (navController.currentBackStackEntry == entry) {
                         if (route.fromPicker) navController.previousBackStackEntry?.savedStateHandle?.set(CREATED_PATTERN_KEY, patternId)
@@ -244,6 +263,7 @@ fun BingleNavHost() {
             CardEditorRoute(
                 gameId = route.gameId,
                 cardId = route.cardId,
+                lucky = route.lucky,
                 // Pops only the editor: a repeated Close can never pop Game detail.
                 onClose = { navController.popBackStack<CardEditor>(inclusive = true) },
             )
@@ -262,10 +282,16 @@ private fun NavController.openGame(gameId: String, step: SetupStep) {
             navigate(SetupGame(gameId))
             navigate(SetupCards(gameId))
         }
-        // Spec 014: the Lucky numbers step arrives with its screen (PR 3); until then it resumes at Patterns, as before.
-        SetupStep.LuckyCards, SetupStep.Patterns -> {
+        // Spec 014 AC-33.
+        SetupStep.LuckyCards -> {
             navigate(SetupGame(gameId))
             navigate(SetupCards(gameId))
+            navigate(SetupLuckyCards(gameId))
+        }
+        SetupStep.Patterns -> {
+            navigate(SetupGame(gameId))
+            navigate(SetupCards(gameId))
+            navigate(SetupLuckyCards(gameId))
             navigate(SetupPatterns(gameId))
         }
     }

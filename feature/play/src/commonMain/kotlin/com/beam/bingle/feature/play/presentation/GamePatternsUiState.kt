@@ -18,7 +18,13 @@ data class GamePatternsUiState(
     val picker: PatternPickerUi? = null,
     val saveFailed: Boolean = false,
     val bingo: BingoUi? = null,
-)
+) {
+    /** The regular active Patterns, drawn first (spec 014 AC-25). */
+    val activeRegular: List<ActivePatternUi> get() = active.filterNot { it.isLucky }
+
+    /** The lucky active Patterns, the "Lucky numbers" group after the regular ones (spec 014 AC-25). */
+    val activeLucky: List<ActivePatternUi> get() = active.filter { it.isLucky }
+}
 
 /**
  * @property preview the cell indices of the shape to draw on a 5×5 grid, row-major.

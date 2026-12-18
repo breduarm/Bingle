@@ -284,4 +284,34 @@
     <string name="setup_cards_body">Type each paper card. You can also add cards later from the game page.</string>
     <string name="detail_patterns_title">Patterns</string>
     <string name="detail_patterns_error">Couldn't load the patterns.</string>
+    <!-- Spec 014: lucky numbers -->
+    <string name="setup_step_lucky">Lucky numbers</string>
+    <string name="setup_lucky_title">Add your lucky numbers cards</string>
+    <string name="setup_lucky_body">Lucky numbers cards play their own shape. Skip this step if you have none.</string>
+    <string name="action_add_lucky_card">Add lucky card</string>
+    <string name="lucky_card_row_default">Lucky card %1$d</string>
+    <string name="lucky_cards_empty">No lucky numbers cards yet</string>
+    <string name="lucky_cards_empty_body">Each lucky numbers card wins only its own shape.</string>
+    <string name="editor_title_new_lucky">New lucky card</string>
+    <string name="editor_title_edit_lucky">Edit lucky card</string>
+    <string name="editor_lucky_pattern_label">Pattern</string>
+    <string name="editor_lucky_pattern_none">None</string>
+    <string name="editor_lucky_pattern_choose">Choose a pattern</string>
+    <string name="editor_lucky_pattern_hint">Typing follows the pattern's cells. Tap another cell to use your own shape.</string>
+    <string name="editor_lucky_shape_label">This card's shape</string>
+    <string name="editor_lucky_shape_new">New pattern</string>
+    <string name="editor_lucky_shape_empty">Type numbers to make the shape.</string>
+    <string name="editor_cell_in_pattern">in pattern</string>
+    <string name="editor_name_pattern_title">Name this pattern</string>
+    <string name="editor_name_pattern_body">This card's shape is a new lucky pattern. Give it a name to save the card.</string>
+    <string name="action_new_lucky_pattern">New lucky pattern</string>
+    <string name="pattern_editor_title_new_lucky">New lucky pattern</string>
+    <string name="pattern_editor_title_edit_lucky">Edit lucky pattern</string>
+    <string name="pattern_editor_shape_locked">A lucky pattern's shape can't be changed.</string>
+    <string name="pattern_shape_taken_title">Same shape as %1$s</string>
+    <string name="pattern_shape_taken_body">Two lucky patterns can't share a shape. Change the cells to save this one.</string>
+    <string name="pattern_name_lucky">%1$s (Lucky numbers)</string>
+    <string name="play_card_lucky_description">%1$s, Lucky numbers</string>
+    <string name="editor_lucky_pattern_description">Pattern: %1$s</string>
+    <string name="editor_cell_route_marker">•</string>
 </resources>

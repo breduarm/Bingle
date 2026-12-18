@@ -23,11 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_close
+import bingle.sharedui.generated.resources.card_tag_lucky
 import bingle.sharedui.generated.resources.picker_body
 import bingle.sharedui.generated.resources.picker_confirm
 import bingle.sharedui.generated.resources.picker_needs_one
@@ -113,6 +114,15 @@ internal fun PatternPickerContent(
         }
         Text(stringResource(Res.string.picker_body), style = MaterialTheme.typography.bodyMedium)
         picker.options.forEach { option -> PatternOption(option, actions.onToggle) }
+        // Spec 014 AC-15: the Game's lucky Patterns under a visible heading; hidden when it has none.
+        if (picker.luckyOptions.isNotEmpty()) {
+            Text(
+                stringResource(Res.string.card_tag_lucky),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = BingleSpacing.small).semantics { heading() },
+            )
+            picker.luckyOptions.forEach { option -> PatternOption(option, actions.onToggle) }
+        }
         // Spec 013 AC-3: the only selected Pattern stays; say why the tap did nothing.
         if (picker.needsOneHint) {
             Text(

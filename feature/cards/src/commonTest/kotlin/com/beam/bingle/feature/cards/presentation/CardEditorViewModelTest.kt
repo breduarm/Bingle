@@ -927,11 +927,13 @@ class CardEditorViewModelTest : MainDispatcherTest() {
         vm.onEvent(CardEditorEvent.ChoosePattern(plus.id.value))
 
         assertEquals(plus.id.value, vm.state.chosenPatternId)
+        assertEquals(plus.id.value, vm.state.chosenPattern?.id)
         assertEquals(plus.preview, vm.state.cells.indices.filter { vm.state.cells[it].isInRoute }.toSet())
         assertEquals(10, vm.state.focusedIndex) // B3
 
         vm.onEvent(CardEditorEvent.CellTapped(0))
         assertNull(vm.state.chosenPatternId)
+        assertNull(vm.state.chosenPattern)
         assertTrue(vm.state.cells.none { it.isInRoute })
 
         vm.onEvent(CardEditorEvent.ChoosePattern(plus.id.value))

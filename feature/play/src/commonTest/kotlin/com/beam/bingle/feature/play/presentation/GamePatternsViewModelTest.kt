@@ -91,6 +91,9 @@ class GamePatternsViewModelTest : MainDispatcherTest() {
         vm.onEvent(GamePatternsEvent.ConfirmPicker)
         assertEquals(setOf(plus.id), repository.state.value.activePatterns)
         assertEquals(listOf(true), vm.state.active.map { it.isLucky })
+        // Game detail draws the regular ones, then the lucky group (AC-25).
+        assertEquals(emptyList(), vm.state.activeRegular)
+        assertEquals(listOf(plus.id.value), vm.state.activeLucky.map { it.id })
     }
 
     @Test
