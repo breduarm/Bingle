@@ -4,12 +4,14 @@ import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.common.NameOrder
 import com.beam.bingle.core.database.CustomPatternEntity
+import com.beam.bingle.core.database.LuckyShapeTakenException
 import com.beam.bingle.core.database.PatternDao
 import com.beam.bingle.core.database.PatternDeletedException
 import com.beam.bingle.core.database.PatternNameTakenException
 import com.beam.bingle.core.database.customPatternEntity
 import com.beam.bingle.core.database.toWinPattern
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.patterns.domain.PatternRepository
 import com.beam.bingle.feature.patterns.domain.PatternSaveOutcome
@@ -28,14 +30,16 @@ internal class DefaultPatternRepository(private val dao: PatternDao) : PatternRe
 
     override suspend fun getCustom(id: PatternId): AppResult<WinPattern?> = storage { dao.getLive(id.value)?.readable() }
 
-    override suspend fun save(id: PatternId, name: String, shape: Set<Int>, createdAt: Instant): PatternSaveOutcome =
+    override suspend fun save(id: PatternId, name: String, shape: Set<Int>, createdAt: Instant, kind: PatternKind): PatternSaveOutcome =
         try {
-            dao.save(customPatternEntity(id, name, shape, createdAt.toEpochMilliseconds()))
+            dao.save(customPatternEntity(id, name, shape, createdAt.toEpochMilliseconds(), kind))
             PatternSaveOutcome.SAVED
         } catch (e: CancellationException) {
             throw e
         } catch (e: PatternNameTakenException) {
             PatternSaveOutcome.NAME_TAKEN
+        } catch (e: LuckyShapeTakenException) {
+            PatternSaveOutcome.SHAPE_TAKEN
         } catch (e: PatternDeletedException) {
             PatternSaveOutcome.DELETED
         } catch (e: Exception) {

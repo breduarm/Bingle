@@ -28,4 +28,13 @@ sealed interface CardEditorEvent {
     data object KeepEditing : CardEditorEvent
     data object Delete : CardEditorEvent
     data object ConfirmDelete : CardEditorEvent
+
+    /** A lucky Pattern from the choice, by id, or null for none (spec 014 AC-7a to AC-7c). */
+    data class ChoosePattern(val id: String?) : CardEditorEvent
+
+    /** Typing in the name prompt for a new lucky Pattern (spec 014 AC-12). */
+    data class PatternNameChanged(val name: String) : CardEditorEvent
+
+    /** "Save" in the name prompt: saves the Card with its new lucky Pattern under that name. */
+    data object ConfirmPatternName : CardEditorEvent
 }

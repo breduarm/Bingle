@@ -54,7 +54,8 @@ data class CardDetailUi(
 )
 
 /** One win of a Card: "Single line · B-7" (spec 013 AC-10). */
-data class CardWinUi(val patternName: PatternName, val call: CallUi)
+/** @property isLucky a lucky Pattern: show the "Lucky numbers" tag (spec 014 AC-24). */
+data class CardWinUi(val patternName: PatternName, val call: CallUi, val isLucky: Boolean = false)
 
 /** One letter of the board: its 15 numbers, in order (spec 010 AC-1). */
 data class BoardGroupUi(val letter: String, val numbers: List<BoardNumberUi>)
@@ -71,7 +72,8 @@ data class CallUi(val number: Int, val letter: String)
 /** @property markedCards 0 means "not on any card" (AC-17). */
 data class LatestCallUi(val call: CallUi, val markedCards: Int)
 
-data class PatternChipUi(val id: String, val name: PatternName, val isWon: Boolean)
+/** @property isLucky a lucky Pattern (spec 014 AC-15). */
+data class PatternChipUi(val id: String, val name: PatternName, val isWon: Boolean, val isLucky: Boolean = false)
 
 /**
  * @property canConfirm at least one Pattern is selected (AC-5).
@@ -79,28 +81,39 @@ data class PatternChipUi(val id: String, val name: PatternName, val isWon: Boole
  * @property savesOnTap each tap is saved at once: show a close action, no confirm button (spec 013 AC-1).
  * @property needsOneHint the user tried to untick the only selected Pattern: say at least one is needed (spec 013 AC-3).
  */
+/**
+ * @property options the regular Patterns, built-in then custom.
+ * @property luckyOptions the Game's lucky Patterns, shown under a "Lucky numbers" heading; hidden when empty (spec 014
+ *   AC-15, AC-32).
+ */
 data class PatternPickerUi(
     val options: List<PatternOptionUi>,
     val canConfirm: Boolean,
     val canCreate: Boolean = true,
     val savesOnTap: Boolean = false,
     val needsOneHint: Boolean = false,
+    val luckyOptions: List<PatternOptionUi> = emptyList(),
 )
 
-/** @property preview the cell indices of the shape to draw on a 5×5 grid, row-major. */
+/**
+ * @property preview the cell indices of the shape to draw on a 5×5 grid, row-major.
+ * @property isLucky a lucky Pattern (spec 014).
+ */
 data class PatternOptionUi(
     val id: String,
     val name: PatternName,
     val preview: List<Int>,
     val isSelected: Boolean,
     val isWon: Boolean,
+    val isLucky: Boolean = false,
 )
 
 /**
  * One valid Card.
  *
- * @property label the Card's label, or null: then it is "Card [number]", its position among all the Game's
- *   Cards, Drafts included, as in Game detail.
+ * @property label the Card's label, or null: then it is "Card [number]", or "Lucky card [number]", its position among
+ *   the Game's Cards of its kind, Drafts included, as in Game detail (spec 014 AC-9).
+ * @property isLuckyNumbers a lucky Card: show the "Lucky numbers" tag (spec 014 AC-27).
  */
 data class PlayCardUi(
     val id: String,
@@ -109,6 +122,7 @@ data class PlayCardUi(
     val cells: List<PlayCellUi>,
     /** Spec 013 AC-17 to AC-19: the cell indices of every shape this Card won, to glow gold; empty without a win. */
     val wonCells: List<Int> = emptyList(),
+    val isLuckyNumbers: Boolean = false,
 )
 
 /**
@@ -128,8 +142,11 @@ data class PlayCellUi(
 /** Every win from one action (a Call, a Pattern change, or a Card change), in one dialog (AC-26). */
 data class BingoUi(val wins: List<WinUi>)
 
-/** @property winningCells the cell indices of the completed shape, to outline on [card]. */
-data class WinUi(val card: PlayCardUi, val patternName: PatternName, val winningCells: List<Int>)
+/**
+ * @property winningCells the cell indices of the completed shape, to outline on [card].
+ * @property isLuckyPattern a lucky Pattern: show the "Lucky numbers" tag (spec 014 AC-24).
+ */
+data class WinUi(val card: PlayCardUi, val patternName: PatternName, val winningCells: List<Int>, val isLuckyPattern: Boolean = false)
 
 sealed interface PlayMessage {
     /** "B-7 removed": a tap on a called number removed its Call (spec 010 AC-5). */

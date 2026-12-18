@@ -3,11 +3,14 @@ package com.beam.bingle.feature.history.presentation
 import com.beam.bingle.core.common.NameOrder
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.BuiltInPattern
-import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Calls
+import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.Column
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.model.WinRules
@@ -20,16 +23,18 @@ import kotlinx.datetime.toLocalDateTime
  * come from the shared [WinRules], so the view draws a Card exactly as Play did.
  *
  * Patterns are the built-ins and the custom ones copied when the Game was finished (spec 005 AC-26), listed in that
- * order, custom ones by name. A win or an active Pattern with another id can't be drawn, so it is left out, as is a
+ * order, custom ones by name; then the lucky built-ins and the copied lucky ones (spec 014 AC-28). Cards are listed
+ * regular first, then lucky, each numbered within its kind (spec 014 AC-9). A win or an active Pattern with another id can't be drawn, so it is left out, as is a
  * win whose Card or Call is not in the Game (storage keeps them consistent).
  */
 internal object FinishedGameMapper {
     fun toContent(finished: FinishedGame, timeZone: TimeZone): FinishedGameUiState.Content {
         val game = finished.game
-        val patterns = BuiltInPattern.entries.map { it.pattern } +
-            finished.customPatterns.sortedWith(
-                compareBy<WinPattern, String>(NameOrder) { (it.name as? PatternName.Custom)?.text.orEmpty() }.thenBy { it.id.value },
-            )
+        val (luckyCustom, regularCustom) = finished.customPatterns.sortedWith(
+            compareBy<WinPattern, String>(NameOrder) { (it.name as? PatternName.Custom)?.text.orEmpty() }.thenBy { it.id.value },
+        ).partition { it.kind == PatternKind.LUCKY }
+        val patterns = BuiltInPattern.entries.map { it.pattern } + regularCustom +
+            LuckyBuiltInPattern.entries.map { it.pattern } + luckyCustom
         val patternsById = patterns.associateBy { it.id }
         val order = patterns.withIndex().associate { (i, pattern) -> pattern.id to i }
         fun patternOf(id: PatternId): WinPattern? = patternsById[id]
@@ -37,7 +42,10 @@ internal object FinishedGameMapper {
         val position = finished.calls.withIndex().associate { (i, number) -> number to i + 1 }
         fun callUi(number: Int) = FinishedCallUi(position.getValue(number), number, Calls.columnOf(number).name)
 
-        val numbers = finished.cards.withIndex().associate { (i, card) -> card.id to i + 1 }
+        val cards = finished.cards.sortedBy { it.kind }
+        val numbers = cards.groupBy { it.kind }.values
+            .flatMap { ofKind -> ofKind.withIndex().map { (i, card) -> card.id to i + 1 } }
+            .toMap()
         val cardsById = finished.cards.associateBy { it.id }
         val known = finished.wins.mapNotNull { win ->
             val card = cardsById[win.cardId] ?: return@mapNotNull null
@@ -58,18 +66,26 @@ internal object FinishedGameMapper {
             date = game.date,
             finishedAt = finishedAt.toLocalDateTime(timeZone),
             wins = known.map { (win, card, pattern) ->
-                FinishedWinUi(card.label, numbers.getValue(card.id), pattern.name, callUi(win.callNumber))
+                FinishedWinUi(
+                    card.label, numbers.getValue(card.id), pattern.name, callUi(win.callNumber),
+                    isLuckyCard = card.kind == CardKind.LUCKY_NUMBERS,
+                    isLuckyPattern = pattern.kind == PatternKind.LUCKY,
+                )
             },
             patterns = finished.activePatterns.mapNotNull(::patternOf)
                 .sortedBy { order.getValue(it.id) }
-                .map { pattern -> PatternResultUi(pattern.id.value, pattern.name, finished.wins.any { it.patternId == pattern.id }) },
+                .map { pattern ->
+                    PatternResultUi(pattern.id.value, pattern.name, finished.wins.any { it.patternId == pattern.id }, pattern.kind == PatternKind.LUCKY)
+                },
             calls = finished.calls.map(::callUi),
-            cards = finished.cards.map { card ->
+            cards = cards.map { card ->
                 val cardWins = known.filter { (_, c) -> c.id == card.id }.mapNotNull { (win, _, pattern) ->
                     // The shape as it was completed: only the Calls up to the winning one count.
                     val calledThen = finished.calls.take(position.getValue(win.callNumber)).toSet()
                     // Null only if storage and the rules disagree: the win stays in the list, without a shape to draw.
-                    WinRules.completedShape(card, pattern, calledThen)?.let { CardWinUi(pattern.name, it.sorted()) }
+                    WinRules.completedShape(card, pattern, calledThen)?.let {
+                        CardWinUi(pattern.name, it.sorted(), isLucky = pattern.kind == PatternKind.LUCKY)
+                    }
                 }
                 FinishedCardUi(
                     id = card.id.value,
@@ -78,6 +94,7 @@ internal object FinishedGameMapper {
                     isDraft = card.isDraft,
                     cells = cellsUi(card, if (card.isDraft) emptySet() else finished.calls.toSet()),
                     wins = cardWins,
+                    isLuckyNumbers = card.kind == CardKind.LUCKY_NUMBERS,
                 )
             },
         )

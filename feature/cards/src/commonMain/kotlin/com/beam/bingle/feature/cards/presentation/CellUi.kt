@@ -13,6 +13,7 @@ import com.beam.bingle.core.model.Column
  * @property rangeEnd the highest number the column allows.
  * @property text the number as typed so far, or "" for FREE and empty Cells.
  * @property flags what to point out; empty while the Cell is still being typed (AC-21, AC-22).
+ * @property isInRoute a Cell of the chosen lucky Pattern: outline it (spec 014 AC-7b).
  */
 data class CellUi(
     val column: Column,
@@ -24,4 +25,5 @@ data class CellUi(
     val isEmpty: Boolean,
     val flags: Set<CellFlag>,
     val isFocused: Boolean,
+    val isInRoute: Boolean = false,
 )

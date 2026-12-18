@@ -46,19 +46,29 @@ data class FinishedCallUi(val position: Int, val number: Int, val letter: String
 /**
  * One win (AC-15): the Card, the Pattern and the winning Call.
  *
- * @property cardLabel the Card's label, or null: then it is "Card [cardNumber]".
+ * @property cardLabel the Card's label, or null: then it is "Card [cardNumber]", or "Lucky card [cardNumber]" when
+ *   [isLuckyCard] (spec 014 AC-9).
+ * @property isLuckyPattern a lucky Pattern: show the "Lucky numbers" tag (spec 014 AC-28).
  */
-data class FinishedWinUi(val cardLabel: String?, val cardNumber: Int, val patternName: PatternName, val call: FinishedCallUi)
+data class FinishedWinUi(
+    val cardLabel: String?,
+    val cardNumber: Int,
+    val patternName: PatternName,
+    val call: FinishedCallUi,
+    val isLuckyCard: Boolean = false,
+    val isLuckyPattern: Boolean = false,
+)
 
-/** An active Pattern and whether any Card won it (AC-18). */
-data class PatternResultUi(val id: String, val name: PatternName, val isWon: Boolean)
+/** An active Pattern and whether any Card won it (AC-18). [isLucky]: show it under "Lucky numbers" (spec 014 AC-28). */
+data class PatternResultUi(val id: String, val name: PatternName, val isWon: Boolean, val isLucky: Boolean = false)
 
 /**
  * A Card of the finished Game (AC-17).
  *
- * @property label the Card's label, or null: then it is "Card [number]", as in Game detail.
+ * @property label the Card's label, or null: then it is "Card [number]", or "Lucky card [number]", as in Game detail.
  * @property isDraft "Incomplete" and "Not played": it was never marked or checked, so no Cell is marked.
  * @property wins the Patterns this Card won, each with the cells of the completed shape.
+ * @property isLuckyNumbers a lucky Card: show the "Lucky numbers" tag (spec 014 AC-28).
  */
 data class FinishedCardUi(
     val id: String,
@@ -67,10 +77,14 @@ data class FinishedCardUi(
     val isDraft: Boolean,
     val cells: List<FinishedCellUi>,
     val wins: List<CardWinUi>,
+    val isLuckyNumbers: Boolean = false,
 )
 
-/** @property winningCells the cell indices of the completed shape, row-major. */
-data class CardWinUi(val patternName: PatternName, val winningCells: List<Int>)
+/**
+ * @property winningCells the cell indices of the completed shape, row-major.
+ * @property isLucky a lucky Pattern: show the "Lucky numbers" tag (spec 014 AC-28).
+ */
+data class CardWinUi(val patternName: PatternName, val winningCells: List<Int>, val isLucky: Boolean = false)
 
 /**
  * @property number null for a FREE or an empty Cell.

@@ -5,9 +5,12 @@ import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.Game
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
@@ -217,4 +220,52 @@ class FinishedGameMapperTest {
         assertEquals(listOf(PatternName.Custom("Old row")), shown.wins.map { it.patternName })
         assertEquals(listOf("x"), shown.patterns.map { it.id })
     }
+
+    // Spec 014 AC-28: lucky Cards and lucky wins carry the tag; Cards are numbered within their kind.
+
+    /** A lucky "+" Card: 31 32 down N, 1 19 F 49 64 across row 3, 33 34 down N. */
+    private val lucky = testCard(
+        "l",
+        listOf("F", "F", 31, "F", "F"),
+        listOf("F", "F", 32, "F", "F"),
+        listOf(1, 19, "F", 49, 64),
+        listOf("F", "F", 33, "F", "F"),
+        listOf("F", "F", 34, "F", "F"),
+        createdAt = 4,
+        kind = CardKind.LUCKY_NUMBERS,
+    )
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+
+    @Test
+    fun `lucky cards and wins are tagged and numbered among lucky cards`() {
+        val c = content(
+            finished(
+                cards = listOf(a, lucky, b),
+                calls = calls + listOf(31, 32, 34),
+                patterns = setOf(SINGLE_LINE.id, plus.id),
+                wins = listOf(Win(lucky.id, plus.id, 34)),
+            ),
+        )
+
+        assertEquals(listOf("a", "b", "l"), c.cards.map { it.id })
+        assertEquals(listOf(1, 2, 1), c.cards.map { it.number })
+        assertEquals(listOf(false, false, true), c.cards.map { it.isLuckyNumbers })
+        assertEquals(listOf(true), c.cards.last().wins.map { it.isLucky })
+        assertEquals(plus.preview.sorted(), c.cards.last().wins.single().winningCells)
+        assertEquals(listOf(true), c.wins.map { it.isLuckyPattern })
+        assertEquals(listOf(1), c.wins.map { it.cardNumber })
+        assertEquals(listOf(false, true), c.patterns.map { it.isLucky })
+        assertEquals(PatternName.Custom("+"), c.patterns.last().name)
+    }
+
+    @Test
+    fun `a custom lucky pattern copied at finish is shown after the regular ones`() {
+        val pair = WinPattern(PatternId("pair"), PatternName.Custom("Pair"), listOf(setOf(0, 1)), PatternKind.LUCKY)
+        val kite = WinPattern(PatternId("kite"), PatternName.Custom("Kite"), listOf(setOf(0, 6, 12)))
+
+        val c = content(finished(patterns = setOf(pair.id, kite.id, X.id), customPatterns = listOf(pair, kite)))
+
+        assertEquals(listOf("x", "kite", "pair"), c.patterns.map { it.id })
+    }
 }
+

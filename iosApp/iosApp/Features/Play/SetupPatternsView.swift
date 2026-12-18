@@ -74,13 +74,14 @@ struct SetupPatternsContent: View {
 
 private let previewPicker = PatternPickerUi(
     options: [
-        PatternOptionUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isSelected: true, isWon: false),
-        PatternOptionUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isSelected: false, isWon: false),
+        PatternOptionUi(id: "single_line", name: PatternNameBuiltIn(pattern: .singleLine), preview: previewCells([0, 1, 2, 3, 4]), isSelected: true, isWon: false, isLucky: false),
+        PatternOptionUi(id: "four_corners", name: PatternNameBuiltIn(pattern: .fourCorners), preview: previewCells([0, 4, 20, 24]), isSelected: false, isWon: false, isLucky: false),
     ],
     canConfirm: true,
     canCreate: true,
     savesOnTap: false,
-    needsOneHint: false
+    needsOneHint: false,
+    luckyOptions: []
 )
 
 private func previewState(picker: PatternPickerUi?, loadFailed: Bool = false, saveFailed: Bool = false) -> GamePatternsUiState {

@@ -11,14 +11,17 @@ import com.beam.bingle.core.database.testing.FakeGameDao
 import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.database.testing.FakePlayDao
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.feature.cards.di.cardsModule
 import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
+import com.beam.bingle.feature.cards.presentation.RegularPatternNames
 import com.beam.bingle.feature.games.presentation.CreateGameViewModel
-import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.DeleteAllGamesViewModel
+import com.beam.bingle.feature.games.presentation.GameDetailViewModel
 import com.beam.bingle.feature.games.presentation.HomeViewModel
 import com.beam.bingle.feature.history.di.historyModule
 import com.beam.bingle.feature.history.presentation.FinishedGameViewModel
@@ -31,12 +34,6 @@ import com.beam.bingle.feature.play.di.playModule
 import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.feature.play.presentation.PlayViewModel
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +47,12 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.KoinTest
 import org.koin.test.get
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppModulesTest : KoinTest {
@@ -101,6 +104,12 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<CardListViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<CardEditorViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<CardEditorViewModel> { parametersOf(GameId("a"), CardId("c")) })
+        // Spec 014: the lucky list and a new lucky Card.
+        assertNotNull(koin.get<CardListViewModel> { parametersOf(GameId("a"), CardKind.LUCKY_NUMBERS) })
+        assertTrue(
+            koin.get<CardEditorViewModel> { parametersOf(GameId("a"), CardKind.LUCKY_NUMBERS, RegularPatternNames(emptyList())) }
+                .uiState.value.isLuckyNumbers,
+        )
         assertNotNull(koin.get<PlayEntryViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<PlayViewModel> { parametersOf(GameId("a")) })
         assertNotNull(koin.get<GamePatternsViewModel> { parametersOf(GameId("a"), false) })
@@ -109,6 +118,7 @@ class AppModulesTest : KoinTest {
         assertNotNull(koin.get<PatternLibraryViewModel>())
         assertNotNull(koin.get<PatternEditorViewModel> { parametersOf(BuiltInPatternNames(emptyList())) })
         assertNotNull(koin.get<PatternEditorViewModel> { parametersOf(BuiltInPatternNames(emptyList()), PatternId("p")) })
+        assertTrue(koin.get<PatternEditorViewModel> { parametersOf(BuiltInPatternNames(emptyList()), PatternKind.LUCKY) }.uiState.value.isLucky)
         koin.close()
     }
 

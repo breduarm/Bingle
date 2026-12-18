@@ -5,6 +5,7 @@ import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
@@ -105,4 +106,48 @@ class PatternPickerRulesTest {
         assertFalse(step3.savesOnTap)
         assertFalse(step3.needsOneHint)
     }
+
+    // Spec 014: the Game's lucky Patterns.
+
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+    private val withLucky = known + plus
+
+    // AC-16
+    @Test
+    fun `the first time the game's lucky patterns are selected and the regular ones are not`() {
+        assertEquals(setOf(plus.id), PatternPickerRules.open(active = emptySet(), known = withLucky, firstTime = true))
+    }
+
+    // Spec 003 Q2: after setup, no active Pattern (e.g. its last one was deleted) opens empty.
+    @Test
+    fun `after setup nothing is preselected even with lucky patterns`() {
+        assertEquals(emptySet(), PatternPickerRules.open(active = emptySet(), known = withLucky))
+    }
+
+    // AC-17: once the selection is saved, an unticked lucky Pattern stays unticked.
+    @Test
+    fun `after the first time the active patterns are selected as they are`() {
+        assertEquals(setOf(X.id), PatternPickerRules.open(active = setOf(X.id), known = withLucky))
+    }
+
+    // AC-15, AC-19
+    @Test
+    fun `lucky patterns form their own section after the regular ones`() {
+        val ui = PatternPickerRules.toUi(setOf(plus.id), withLucky, wins = listOf(Win(CardId("c"), plus.id, 7)), isSaving = false)
+
+        assertEquals(known.map { it.id.value }, ui.options.map { it.id })
+        assertTrue(ui.options.none { it.isLucky })
+        assertEquals(listOf(plus.id.value), ui.luckyOptions.map { it.id })
+        assertTrue(ui.luckyOptions.single().isLucky)
+        assertTrue(ui.luckyOptions.single().isSelected)
+        assertTrue(ui.luckyOptions.single().isWon)
+    }
+
+    // AC-17: a lucky Pattern can be the only one kept.
+    @Test
+    fun `a lucky pattern alone is enough to confirm`() {
+        assertTrue(PatternPickerRules.toUi(setOf(plus.id), withLucky, wins = emptyList(), isSaving = false).canConfirm)
+        assertEquals(Toggle.NeedsOne, PatternPickerRules.toggle(setOf(plus.id), plus.id, withLucky, keepOne = true))
+    }
 }
+

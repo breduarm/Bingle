@@ -1,5 +1,11 @@
 package com.beam.bingle.feature.play.data
 
+import com.beam.bingle.core.database.toEntity
+
+import com.beam.bingle.feature.play.luckyCard
+
+import com.beam.bingle.core.model.LuckyBuiltInPattern
+
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.database.CallEntity
@@ -88,6 +94,17 @@ class DefaultPlayRepositoryTest {
 
         assertEquals(AppResult.Success(true), repository.finishGame(game, Instant.fromEpochMilliseconds(1_000)))
         assertEquals(listOf(GAME to 1_000L), dao.finished)
+    }
+
+    @Test
+    fun `a valid lucky card counts as a playable card`() = runTest {
+        // Spec 014 AC-26: "Start playing" needs one valid Card of either kind.
+        val lucky = luckyCard("l", LuckyBuiltInPattern.PLUS.pattern.preview)
+        val cards = object : CardDao by noCards {
+            override fun observeByGame(gameId: String): Flow<List<CardEntity>> = flowOf(listOf(lucky.toEntity()))
+        }
+
+        assertEquals(1, DefaultPlayRepository(cards, dao).observeEntry(game).first().completeCards)
     }
 
     @Test

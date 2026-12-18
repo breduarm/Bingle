@@ -5,6 +5,10 @@ import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
+import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
+import com.beam.bingle.core.model.WinPattern
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +48,44 @@ internal class FakeCardRepository(vararg initial: BingoCard) : CardRepository {
         saveCount++
         cards.value = cards.value.filterNot { it.id == card.id } + card
         return AppResult.Success(Unit)
+    }
+
+    // Spec 014: lucky Patterns.
+
+    /** Live custom Patterns, both kinds. */
+    val customPatterns = MutableStateFlow<List<WinPattern>>(emptyList())
+
+    /** Active Pattern ids per Game. */
+    val active = MutableStateFlow<Map<GameId, Set<PatternId>>>(emptyMap())
+
+    /** What the next [saveLucky] calls answer instead of saving, in order. */
+    val luckyOutcomes = ArrayDeque<LuckySaveOutcome>()
+
+    /** Runs when [saveLucky] answers [LuckySaveOutcome.SHAPE_TAKEN], like another screen saving that Pattern. */
+    var onShapeTaken: () -> Unit = {}
+
+    override fun observeLuckyPatterns(): Flow<List<WinPattern>> = customPatterns.map { custom ->
+        LuckyBuiltInPattern.entries.map { it.pattern } + custom.filter { it.kind == PatternKind.LUCKY }
+    }
+
+    override suspend fun customPatterns(): AppResult<List<WinPattern>> =
+        if (failReads) AppResult.Failure(AppError.Storage) else AppResult.Success(customPatterns.value)
+
+    override suspend fun activePatternIds(gameId: GameId): AppResult<Set<PatternId>> =
+        if (failReads) AppResult.Failure(AppError.Storage) else AppResult.Success(active.value[gameId].orEmpty())
+
+    override suspend fun saveLucky(card: BingoCard, newPattern: WinPattern?, activate: PatternId?): AppResult<LuckySaveOutcome> {
+        writeGate?.await()
+        if (failWrites) return AppResult.Failure(AppError.Storage)
+        luckyOutcomes.removeFirstOrNull()?.let { outcome ->
+            if (outcome == LuckySaveOutcome.SHAPE_TAKEN) onShapeTaken()
+            return AppResult.Success(outcome)
+        }
+        saveCount++
+        cards.value = cards.value.filterNot { it.id == card.id } + card
+        if (newPattern != null) customPatterns.value = customPatterns.value + newPattern
+        if (activate != null) active.value = active.value + (card.gameId to (active.value[card.gameId].orEmpty() + activate))
+        return AppResult.Success(LuckySaveOutcome.SAVED)
     }
 
     override suspend fun delete(id: CardId): AppResult<Unit> {

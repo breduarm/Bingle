@@ -23,6 +23,9 @@ public class FakePlayDao : PlayDao() {
     public val changes: MutableStateFlow<Int> = MutableStateFlow(0)
     public var failure: Exception? = null
 
+    /** What [observeActivePatternIds] answers, per Game id. */
+    public var activeIds: Map<String, List<String>> = emptyMap()
+
     /** Each [recordCall]: the number and the wins recorded with it. */
     public val recorded: MutableList<Pair<Int, List<WinEntity>>> = mutableListOf()
     public val isFinished: MutableStateFlow<Boolean> = MutableStateFlow(false)
@@ -51,7 +54,7 @@ public class FakePlayDao : PlayDao() {
     override suspend fun loadPlay(gameId: String): PlayRows = answer(rows)
     override fun observeCalls(gameId: String): Flow<List<CallEntity>> = flowOf(emptyList())
     override fun observeCallCount(gameId: String): Flow<Int> = flowOf(0)
-    override fun observeActivePatternIds(gameId: String): Flow<List<String>> = flowOf(emptyList())
+    override fun observeActivePatternIds(gameId: String): Flow<List<String>> = flowOf(activeIds[gameId].orEmpty())
     override fun observeWins(gameId: String): Flow<List<WinEntity>> = flowOf(emptyList())
     override suspend fun recordCall(gameId: String, number: Int, wins: List<WinEntity>) {
         answer(recorded.add(number to wins))

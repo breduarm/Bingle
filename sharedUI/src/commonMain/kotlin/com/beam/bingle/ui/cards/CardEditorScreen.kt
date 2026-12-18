@@ -304,7 +304,8 @@ private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> U
     val keepEditing = BingleAlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(CardEditorEvent.KeepEditing) }
     val discard = BingleAlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(CardEditorEvent.Discard) }
     when (dialog) {
-        null -> Unit
+        // Spec 014: only the lucky Card editor asks for a Pattern name; its screen arrives in PR 3.
+        null, is EditorDialog.NameLuckyPattern -> Unit
         EditorDialog.LeaveInvalid -> BingleAlert(
             title = stringResource(Res.string.editor_leave_invalid_title),
             body = stringResource(Res.string.editor_leave_invalid_body),

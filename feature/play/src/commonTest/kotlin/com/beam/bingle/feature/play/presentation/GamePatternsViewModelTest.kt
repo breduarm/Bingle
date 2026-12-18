@@ -8,6 +8,7 @@ import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.GameId
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.Win
@@ -19,6 +20,7 @@ import com.beam.bingle.feature.play.domain.FakePlayRepository
 import com.beam.bingle.feature.play.domain.ObservePlayUseCase
 import com.beam.bingle.feature.play.domain.PatternCatalog
 import com.beam.bingle.feature.play.domain.SetActivePatternsUseCase
+import com.beam.bingle.feature.play.luckyCard
 import com.beam.bingle.feature.play.testCard
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -72,6 +74,23 @@ class GamePatternsViewModelTest : MainDispatcherTest() {
         assertEquals(BuiltInPattern.entries.map { it.id.value } + custom.id.value, picker.options.map { it.id })
         assertTrue(picker.options.none { it.isSelected })
         assertFalse(picker.canConfirm)
+    }
+
+    // Spec 014 AC-15, AC-16, AC-18, AC-25
+    @Test
+    fun `step 4 opens with the game's lucky patterns selected in their own section`() = runTest {
+        val plus = LuckyBuiltInPattern.PLUS.pattern
+        repository.cards = listOf(a, luckyCard("l", plus.preview))
+        val vm = viewModel(openPickerAtStart = true)
+
+        val picker = assertNotNull(vm.state.picker)
+        assertTrue(picker.options.none { it.isSelected })
+        assertEquals(listOf(plus.id.value to true), picker.luckyOptions.map { it.id to it.isSelected })
+        assertTrue(picker.canConfirm)
+
+        vm.onEvent(GamePatternsEvent.ConfirmPicker)
+        assertEquals(setOf(plus.id), repository.state.value.activePatterns)
+        assertEquals(listOf(true), vm.state.active.map { it.isLucky })
     }
 
     @Test

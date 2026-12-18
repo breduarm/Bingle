@@ -52,6 +52,9 @@ internal class FakeGameRepository : GameRepository {
     /** Active Patterns per Game; with [contents], decides each Game's [SetupStep] as the real repository does. */
     val activePatternCounts = MutableStateFlow<Map<GameId, Int>>(emptyMap())
 
+    /** Lucky Cards, Drafts included, per Game (spec 014 AC-33). */
+    val luckyCardCounts = MutableStateFlow<Map<GameId, Int>>(emptyMap())
+
     /** When true, [delete] fails with a storage error and deletes nothing. */
     var failOnDelete = false
 
@@ -76,10 +79,10 @@ internal class FakeGameRepository : GameRepository {
     }
 
     override fun observeActiveGames(): Flow<List<GameWithSetup>> = readFailure?.let { failure -> flow { throw failure } }
-        ?: combine(games, contents, activePatternCounts) { all, cards, patterns ->
+        ?: combine(games, contents, activePatternCounts, luckyCardCounts) { all, cards, patterns, luckyCardCounts ->
             val list = all.filter { it.finishedAt == null } // active only, like the real repository
             val ordered = if (sortLikeDao) list.sortedWith(compareByDescending<Game> { it.date }.thenByDescending { it.createdAt }) else list
-            ordered.map { GameWithSetup(it, SetupRules.resumeStep(cards[it.id]?.cardCount ?: 0, patterns[it.id] ?: 0)) }
+            ordered.map { GameWithSetup(it, SetupRules.resumeStep(cards[it.id]?.cardCount ?: 0, luckyCardCounts[it.id] ?: 0, patterns[it.id] ?: 0)) }
         }
 
     override fun observeGame(id: GameId): Flow<Game?> = readFailure?.let { failure -> flow { throw failure } }

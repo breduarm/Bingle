@@ -8,6 +8,7 @@ import com.beam.bingle.core.common.PatternNameRules
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.patterns.domain.CountActiveGamesUseCase
 import com.beam.bingle.feature.patterns.domain.DeletePatternUseCase
@@ -33,10 +34,13 @@ import kotlinx.coroutines.launch
  * prompts and Delete.
  *
  * @param patternId the custom Pattern to edit, or null for a new, empty one.
+ * @param kind the kind of a new Pattern (spec 014 AC-30a); an edited one keeps its own, and a lucky one's shape is locked
+ *   (AC-30b).
  */
 class PatternEditorViewModel internal constructor(
     private val patternId: PatternId?,
     private val builtInNames: BuiltInPatternNames,
+    kind: PatternKind,
     private val observeLibrary: ObservePatternLibraryUseCase,
     private val loadPattern: LoadPatternUseCase,
     private val savePattern: SavePatternUseCase,
@@ -61,10 +65,16 @@ class PatternEditorViewModel internal constructor(
         val isSaving: Boolean = false,
         /** An effect was sent: every later event is ignored, so it is sent once. */
         val isClosing: Boolean = false,
+        /** A new Pattern's kind, or the edited Pattern's once loaded. */
+        val kind: PatternKind = PatternKind.REGULAR,
     )
 
     private val editor = MutableStateFlow(
-        if (patternId == null) Editor(shape = emptySet(), original = Snapshot(emptySet(), "")) else Editor(null, null, isLoading = true),
+        if (patternId == null) {
+            Editor(shape = emptySet(), original = Snapshot(emptySet(), ""), kind = kind)
+        } else {
+            Editor(null, null, isLoading = true)
+        },
     )
     private val state = MutableStateFlow(render(editor.value))
     val uiState: StateFlow<PatternEditorUiState> = state.asStateFlow()
@@ -76,7 +86,7 @@ class PatternEditorViewModel internal constructor(
         if (patternId != null) viewModelScope.launch { open(patternId) }
         viewModelScope.launch {
             // A failed read leaves `custom` null: the leave prompt then offers Save, which reports its own error.
-            observeLibrary().catch { }.collect { library -> update { it.copy(custom = library.custom) } }
+            observeLibrary().catch { }.collect { library -> update { it.copy(custom = library.allCustom) } }
         }
     }
 
@@ -117,16 +127,25 @@ class PatternEditorViewModel internal constructor(
             } else {
                 // A custom Pattern has one shape (AC-7, Q1).
                 val shape = pattern.preview
-                it.copy(shape = shape, original = Snapshot(shape, pattern.customName), name = pattern.customName, isLoading = false)
+                it.copy(
+                    shape = shape,
+                    original = Snapshot(shape, pattern.customName),
+                    name = pattern.customName,
+                    isLoading = false,
+                    kind = pattern.kind,
+                )
             }
         }
     }
 
-    /** Grid input. Ignored while loading or while a dialog is open. */
+    /** Grid input. Ignored while loading, while a dialog is open, or when the shape is locked (spec 014 AC-30b). */
     private fun draw(change: (Set<Int>) -> Set<Int>) = update {
         val shape = it.shape
-        if (shape == null || it.dialog != null) it else it.copy(shape = change(shape), needsCell = false, error = null)
+        if (shape == null || it.dialog != null || !it.canEditShape()) it else it.copy(shape = change(shape), needsCell = false, error = null)
     }
+
+    /** A saved lucky Pattern's shape can't change (spec 014 AC-30b). */
+    private fun Editor.canEditShape(): Boolean = !(kind == PatternKind.LUCKY && patternId != null)
 
     private fun save(allowSameShape: Boolean) {
         // Claimed atomically before the coroutine starts, so a second tap is ignored (AC-17).
@@ -135,13 +154,14 @@ class PatternEditorViewModel internal constructor(
         if (before.isSaving || shape == null) return
         render()
         viewModelScope.launch {
-            when (val result = savePattern(patternId, before.name, shape, builtInNames.names, allowSameShape)) {
+            when (val result = savePattern(patternId, before.name, shape, builtInNames.names, allowSameShape, before.kind)) {
                 // Stay in "saving" so nothing changes before the screen closes.
                 is SavePatternResult.Saved -> close(PatternEditorEffect.Saved(result.id.value))
                 is SavePatternResult.Invalid -> update {
                     it.copy(isSaving = false, nameProblem = result.check.nameProblem, needsCell = result.check.needsCell)
                 }
                 is SavePatternResult.SameShape -> update { it.copy(isSaving = false, dialog = PatternEditorDialog.SameShape(result.pattern.name)) }
+                is SavePatternResult.ShapeTaken -> update { it.copy(isSaving = false, dialog = PatternEditorDialog.ShapeTaken(result.pattern.name)) }
                 // The edited Pattern was deleted meanwhile: nothing was saved, as with a storage failure (as in the Card editor).
                 SavePatternResult.NotFound, is SavePatternResult.Failed -> update {
                     it.copy(isSaving = false, error = PatternEditorError.SAVE_FAILED)
@@ -163,7 +183,7 @@ class PatternEditorViewModel internal constructor(
                 // Decided now, on the input as it is, like the Card editor. Without the custom Patterns, Save is
                 // offered: it reports its own error.
                 val custom = current.custom
-                val savable = custom == null || PatternCheck.of(patternId, current.name, shape, builtInNames.names, custom).isValid
+                val savable = custom == null || PatternCheck.of(patternId, current.name, shape, builtInNames.names, custom, current.kind).isValid
                 update { it.copy(dialog = if (savable) PatternEditorDialog.LeaveSavable else PatternEditorDialog.LeaveUnsavable) }
             }
         }
@@ -228,6 +248,8 @@ class PatternEditorViewModel internal constructor(
             dialog = editor.dialog,
             error = editor.error,
             isSaving = editor.isSaving,
+            isLucky = editor.kind == PatternKind.LUCKY,
+            canEditShape = editor.canEditShape(),
         )
     }
 

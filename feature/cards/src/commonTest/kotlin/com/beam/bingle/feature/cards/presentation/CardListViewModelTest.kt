@@ -16,7 +16,8 @@ import kotlin.test.assertEquals
 
 class CardListViewModelTest : MainDispatcherTest() {
     private val repository = FakeCardRepository()
-    private fun viewModel(game: String = "g1") = CardListViewModel(GameId(game), ObserveCardsUseCase(repository))
+    private fun viewModel(game: String = "g1", kind: CardKind = CardKind.REGULAR) =
+        CardListViewModel(GameId(game), kind, ObserveCardsUseCase(repository))
 
     private val luckyLayout = standardLayout().with(0, Cell.Free) // 23 numbers and the FREE center
     private val draftLayout = standardLayout().with(0, Cell.Empty)
@@ -75,23 +76,45 @@ class CardListViewModelTest : MainDispatcherTest() {
         }
     }
 
-    // AC-6, AC-7
+    // AC-6, AC-7; spec 014 AC-3, AC-9
     @Test
-    fun `flags drafts as incomplete and lucky numbers cards by their stored kind`() = runTest {
+    fun `each list shows its own kind numbered among its own kind`() = runTest {
         repository.cards.value = listOf(
             testCard("standard", createdAt = 1),
             // Spec 014 AC-8: a lucky-looking layout added as a regular Card stays regular.
             testCard("luckyLooking", createdAt = 2, layout = luckyLayout),
-            testCard("draft", createdAt = 3, layout = draftLayout),
-            testCard("lucky", createdAt = 4, layout = luckyLayout, kind = CardKind.LUCKY_NUMBERS),
-            // AC-9: a lucky Draft carries both the badge and the tag.
+            testCard("lucky", createdAt = 3, layout = luckyLayout, kind = CardKind.LUCKY_NUMBERS),
+            testCard("draft", createdAt = 4, layout = draftLayout),
+            // A lucky Draft carries both the badge and the tag.
             testCard("luckyDraft", createdAt = 5, layout = draftLayout, kind = CardKind.LUCKY_NUMBERS),
         )
 
         viewModel().uiState.test {
             val rows = (expectMostRecentItem() as CardListUiState.Content).rows
-            assertEquals(listOf(false, false, true, false, true), rows.map { it.isDraft })
-            assertEquals(listOf(false, false, false, true, true), rows.map { it.isLuckyNumbers })
+            assertEquals(listOf("standard", "luckyLooking", "draft"), rows.map { it.id })
+            assertEquals(listOf(1, 2, 3), rows.map { it.number })
+            assertEquals(listOf(false, false, true), rows.map { it.isDraft })
+            assertEquals(listOf(false, false, false), rows.map { it.isLuckyNumbers })
+            assertEquals(listOf(emptySet<Int>(), emptySet(), emptySet()), rows.map { it.shape })
+        }
+        viewModel(kind = CardKind.LUCKY_NUMBERS).uiState.test {
+            val rows = (expectMostRecentItem() as CardListUiState.Content).rows
+            assertEquals(listOf("lucky", "luckyDraft"), rows.map { it.id })
+            assertEquals(listOf(1, 2), rows.map { it.number })
+            assertEquals(listOf(false, true), rows.map { it.isDraft })
+            assertEquals(listOf(true, true), rows.map { it.isLuckyNumbers })
+            // The lucky list shows each Card's shape: its numbered Cells.
+            assertEquals((0 until 25).toSet() - setOf(0, 12), rows.first().shape)
+        }
+    }
+
+    // Spec 014 AC-3, AC-4
+    @Test
+    fun `a lucky list with only regular cards is empty`() = runTest {
+        repository.cards.value = listOf(testCard("standard"))
+
+        viewModel(kind = CardKind.LUCKY_NUMBERS).uiState.test {
+            assertEquals(CardListUiState.Empty, expectMostRecentItem())
         }
     }
 

@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.model.BingoCard
-import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.Calls
+import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.Win
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.feature.play.domain.CallOutcome
 import com.beam.bingle.feature.play.domain.DeleteCardUseCase
 import com.beam.bingle.feature.play.domain.FinishGameUseCase
@@ -405,12 +407,13 @@ class PlayViewModel internal constructor(
         val mapper = PlayCardMapper(s, d.patterns)
         val called = mapper.called
 
-        val playable = s.cards.filterNot { it.isDraft }
+        // Regular Cards first, then lucky ones, each in list order (spec 014 AC-27).
+        val playable = s.cards.filterNot { it.isDraft }.sortedBy { it.kind }
         val known = d.knownActive()
         val newestFirst = s.calls.asReversed().map(::callUi)
         return PlayUiState(
             isLoading = false,
-            activePatterns = known.map { PatternChipUi(it.id.value, it.name, PlayRules.isWon(s, it.id)) },
+            activePatterns = known.map { PatternChipUi(it.id.value, it.name, PlayRules.isWon(s, it.id), it.isLucky) },
             picker = l.pickerSelection?.let {
                 PatternPickerRules.toUi(it, d.patterns, s.wins, isSaving = false, savesOnTap = true, needsOneHint = l.needsOneHint)
             },
@@ -438,13 +441,17 @@ class PlayViewModel internal constructor(
 
     private fun callUi(number: Int) = CallUi(number, Calls.columnOf(number).name)
 
+    private val WinPattern.isLucky: Boolean get() = kind == PatternKind.LUCKY
+
     /** Spec 013 AC-10: the Card as stored, with its wins in the order they were won. Null once it is not playable. */
     private fun cardDetail(id: CardId, playable: List<BingoCard>, mapper: PlayCardMapper, d: PlayData, l: Local): CardDetailUi? {
         val card = playable.firstOrNull { it.id == id } ?: return null
         val order = d.snapshot.calls.withIndex().associate { (i, n) -> n to i }
         val wins = d.snapshot.wins.filter { it.cardId == id }
             .sortedBy { order[it.callNumber] ?: Int.MAX_VALUE }
-            .mapNotNull { win -> d.patterns.firstOrNull { it.id == win.patternId }?.let { CardWinUi(it.name, callUi(win.callNumber)) } }
+            .mapNotNull { win ->
+                d.patterns.firstOrNull { it.id == win.patternId }?.let { CardWinUi(it.name, callUi(win.callNumber), it.isLucky) }
+            }
         return CardDetailUi(mapper.cardUi(card), wins, deletePromptOpen = l.deleteCardPromptOpen, isDeleting = l.isDeletingCard)
     }
 

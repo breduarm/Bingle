@@ -102,7 +102,7 @@ private struct PatternRow: View {
 // Previews. The states are built by hand: the rules that produce them live in the shared ViewModel.
 
 private func previewRow(_ id: String, _ name: PatternName, _ cells: [Int32], builtIn: Bool) -> PatternRowUi {
-    PatternRowUi(id: id, name: name, cells: cells.map { KotlinInt(int: $0) }, cellCount: Int32(cells.count), isBuiltIn: builtIn)
+    PatternRowUi(id: id, name: name, cells: cells.map { KotlinInt(int: $0) }, cellCount: Int32(cells.count), isBuiltIn: builtIn, isLucky: false)
 }
 
 private let previewBuiltIns = [
@@ -120,7 +120,9 @@ private let previewBuiltIns = [
                 custom: [
                     previewRow("t", PatternNameCustom(text: "Letter T"), [0, 1, 2, 3, 4, 7, 12, 17, 22], builtIn: false),
                     previewRow("p", PatternNameCustom(text: "Postage stamp, top left and a long name"), [0, 1, 5, 6], builtIn: false),
-                ]
+                ],
+                luckyBuiltIns: [],
+                lucky: []
             ),
             onNewPattern: {},
             onOpenPattern: { _ in }
@@ -131,7 +133,7 @@ private let previewBuiltIns = [
 #Preview("Empty") {
     NavigationStack {
         PatternLibraryContent(
-            state: PatternLibraryUiStateContent(builtIns: previewBuiltIns, custom: []),
+            state: PatternLibraryUiStateContent(builtIns: previewBuiltIns, custom: [], luckyBuiltIns: [], lucky: []),
             onNewPattern: {},
             onOpenPattern: { _ in }
         )

@@ -5,6 +5,7 @@ import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.CellFlag
 import com.beam.bingle.core.model.Column
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.feature.cards.standardLayout
 import com.beam.bingle.feature.cards.with
 import kotlin.test.Test
@@ -290,5 +291,82 @@ class CardEntryTest {
         val prefilled = standardLayout().with(0, Cell.Number(99)).with(1, Cell.Empty).with(2, Cell.Free)
 
         assertEquals(prefilled, CardEntry.open(prefilled).layout)
+    }
+
+    // Spec 014 AC-7b, AC-7c: a chosen lucky Pattern routes typing through its Cells.
+
+    private val allEmpty = CardEntry.open(CardLayout(List(CardLayout.CELL_COUNT) { Cell.Empty }))
+    private val plus = LuckyBuiltInPattern.PLUS.pattern.preview
+
+    @Test
+    fun `choosing a pattern focuses its first cell in column order`() {
+        val chosen = allEmpty.choose(plus)
+
+        assertEquals(at(Column.B, 3), chosen.focus)
+        assertEquals(plus, chosen.route?.toSet())
+    }
+
+    @Test
+    fun `typing follows the route in column order and skips the free center`() {
+        // "+" in column order: B3, I3, N1, N2, N4, N5, G3, O3.
+        val expected = listOf(at(Column.B, 3), at(Column.I, 3), at(Column.N, 1), at(Column.N, 2), at(Column.N, 4), at(Column.N, 5), at(Column.G, 3), at(Column.O, 3))
+        var entry = allEmpty.choose(plus)
+        val visited = mutableListOf<Int>()
+        repeat(expected.size) {
+            visited += entry.focus!!
+            entry = entry.next()
+        }
+
+        assertEquals(expected, visited)
+        assertNull(entry.focus) // AC-7b: no Cell keeps focus after the last one
+        assertEquals(Cell.Empty, entry.layout.cells[CardLayout.CENTER])
+    }
+
+    @Test
+    fun `a complete number moves to the next route cell`() {
+        val typed = allEmpty.choose(plus).type("4")
+
+        assertEquals(Cell.Number(4), typed.cell(Column.B, 3))
+        assertEquals(at(Column.I, 3), typed.focus)
+    }
+
+    @Test
+    fun `tapping a cell outside the route clears it and keeps the numbers`() {
+        val typed = allEmpty.choose(plus).type("4")
+        val tapped = typed.focus(at(Column.B, 1))
+
+        assertNull(tapped.route)
+        assertEquals(at(Column.B, 1), tapped.focus)
+        assertEquals(Cell.Number(4), tapped.cell(Column.B, 3))
+        // Typing now runs through every Cell again (spec 002 AC-16).
+        assertEquals(at(Column.B, 2), tapped.type("5").focus)
+    }
+
+    @Test
+    fun `tapping a cell inside the route keeps it`() {
+        val tapped = allEmpty.choose(plus).focus(at(Column.G, 3))
+
+        assertEquals(plus, tapped.route?.toSet())
+        assertEquals(at(Column.O, 3), tapped.type("50").focus)
+    }
+
+    @Test
+    fun `choosing again keeps every number typed`() {
+        val typed = allEmpty.type("4").type("5")
+        val chosen = typed.choose(plus)
+
+        assertEquals(Cell.Number(4), chosen.cell(Column.B, 1))
+        assertEquals(Cell.Number(5), chosen.cell(Column.B, 2))
+        assertEquals(at(Column.B, 3), chosen.focus)
+    }
+
+    @Test
+    fun `unchoosing returns to the full entry order and keeps focus`() {
+        val chosen = allEmpty.choose(plus)
+        val cleared = chosen.unchoose()
+
+        assertNull(cleared.route)
+        assertEquals(chosen.focus, cleared.focus)
+        assertEquals(at(Column.B, 4), cleared.type("4").focus)
     }
 }

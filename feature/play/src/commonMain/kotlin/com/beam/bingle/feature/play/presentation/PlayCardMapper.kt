@@ -1,9 +1,11 @@
 package com.beam.bingle.feature.play.presentation
 
 import com.beam.bingle.core.model.BingoCard
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.Column
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.model.WinRules
@@ -16,12 +18,17 @@ import com.beam.bingle.feature.play.domain.PlaySnapshot
 internal class PlayCardMapper(private val snapshot: PlaySnapshot, private val patterns: List<WinPattern>) {
     val called: Set<Int> = snapshot.calls.toSet()
 
-    /** "Card N" is the position among all the Game's Cards, Drafts included, as in Game detail. */
-    private val numbers = snapshot.cards.withIndex().associate { (i, card) -> card.id to i + 1 }
+    /** "Card N" is the position among the Game's Cards of the same kind, Drafts included, as in Game detail (spec 014 AC-9). */
+    private val numbers = snapshot.cards.groupBy { it.kind }.values
+        .flatMap { cards -> cards.withIndex().map { (i, card) -> card.id to i + 1 } }
+        .toMap()
 
     fun cardUi(card: BingoCard): PlayCardUi {
         val won = wonCells(card)
-        return PlayCardUi(card.id.value, card.label, numbers.getValue(card.id), cellsUi(card, won), won.sorted())
+        return PlayCardUi(
+            card.id.value, card.label, numbers.getValue(card.id), cellsUi(card, won), won.sorted(),
+            isLuckyNumbers = card.kind == CardKind.LUCKY_NUMBERS,
+        )
     }
 
     /**
@@ -49,7 +56,7 @@ internal class PlayCardMapper(private val snapshot: PlaySnapshot, private val pa
                 val pattern = patterns.firstOrNull { it.id == win.patternId } ?: return@mapNotNull null
                 // Count the win's own Call: the snapshot may not show it yet right after it was recorded.
                 val shape = WinRules.completedShape(card, pattern, called + win.callNumber) ?: return@mapNotNull null
-                WinUi(cardUi(card), pattern.name, shape.sorted())
+                WinUi(cardUi(card), pattern.name, shape.sorted(), isLuckyPattern = pattern.kind == PatternKind.LUCKY)
             },
         )
     }

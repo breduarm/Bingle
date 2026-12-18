@@ -3,9 +3,12 @@ package com.beam.bingle.feature.play.presentation
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
+import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.Win
 import com.beam.bingle.feature.play.domain.PlaySnapshot
+import com.beam.bingle.feature.play.luckyCard
+import com.beam.bingle.feature.play.numbers
 import com.beam.bingle.feature.play.row
 import com.beam.bingle.feature.play.standardRows
 import com.beam.bingle.feature.play.testCard
@@ -81,4 +84,32 @@ class PlayCardMapperTest {
 
         assertEquals(topRow, PlayCardMapper(snapshot, patterns).cardUi(edited).wonCells)
     }
+
+    // Spec 014 AC-9, AC-24, AC-27
+
+    private val plus = LuckyBuiltInPattern.PLUS.pattern
+
+    @Test
+    fun `cards are numbered within their kind and lucky ones are tagged`() {
+        val lucky = luckyCard("l", plus.preview)
+        val mapper = PlayCardMapper(PlaySnapshot(listOf(a, lucky, b), emptyList(), emptySet(), emptyList()), patterns)
+
+        assertEquals(listOf(1, 1, 2), listOf(a, lucky, b).map { mapper.cardUi(it).number })
+        assertEquals(listOf(false, true, false), listOf(a, lucky, b).map { mapper.cardUi(it).isLuckyNumbers })
+    }
+
+    @Test
+    fun `a lucky win is tagged`() {
+        val lucky = luckyCard("l", plus.preview)
+        val calls = lucky.numbers().toList()
+        val win = Win(lucky.id, plus.id, calls.last())
+        val mapper = PlayCardMapper(PlaySnapshot(listOf(a, lucky), calls, setOf(plus.id), listOf(win)), patterns + plus)
+
+        val shown = mapper.bingoUi(listOf(win))?.wins?.single()
+
+        assertEquals(true, shown?.isLuckyPattern)
+        assertEquals(plus.preview.sorted(), shown?.winningCells)
+        assertEquals(plus.preview.sorted(), mapper.cardUi(lucky).wonCells)
+    }
 }
+

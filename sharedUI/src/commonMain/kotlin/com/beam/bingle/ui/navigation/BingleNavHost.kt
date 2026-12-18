@@ -262,7 +262,8 @@ private fun NavController.openGame(gameId: String, step: SetupStep) {
             navigate(SetupGame(gameId))
             navigate(SetupCards(gameId))
         }
-        SetupStep.Patterns -> {
+        // Spec 014: the Lucky numbers step arrives with its screen (PR 3); until then it resumes at Patterns, as before.
+        SetupStep.LuckyCards, SetupStep.Patterns -> {
             navigate(SetupGame(gameId))
             navigate(SetupCards(gameId))
             navigate(SetupPatterns(gameId))

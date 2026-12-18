@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.feature.patterns.presentation.BuiltInPatternNames
 import com.beam.bingle.feature.patterns.presentation.PatternEditorViewModel
 import com.beam.bingle.feature.patterns.presentation.PatternLibraryViewModel
@@ -30,6 +31,12 @@ class PatternsViewModelStore : KoinComponent {
         provide("editor:${patternId.orEmpty()}", PatternEditorViewModel::class) {
             val names = BuiltInPatternNames(builtInNames)
             if (patternId == null) get { parametersOf(names) } else get { parametersOf(names, PatternId(patternId)) }
+        }
+
+    /** A new lucky Pattern (spec 014 AC-30a). To edit one, use [editor]: an edited Pattern keeps its kind. */
+    fun newLuckyPatternEditor(builtInNames: List<String>): PatternEditorViewModel =
+        provide("luckyEditor", PatternEditorViewModel::class) {
+            get { parametersOf(BuiltInPatternNames(builtInNames), PatternKind.LUCKY) }
         }
 
     fun clear() {

@@ -14,17 +14,17 @@
 - [x] `/verify`, PR 1
 
 ## PR 2: shared domain and ViewModels
-- [ ] [P] `feature/cards`: `CardEntry` route (AC-7b, AC-7c) test-first
-- [ ] [P] `feature/cards`: `SaveCardUseCase` kind, lucky Pattern find/create/name, activation (AC-7d, AC-8, AC-10 to AC-12, AC-16, AC-29) test-first
-- [ ] `feature/cards`: `CardEditorViewModel` lucky mode, choice, preview, name prompt (AC-6, AC-7, AC-7a, AC-12); `CardListViewModel` by kind (AC-3, AC-4, AC-9)
-- [ ] [P] `feature/games`: `SetupStep.LuckyCards`, `SetupRules` (AC-33); Game detail state (AC-25, AC-26)
-- [ ] [P] `feature/play`: catalog with both kinds; `PlayRules` kind matching (AC-21, AC-22, AC-24); `PatternPickerRules` sections and defaults (AC-15 to AC-18, AC-32); `PlayCardMapper` order and tag (AC-27)
-- [ ] [P] `feature/patterns`: library lucky section, lucky editor mode, lucky save rules (AC-30 to AC-31)
-- [ ] [P] `feature/history`: lucky tag on Cards and wins (AC-28)
-- [ ] Everything that reads Patterns follows their kind: `DefaultPatternCatalog`, `ObservePatternLibraryUseCase`, `SavePatternUseCase` (names unique within a kind, AC-30a); history and play resolve `LuckyBuiltInPattern.of` as well as `BuiltInPattern.of` (from the PR 1 review)
-- [ ] `SaveCardUseCase`: the duplicate check compares Cards of the same kind only (AC-10); the editor's `isLuckyNumbers` follows its mode
-- [ ] `sharedLogic`: Koin and iOS stores
-- [ ] `/verify`, PR 2
+- [x] [P] `feature/cards`: `CardEntry` route (AC-7b, AC-7c) test-first
+- [x] [P] `feature/cards`: `SaveCardUseCase` kind, lucky Pattern find/create/name, activation (AC-7d, AC-8, AC-10 to AC-12, AC-16, AC-29) test-first
+- [x] `feature/cards`: `CardEditorViewModel` lucky mode, choice, preview, name prompt (AC-6, AC-7, AC-7a, AC-12); `CardListViewModel` by kind (AC-3, AC-4, AC-9)
+- [x] [P] `feature/games`: `SetupStep.LuckyCards`, `SetupRules` (AC-33); Game detail state (AC-25, AC-26)
+- [x] [P] `feature/play`: catalog with both kinds; `PlayRules` kind matching (AC-21, AC-22, AC-24); `PatternPickerRules` sections and defaults (AC-15 to AC-18, AC-32); `PlayCardMapper` order and tag (AC-27)
+- [x] [P] `feature/patterns`: library lucky section, lucky editor mode, lucky save rules (AC-30 to AC-31)
+- [x] [P] `feature/history`: lucky tag on Cards and wins (AC-28)
+- [x] Everything that reads Patterns follows their kind: `DefaultPatternCatalog`, `ObservePatternLibraryUseCase`, `SavePatternUseCase` (names unique within a kind, AC-30a); history and play resolve `LuckyBuiltInPattern.of` as well as `BuiltInPattern.of` (from the PR 1 review)
+- [x] `SaveCardUseCase`: the duplicate check compares Cards of the same kind only (AC-10); the editor's `isLuckyNumbers` follows its mode
+- [x] `sharedLogic`: Koin and iOS stores
+- [x] `/verify`; PR 2 open
 
 ## PR 3: Android UI
 - [ ] Setup step 3 route and "Step N of 4" (AC-1 to AC-5)

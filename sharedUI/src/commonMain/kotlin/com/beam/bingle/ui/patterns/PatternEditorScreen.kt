@@ -268,7 +268,8 @@ private fun EditorDialogs(dialog: PatternEditorDialog?, onEvent: (PatternEditorE
     val keepEditing = BingleAlertAction(stringResource(Res.string.action_keep_editing)) { onEvent(PatternEditorEvent.KeepEditing) }
     val discard = BingleAlertAction(stringResource(Res.string.action_discard), destructive = true) { onEvent(PatternEditorEvent.Discard) }
     when (dialog) {
-        null -> Unit
+        // Spec 014: only the lucky Pattern editor reports a taken shape; its screen arrives in PR 3.
+        null, is PatternEditorDialog.ShapeTaken -> Unit
         is PatternEditorDialog.SameShape -> BingleAlert(
             title = stringResource(Res.string.pattern_same_shape_title, patternName(dialog.name)),
             body = stringResource(Res.string.pattern_same_shape_body),

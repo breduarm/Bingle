@@ -158,6 +158,8 @@ private struct PatternEditorDialogs: ViewModifier {
         case .leaveSavable: return .leaveSavable
         case .leaveUnsavable: return .leaveUnsavable
         case .confirmDelete: return .delete
+        // Spec 014: only the lucky Pattern editor reports a taken shape; its screen arrives in PR 4.
+        case .shapeTaken: return nil
         }
     }
 
@@ -241,7 +243,9 @@ private func previewState(
         needsCell: needsCell,
         dialog: dialog,
         error: error,
-        isSaving: false
+        isSaving: false,
+        isLucky: false,
+        canEditShape: true
     )
 }
 
