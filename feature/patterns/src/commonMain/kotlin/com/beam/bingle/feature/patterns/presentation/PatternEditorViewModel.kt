@@ -3,6 +3,8 @@ package com.beam.bingle.feature.patterns.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.beam.bingle.core.common.AppResult
+import com.beam.bingle.core.common.PatternNameProblem
+import com.beam.bingle.core.common.PatternNameRules
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.PatternId
@@ -12,8 +14,6 @@ import com.beam.bingle.feature.patterns.domain.DeletePatternUseCase
 import com.beam.bingle.feature.patterns.domain.LoadPatternUseCase
 import com.beam.bingle.feature.patterns.domain.ObservePatternLibraryUseCase
 import com.beam.bingle.feature.patterns.domain.PatternCheck
-import com.beam.bingle.feature.patterns.domain.PatternNameProblem
-import com.beam.bingle.feature.patterns.domain.PatternNameRules
 import com.beam.bingle.feature.patterns.domain.SavePatternResult
 import com.beam.bingle.feature.patterns.domain.SavePatternUseCase
 import com.beam.bingle.feature.patterns.domain.customName

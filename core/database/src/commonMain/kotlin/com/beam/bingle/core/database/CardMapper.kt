@@ -2,6 +2,7 @@ package com.beam.bingle.core.database
 
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
+import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
@@ -37,6 +38,7 @@ public fun BingoCard.toEntity(): CardEntity = CardEntity(
     label = label,
     cells = encodeCells(layout),
     createdAtEpochMs = createdAt.toEpochMilliseconds(),
+    isLucky = kind == CardKind.LUCKY_NUMBERS,
 )
 
 /** @throws IllegalArgumentException when the row's Cells were not written by [toEntity]. */
@@ -46,4 +48,5 @@ public fun CardEntity.toCard(): BingoCard = BingoCard(
     label = label,
     layout = decodeCells(cells),
     createdAt = Instant.fromEpochMilliseconds(createdAtEpochMs),
+    kind = if (isLucky) CardKind.LUCKY_NUMBERS else CardKind.REGULAR,
 )

@@ -13,7 +13,7 @@ The work ships in four PRs, as in specs 012 and 013: (1) core and data, (2) shar
 |---|---|
 | `core/model` | `CardKind` becomes `REGULAR` / `LUCKY_NUMBERS` and is stored on `BingoCard`. `PatternKind` on `WinPattern`. New `LuckyBuiltInPattern` ("1", "4", "7", "=", "+"). New `LuckyPatterns` (a Game's lucky Patterns, and the shape of a lucky Card). `WinRules` follows the new rules. Layout-derived kinds are removed (`CardValidation.kind`, `CardRules.prospectiveKind`, `kindFor`). |
 | `core/common` | Gets `PatternNameRules` and `PatternNameProblem`, moved from `feature/patterns`, so `feature/cards` can check a lucky Pattern's name (AC-12). This adds the edge `core/common → core/model`, which the dependency table allows (**approval asked, see below**). |
-| `core/database` | Schema v5: `cards.isLucky`, `custom_patterns.isLucky`, `finished_game_patterns.isLucky`. `Migration(4, 5)`. `CardDao.saveLucky(…)` transaction. Lucky-aware `PatternDao` queries. Setup row gains `luckyCardCount`. |
+| `core/database` | Schema v5: `cards.isLucky`, `custom_patterns.isLucky`, `finished_game_patterns.isLucky`. `Migration(4, 5)`. `PatternDao.saveLuckyCard(…)` transaction. Lucky-aware `PatternDao` queries. Setup row gains `luckyCardCount`. |
 | `core/database-testing` | Fakes follow the DAO changes. |
 | `feature/cards` | `SaveCardUseCase` takes the kind and, for a lucky Card, finds or creates its lucky Pattern (AC-7d, AC-11, AC-12, AC-16, AC-29). `CardEntry` gets a Pattern route (AC-7b, AC-7c). `CardEditorViewModel` gets a lucky mode, the Pattern choice, the live shape preview and the name prompt. `CardListViewModel` filters by kind and numbers Cards per kind (AC-3, AC-9). |
 | `feature/games` | `SetupStep.LuckyCards` and the resume rule (AC-33). Game detail gets the Lucky numbers Cards section (AC-25). |
@@ -102,7 +102,7 @@ internal data class CardEntry(…, val route: List<Int>?) {   // AC-7b: the chos
   2. Read every `cards` row, decode its Cells, and select the ones the **old** rule made lucky numbers: valid, and not "25 numbers, or 24 with the center FREE". The old rule is kept as a private, tested function in `core/database` (`LegacyLuckyRule`).
   3. `DELETE FROM wins WHERE cardId IN (…)`, then `DELETE FROM cards WHERE id IN (…)`, in every Game, finished ones included (AC-34). Wins are deleted explicitly rather than trusting the cascade inside a migration.
   4. Nothing else changes. Drafts and regular Cards default to `isLucky = 0`.
-- **`CardDao.saveLucky(card, newPattern: CustomPatternEntity?, activate: String?)`**, one transaction (AC-11, AC-16, AC-29):
+- **`PatternDao.saveLuckyCard(card, newPattern: CustomPatternEntity?, activate: String?)`**, one transaction (AC-11, AC-16, AC-29). In `PatternDao` rather than `CardDao` (an interface, with no transactions), so the lucky name and shape checks live in one DAO:
   - upsert the Card;
   - insert the new lucky Pattern when there is one; a taken name or shape throws, and nothing is stored;
   - insert into `active_patterns` when `activate` is set. The use case sets it only when the Game's setup is done (it has an active Pattern) and the shape is new to the Game. This keeps "no active Pattern" meaning "setup not finished" (AC-33).
@@ -150,11 +150,11 @@ internal data class CardEntry(…, val route: List<Int>?) {   // AC-7b: the chos
 | AC-25, AC-26 | `GameDetailViewModelTest.lucky section`, `…start enabled with only lucky cards` |
 | AC-27 | `PlayCardMapperTest.regular cards first then lucky with tag` |
 | AC-28 | `FinishedGameMapperTest.lucky cards and wins tagged`; `PlayDaoTest.finish copies isLucky` |
-| AC-29, AC-29a | `LuckyBuiltInPatternTest.shapes match the spec table`, `…no center`; `CardDaoTest.saveLucky stores card and pattern together` |
+| AC-29, AC-29a | `LuckyBuiltInPatternTest.shapes match the spec table`, `…no center`; `PatternDaoTest.save lucky card stores the card the new pattern and the activation together` |
 | AC-30, AC-30a, AC-30b | `PatternLibraryViewModelTest.lucky section built-in then custom`; `SavePatternUseCaseTest.lucky name unique among lucky only`, `…same lucky shape blocked`, `…edit keeps the shape` |
 | AC-31 | `PatternDaoTest.delete lucky removes it from unfinished games, keeps wins` |
 | AC-33 | `SetupRulesTest` (no cards → Cards, regular only → LuckyCards, any lucky → Patterns, active → Done) |
-| AC-34 | `LegacyLuckyRuleTest` (the old rule, case by case); `MigrationTest.4 to 5 deletes old lucky cards and their wins, keeps the rest` (see dependency below) |
+| AC-34 | `LegacyLuckyRuleTest` (the old rule, case by case); `MigrationTest.4 to 5 removes the old lucky numbers cards and their wins and keeps everything else` |
 | AC-35 | `TranslationCompletenessTest` (Android); String Catalog check on iOS |
 | AC-36 | No network code is added; checked in the `code-reviewer` pass |
 
@@ -168,6 +168,6 @@ internal data class CardEntry(…, val route: List<Int>?) {   // AC-7b: the chos
 
 ## New dependencies / ADRs
 - **Migration 4 → 5** (manual, deletes the old lucky numbers Cards and their wins). Needs approval.
-- **Test dependency `androidx.room:room-testing`** (same version as Room, 2.8.5), in `core/database`'s Android host tests only, for `MigrationTestHelper`. It isn't in the build yet. Alternative: without it, the test opens a raw v4 database on the bundled SQLite driver with the CREATE statements of `schemas/…/4.json`, then lets Room run the migration. That works, but it costs more to write and keep. Needs approval.
+- ~~**Test dependency `androidx.room:room-testing`**~~ **Not needed** (2026-12-17): `core/database` already tests migrations by writing a real older file and opening it with Room, so the 4 → 5 test uses that harness (`VERSION_4_SQL`). No new dependency.
 - **Moving `PatternNameRules` / `PatternNameProblem` to `core/common`**, adding `core/common → core/model`. Needs approval.
 - No ADR: no new library at runtime, and no new architectural pattern.

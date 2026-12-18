@@ -289,13 +289,14 @@ class GameDaoTest : DatabaseTest() {
             val draft = cells.replace("14,", ",") // an empty Cell: stored, but a Draft
             db.cardDao().upsert(CardEntity(id = "c1", gameId = "draft", label = null, cells = draft, createdAtEpochMs = 0))
             db.cardDao().upsert(CardEntity(id = "c2", gameId = "ready", label = null, cells = cells, createdAtEpochMs = 1))
-            db.cardDao().upsert(CardEntity(id = "c3", gameId = "ready", label = null, cells = cells, createdAtEpochMs = 2))
+            db.cardDao().upsert(CardEntity(id = "c3", gameId = "ready", label = null, cells = cells, createdAtEpochMs = 2, isLucky = true))
             db.playDao().setActivePatterns("ready", listOf("p1", "p2"), emptyList())
 
             val rows = dao.observeActiveWithSetup().first()
 
             assertEquals(listOf("ready", "draft", "empty"), rows.map { it.game.id })
             assertEquals(listOf(2 to 2, 1 to 0, 0 to 0), rows.map { it.cardCount to it.activePatternCount })
+            assertEquals(listOf(1, 0, 0), rows.map { it.luckyCardCount }) // spec 014 AC-33
         } finally {
             db.close()
         }

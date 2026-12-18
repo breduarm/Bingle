@@ -1,9 +1,9 @@
 package com.beam.bingle.feature.patterns.presentation
 
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.PatternRules
-import com.beam.bingle.feature.patterns.domain.PatternNameProblem
 
 /**
  * The Pattern editor (spec 005 AC-8 to AC-24).

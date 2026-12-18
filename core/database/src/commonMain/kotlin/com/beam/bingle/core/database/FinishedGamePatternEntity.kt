@@ -1,5 +1,6 @@
 package com.beam.bingle.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 
@@ -19,4 +20,5 @@ public data class FinishedGamePatternEntity(
     val patternId: String,
     val name: String,
     val cells: String,
+    @ColumnInfo(defaultValue = "0") val isLucky: Boolean = false,
 )

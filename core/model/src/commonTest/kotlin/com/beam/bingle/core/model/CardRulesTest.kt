@@ -8,26 +8,24 @@ import kotlin.test.assertTrue
 
 class CardRulesTest {
     @Test
-    fun `24 numbers with free center is standard`() {
+    fun `24 numbers with free center is valid`() {
         val result = CardRules.validate(layoutOf(*standardRows()))
 
         assertTrue(result.isValid)
-        assertEquals(CardKind.STANDARD, result.kind)
         assertEquals(24, result.numberCount)
     }
 
     @Test
-    fun `25 numbers is standard`() {
+    fun `25 numbers is valid`() {
         val rows = standardRows().also { it[2] = listOf(11, 18, 35, 48, 63) }
 
         val result = CardRules.validate(layoutOf(*rows))
 
         assertTrue(result.isValid)
-        assertEquals(CardKind.STANDARD, result.kind)
     }
 
     @Test
-    fun `numbered center with other free cells is lucky`() {
+    fun `numbered center with other free cells is valid`() {
         val rows = standardRows().also {
             it[2] = listOf(11, 18, 35, 48, 63)
             it[0] = listOf("F", 16, 31, "F", 61)
@@ -37,24 +35,22 @@ class CardRulesTest {
         val result = CardRules.validate(layoutOf(*rows))
 
         assertTrue(result.isValid)
-        assertEquals(CardKind.LUCKY_NUMBERS, result.kind)
     }
 
     @Test
-    fun `free center with fewer than 24 numbers is lucky`() {
+    fun `free center with fewer than 24 numbers is valid`() {
         val rows = standardRows().also { it[0] = listOf("F", 16, 31, 46, 61) }
 
-        assertEquals(CardKind.LUCKY_NUMBERS, CardRules.validate(layoutOf(*rows)).kind)
+        assertTrue(CardRules.validate(layoutOf(*rows)).isValid)
     }
 
     @Test
-    fun `one number and 24 free is lucky`() {
+    fun `one number and 24 free is valid`() {
         val cells = MutableList<Cell>(25) { Cell.Free }.also { it[index(3, 4)] = Cell.Number(70) }
 
         val result = CardRules.validate(CardLayout(cells))
 
         assertTrue(result.isValid)
-        assertEquals(CardKind.LUCKY_NUMBERS, result.kind)
         assertEquals(1, result.numberCount)
     }
 
@@ -63,7 +59,6 @@ class CardRulesTest {
         val result = CardRules.validate(CardLayout(List(25) { Cell.Free }))
 
         assertFalse(result.isValid)
-        assertNull(result.kind)
         assertEquals(0, result.numberCount)
         assertTrue(result.flags.isEmpty())
     }
@@ -75,7 +70,6 @@ class CardRulesTest {
         val result = CardRules.validate(layoutOf(*rows))
 
         assertFalse(result.isValid)
-        assertNull(result.kind)
         assertEquals(setOf(index(1, 2)), result.emptyCells)
         assertEquals(23, result.numberCount)
     }
@@ -174,38 +168,11 @@ class CardRulesTest {
     @Test
     fun `a card with flagged or empty cells is a draft`() {
         val game = GameId("g")
-        val valid = BingoCard(CardId("a"), game, null, layoutOf(*standardRows()), kotlin.time.Instant.fromEpochMilliseconds(0))
+        val valid = BingoCard(CardId("a"), game, null, layoutOf(*standardRows()), kotlin.time.Instant.fromEpochMilliseconds(0), CardKind.REGULAR)
 
         assertFalse(valid.isDraft)
         assertTrue(valid.copy(layout = CardLayout.blank()).isDraft)
     }
-
-    @Test
-    fun `prospective kind treats empty cells as future numbers`() {
-        val blank = CardLayout.blank()
-        val freeCorner = CardLayout(blank.cells.toMutableList().also { it[0] = Cell.Free })
-        val noFree = CardLayout(List(CardLayout.CELL_COUNT) { Cell.Empty })
-
-        assertEquals(CardKind.STANDARD, CardRules.prospectiveKind(blank))
-        assertEquals(CardKind.LUCKY_NUMBERS, CardRules.prospectiveKind(freeCorner))
-        assertEquals(CardKind.STANDARD, CardRules.prospectiveKind(noFree))
-    }
-
-    @Test
-    fun `prospective kind is null when every cell is free`() {
-        assertNull(CardRules.prospectiveKind(CardLayout(List(CardLayout.CELL_COUNT) { Cell.Free })))
-    }
-
-    @Test
-    fun `prospective kind matches the kind of a valid card`() {
-        val standard = layoutOf(*standardRows())
-        val lucky = layoutOf(*standardRows().also { it[0] = listOf("F", 16, 31, 46, 61) })
-
-        assertEquals(CardRules.validate(standard).kind, CardRules.prospectiveKind(standard))
-        assertEquals(CardRules.validate(lucky).kind, CardRules.prospectiveKind(lucky))
-    }
-
-    // Spec 008 AC-11 to AC-13: empty Cells are saved as FREE.
 
     @Test
     fun `empty cells become free and nothing else changes`() {
@@ -223,14 +190,13 @@ class CardRulesTest {
         typed.cells.forEachIndexed { i, cell ->
             assertEquals(if (cell == Cell.Empty) Cell.Free else cell, filled.cells[i], "cell $i")
         }
-        assertEquals(CardKind.LUCKY_NUMBERS, CardRules.validate(filled).kind)
     }
 
     @Test
-    fun `a full card with the center left empty is standard once filled`() {
+    fun `a full card with the center left empty is valid once filled`() {
         val rows = standardRows().also { it[2] = listOf(11, 18, null, 48, 63) }
 
-        assertEquals(CardKind.STANDARD, CardRules.validate(CardRules.withEmptyAsFree(layoutOf(*rows))).kind)
+        assertTrue(CardRules.validate(CardRules.withEmptyAsFree(layoutOf(*rows))).isValid)
     }
 
     @Test

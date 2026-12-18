@@ -1,17 +1,17 @@
 # Tasks 014: Lucky numbers mini game
 
 ## PR 1: core and data
-- [ ] Failing tests: `LuckyBuiltInPatternTest` (AC-29a), `LuckyPatternsTest` (AC-11, AC-13, AC-14), `WinRulesTest` updates (AC-20 to AC-23)
-- [ ] `CardKind` stored on `BingoCard`; remove the layout-derived kind (`CardValidation.kind`, `CardRules.prospectiveKind`, `kindFor`) (AC-8)
-- [ ] `PatternKind`, `WinPattern.kind`, `isBuiltIn`; `LuckyBuiltInPattern`; `LuckyPatterns`; `WinRules` (AC-20 to AC-23, AC-29a)
-- [ ] Move `PatternNameRules` / `PatternNameProblem` to `core/common`; update `feature/patterns` and Swift references (R3)
-- [ ] Failing tests: `LegacyLuckyRuleTest`, `MigrationTest` 4→5 (AC-34)
-- [ ] Schema v5 entities + `Migration(4, 5)`; export `5.json`; register the migration in both builders (AC-34)
-- [ ] `CardDao.saveLucky`, `PatternDao` kind-aware queries and name/shape checks, `GameDao` `luckyCardCount`, `PlayDao.finishGame` copies `isLucky`, with DAO tests (AC-11, AC-16, AC-29, AC-31, AC-33)
-- [ ] Mappers: `isLucky` ↔ `CardKind` / `PatternKind`; fakes in `core/database-testing`
-- [ ] Callers compile: existing Cards are saved as `REGULAR`, everything else is unchanged in behavior
-- [ ] Docs: bingo rules, glossary, ARCHITECTURE (schema v5), "replaced by spec 014" notes in 002, 003, 005, 008, 012
-- [ ] `/verify`, PR 1
+- [x] Failing tests: `LuckyBuiltInPatternTest` (AC-29a), `LuckyPatternsTest` (AC-11, AC-13, AC-14), `WinRulesTest` updates (AC-20 to AC-23)
+- [x] `CardKind` stored on `BingoCard`; remove the layout-derived kind (`CardValidation.kind`, `CardRules.prospectiveKind`, `kindFor`) (AC-8)
+- [x] `PatternKind`, `WinPattern.kind`, `isBuiltIn`; `LuckyBuiltInPattern`; `LuckyPatterns`; `WinRules` (AC-20 to AC-23, AC-29a)
+- [x] Move `PatternNameRules` / `PatternNameProblem` to `core/common`; update `feature/patterns` and Swift references (R3)
+- [x] Failing tests: `LegacyLuckyRuleTest`, `MigrationTest` 4→5 (AC-34)
+- [x] Schema v5 entities + `Migration(4, 5)`; export `5.json`; register the migration in the shared `build()` (AC-34)
+- [x] `PatternDao.saveLuckyCard` (in `PatternDao`, so the lucky name and shape checks live in one DAO), `PatternDao` kind-aware queries and name/shape checks, `GameDao` `luckyCardCount`, `PlayDao.finishGame` copies `isLucky`, with DAO tests (AC-11, AC-16, AC-29, AC-31, AC-33)
+- [x] Mappers: `isLucky` ↔ `CardKind` / `PatternKind`; fakes in `core/database-testing`
+- [x] Callers compile: existing Cards are saved as `REGULAR`, everything else is unchanged in behavior
+- [x] Docs: bingo rules, glossary, ARCHITECTURE (schema v5), "replaced by spec 014" notes in 002, 003, 005, 008 (012's AC-15 note goes with PR 2)
+- [x] `/verify`, PR 1
 
 ## PR 2: shared domain and ViewModels
 - [ ] [P] `feature/cards`: `CardEntry` route (AC-7b, AC-7c) test-first
@@ -21,6 +21,8 @@
 - [ ] [P] `feature/play`: catalog with both kinds; `PlayRules` kind matching (AC-21, AC-22, AC-24); `PatternPickerRules` sections and defaults (AC-15 to AC-18, AC-32); `PlayCardMapper` order and tag (AC-27)
 - [ ] [P] `feature/patterns`: library lucky section, lucky editor mode, lucky save rules (AC-30 to AC-31)
 - [ ] [P] `feature/history`: lucky tag on Cards and wins (AC-28)
+- [ ] Everything that reads Patterns follows their kind: `DefaultPatternCatalog`, `ObservePatternLibraryUseCase`, `SavePatternUseCase` (names unique within a kind, AC-30a); history and play resolve `LuckyBuiltInPattern.of` as well as `BuiltInPattern.of` (from the PR 1 review)
+- [ ] `SaveCardUseCase`: the duplicate check compares Cards of the same kind only (AC-10); the editor's `isLuckyNumbers` follows its mode
 - [ ] `sharedLogic`: Koin and iOS stores
 - [ ] `/verify`, PR 2
 

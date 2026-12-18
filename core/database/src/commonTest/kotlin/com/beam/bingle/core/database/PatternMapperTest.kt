@@ -1,6 +1,7 @@
 package com.beam.bingle.core.database
 
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.core.model.PatternName
 import com.beam.bingle.core.model.WinPattern
 import kotlin.test.Test
@@ -29,6 +30,16 @@ class PatternMapperTest {
         val copy = FinishedGamePatternEntity(gameId = "g", patternId = "p", name = "Stamp", cells = "0,1,5,6")
 
         assertEquals(WinPattern(PatternId("p"), PatternName.Custom("Stamp"), listOf(setOf(0, 1, 5, 6))), copy.toWinPattern())
+    }
+
+    @Test
+    fun `a lucky pattern round-trips its kind`() {
+        val entity = customPatternEntity(PatternId("p"), "Pair", setOf(0, 1), createdAtEpochMs = 5, kind = PatternKind.LUCKY)
+        val copy = FinishedGamePatternEntity(gameId = "g", patternId = "p", name = "Pair", cells = "0,1", isLucky = true)
+
+        assertEquals(true, entity.isLucky)
+        assertEquals(PatternKind.LUCKY, entity.toWinPattern().kind)
+        assertEquals(PatternKind.LUCKY, copy.toWinPattern().kind)
     }
 
     @Test

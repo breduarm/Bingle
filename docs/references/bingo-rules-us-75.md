@@ -15,22 +15,25 @@ This is the reference for parsers, validators, and win detection. If code disagr
 | O | 61–75 | 5 |
 
 ## Card kinds
-Each cell holds a **number**, is **FREE**, or is **empty**. While a card is being edited, empty and FREE are different. When it is saved, every empty cell becomes FREE ([spec 008](../specs/008-game-card-adjustments/spec.md)), so a lucky-numbers card needs only its numbers typed.
+Each cell holds a **number**, is **FREE**, or is **empty**. While a card is being edited, empty and FREE are different. When it is saved, every empty cell becomes FREE ([spec 008](../specs/008-game-card-adjustments/spec.md)), so a card needs only its numbers typed.
 
-| Kind | Layout | FREE cells |
-|---|---|---|
-| **Standard** | 24 numbers with the center FREE, **or** all 25 cells numbered | The center FREE (when present) is always marked |
-| **Lucky-numbers** | Any other complete layout: any cell, the center included, may be a number or FREE, with at least one number | FREE cells are **never** marked |
+Since [spec 014](../specs/014-lucky-numbers/spec.md), lucky numbers are a **mini game inside the Bingo game**, and a card's kind is set by **where it is added**, never by its layout:
 
-- The kind is derived from the layout, not chosen by the user.
-- Both kinds can be played in the same round. Each card is checked with its own kind's rule.
+| Kind | Added in | Plays | FREE cells |
+|---|---|---|---|
+| **Regular** | The Cards step or section | Regular patterns only | Only the FREE **center** counts as marked; any other FREE cell never does |
+| **Lucky numbers** | The Lucky numbers step or section | Only the **lucky pattern** of its own shape | FREE cells are **never** marked |
+
+- A card's kind never changes once it is saved. Any layout with at least one number is valid for either kind.
+- Both kinds are played in the same round, each for its own patterns.
+- Cards saved before spec 014 that the old layout rule made lucky numbers (any valid layout other than 24 numbers with the center FREE, or 25 numbers) were removed by the update (spec 014 AC-34).
 - A card kept with a **flagged** cell or with **no number** is a **draft**. (Before spec 008 an empty cell also made a draft; such old drafts become cards when saved again.) A draft can be saved and finished later, but it is never used for marking or win detection until it is valid.
 
 ## Validation rules
 Use these when parsing and when the user edits a card.
 1. Every number is in its column's range. This applies to both card kinds.
 2. There are no duplicates within a card.
-3. Every cell holds a number or is FREE: no cell is empty once saved, because saving makes empty cells FREE (spec 008). The layout makes the card standard or lucky-numbers (see [card kinds](#card-kinds)), and a lucky-numbers card has at least one number. A card that breaks rules 1–3 can only be kept as a draft.
+3. Every cell holds a number or is FREE: no cell is empty once saved, because saving makes empty cells FREE (spec 008), and a card has at least one number. A card that breaks rules 1–3 can only be kept as a draft.
 4. Order within a column is **not** guaranteed. Many printed cards sort columns ascending, but never rely on that.
 5. If a parsed card breaks any rule, it is **not** silently fixed. The cells involved are flagged for the user to review.
 
@@ -48,7 +51,14 @@ These are the built-in patterns. Users can add their own (see [custom patterns](
 | X | Both diagonals together: 9 cells, FREE included |
 | Blackout / Coverall | All 25 cells |
 
-**On a lucky-numbers card**, FREE cells are never marked. A shape is won only when every cell in it holds a number and all of those numbers have been called. For example, a card with one number can never win Single line, Four corners, X or Blackout. It can only win a shape made entirely of its numbered cells. Blackout is possible only on a standard card.
+Only **regular** cards win these, and any custom regular pattern. On a regular card a FREE cell other than the center never counts, so a shape through it can't be won on that card.
+
+## Lucky patterns (spec 014)
+- A **lucky pattern** is one shape, won only by a lucky numbers card whose **numbered cells are exactly that shape**, once all of those numbers have been called. A regular card never wins it, and neither does a lucky card of another shape, even one whose numbers contain it. A lucky card never wins a regular pattern.
+- Each valid lucky card brings the lucky pattern of its shape. Lucky cards with the same shape share one pattern, and no two lucky patterns have the same shape.
+- One win per pattern, as for regular patterns: the first lucky card(s) to complete it win it.
+- The built-in lucky patterns are "1", "4", "7", "=" and "+". The center is FREE on their cards, so it is in none of their shapes. The exact cells are in [spec 014 AC-29a](../specs/014-lucky-numbers/spec.md).
+- A lucky pattern of a new shape is saved to the pattern library. Its name is the name of the regular pattern with the same shape if there is one, otherwise the player names it. Names are unique among lucky patterns only.
 
 ## Rounds and active patterns (MVP)
 - A game has exactly **one round** in the MVP.
@@ -59,7 +69,7 @@ These are the built-in patterns. Users can add their own (see [custom patterns](
 ## Custom patterns
 - Patterns are **data**, not hard-coded. A pattern is a name plus one or more 5×5 shapes (sets of cells). A card wins the pattern when every cell of **any one** of its shapes is marked. For example, Single line is 12 shapes (5 rows, 5 columns, 2 diagonals), and X is 1 shape.
 - Built-in patterns are defined the same way. They cannot be edited or deleted.
-- In the pattern editor, the user taps cells on a 5×5 grid to make one shape, and names it. On a standard card, the FREE center always counts as marked, whether or not it is part of the shape. On a lucky-numbers card, FREE cells never count (see [win patterns](#win-patterns-mvp)).
+- In the pattern editor, the user taps cells on a 5×5 grid to make one shape, and names it. On a regular card, the FREE center always counts as marked, whether or not it is part of the shape. Lucky patterns follow [their own rules](#lucky-patterns-spec-014).
 - A custom pattern needs a unique name and at least one cell besides FREE.
 - Custom patterns are stored on the device and can be used in any game.
 

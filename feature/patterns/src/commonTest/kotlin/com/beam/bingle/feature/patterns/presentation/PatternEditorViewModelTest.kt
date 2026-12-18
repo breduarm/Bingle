@@ -1,6 +1,7 @@
 package com.beam.bingle.feature.patterns.presentation
 
 import app.cash.turbine.test
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.database.testing.FakePatternDao
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardLayout
@@ -17,7 +18,6 @@ import com.beam.bingle.feature.patterns.domain.CountActiveGamesUseCase
 import com.beam.bingle.feature.patterns.domain.DeletePatternUseCase
 import com.beam.bingle.feature.patterns.domain.LoadPatternUseCase
 import com.beam.bingle.feature.patterns.domain.ObservePatternLibraryUseCase
-import com.beam.bingle.feature.patterns.domain.PatternNameProblem
 import com.beam.bingle.feature.patterns.domain.SavePatternUseCase
 import com.beam.bingle.feature.patterns.row
 import kotlinx.coroutines.test.runTest

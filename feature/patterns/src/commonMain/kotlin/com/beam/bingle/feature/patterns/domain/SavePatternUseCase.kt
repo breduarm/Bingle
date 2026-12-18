@@ -3,6 +3,7 @@ package com.beam.bingle.feature.patterns.domain
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.common.IdGenerator
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternRules

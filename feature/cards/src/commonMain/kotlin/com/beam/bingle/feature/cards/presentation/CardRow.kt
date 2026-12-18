@@ -9,7 +9,7 @@ import com.beam.bingle.core.model.CardKind
  * @property label the Card's label, or null: then the item shows "Card [number]" (AC-5).
  * @property number the item's position, from 1. It follows the list, so it can change after a delete.
  * @property isDraft show the "Incomplete" badge (AC-6).
- * @property isLuckyNumbers show the "Lucky numbers" tag. Never true for a Draft (AC-7).
+ * @property isLuckyNumbers show the "Lucky numbers" tag: a lucky numbers Card or Draft (spec 014 AC-9).
  */
 data class CardRow(
     val id: String,
@@ -24,5 +24,5 @@ internal fun BingoCard.toRow(number: Int): CardRow = CardRow(
     label = label,
     number = number,
     isDraft = isDraft,
-    isLuckyNumbers = validation.kind == CardKind.LUCKY_NUMBERS,
+    isLuckyNumbers = kind == CardKind.LUCKY_NUMBERS,
 )

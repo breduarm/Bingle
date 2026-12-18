@@ -1,4 +1,4 @@
-package com.beam.bingle.feature.patterns.domain
+package com.beam.bingle.core.common
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

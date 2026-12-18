@@ -10,9 +10,13 @@ public interface GameDao {
     @Query("SELECT * FROM games WHERE finishedAtEpochMs IS NULL ORDER BY date DESC, createdAtEpochMs DESC")
     public fun observeActive(): Flow<List<GameEntity>>
 
-    /** Active Games in [observeActive]'s order, each with its Card (Drafts included) and active-Pattern counts (spec 012). */
+    /**
+     * Active Games in [observeActive]'s order, each with its Card counts (Drafts included; all, and lucky ones) and its
+     * active-Pattern count (spec 012, spec 014 AC-33).
+     */
     @Query(
         "SELECT g.*, (SELECT COUNT(*) FROM cards c WHERE c.gameId = g.id) AS cardCount, " +
+            "(SELECT COUNT(*) FROM cards c WHERE c.gameId = g.id AND c.isLucky = 1) AS luckyCardCount, " +
             "(SELECT COUNT(*) FROM active_patterns p WHERE p.gameId = g.id) AS activePatternCount FROM games g " +
             "WHERE g.finishedAtEpochMs IS NULL ORDER BY g.date DESC, g.createdAtEpochMs DESC",
     )
