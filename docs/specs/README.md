@@ -25,7 +25,7 @@ Templates for all three are in [`_template/`](_template/). The full lifecycle is
 | [011](011-i18n-spanish/spec.md) | i18n-spanish (client feedback): the app in neutral Latin American Spanish when the device language is Spanish, English otherwise, on Android and iOS | Done | 001–010 |
 | [012](012-game-setup-flow/spec.md) | game-setup-flow (client feedback): new Games are set up in steps (Game → Cards, skippable → Patterns) and end on Game detail, which starts or resumes Play; an unfinished setup reopens at its step | Done | 001–005, 008 |
 | [013](013-play-round-polish/spec.md) | play-round-polish (client feedback): the Patterns sheet saves on each tap; Card detail from the Cards row with Edit and Delete; a gold, sparkling glow on won Cells | Done | 003, 010, 012 |
-| [014](014-lucky-numbers/spec.md) | lucky-numbers (client feedback): lucky Cards are a mini game, added in their own setup step; each brings a lucky Pattern that only lucky Cards can win, shown under "Lucky numbers" | Approved | 003, 005, 012, 013 |
+| [014](014-lucky-numbers/spec.md) | lucky-numbers (client feedback): lucky Cards are a mini game, added in their own setup step; each brings a lucky Pattern that only lucky Cards can win, shown under "Lucky numbers" | In progress | 003, 005, 012, 013 |
 | 006 | card-import: photo or PDF → OCR → card editor pre-filled for review → saved card(s) | Not started | 002, card samples |
 | 007 | auth (optional): email, Google, and Facebook sign-up; login; logout | Not started | ADR-0007 |
 
