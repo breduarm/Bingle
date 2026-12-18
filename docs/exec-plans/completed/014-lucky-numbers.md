@@ -7,7 +7,11 @@ Spec: ../../specs/014-lucky-numbers/spec.md · Branches: feat/014-lucky-numbers 
 - [x] 2026-12-18: PR 2 shared domain and ViewModels: lucky Card editor (route, choice, name prompt), lists by kind, `SetupStep.LuckyCards`, Game-scoped lucky Patterns in Play and the picker, lucky library and editor, history tags, iOS stores
 - [x] 2026-12-18: PR 3 Android UI: setup step 3, lucky Card editor (choice sheet, route marks, shape preview, name dialog), Game detail sections, picker and step 4 sections, library section and lucky Pattern editor (locked shape, ShapeTaken), Play / Card detail / Bingo! / Finished game tags, en + es strings; emulator run
 - [x] 2026-12-18: PR 3 merged (#55)
-- [x] 2026-12-18: PR 4 iOS UI: the same screens in SwiftUI (setup step 3 as `SetupCardsView(lucky:)`, choice sheet, route-marked Cells, shape preview, name sheet, Game detail sections, picker and step 4 sections, library section, lucky Pattern editor, Play / Card detail / Bingo! / Finished game), String Catalog en + es; simulator run in English and Spanish
+- [x] 2026-12-18: PR 4 iOS UI (#56, merged): the same screens in SwiftUI (setup step 3 as `SetupCardsView(lucky:)`, choice sheet, route-marked Cells, shape preview, name sheet, Game detail sections, picker and step 4 sections, library section, lucky Pattern editor, Play / Card detail / Bingo! / Finished game), String Catalog en + es; simulator run in English and Spanish
+
+- [x] 2026-12-18: wrap-up: spec Done, this plan moved to completed
+- [ ] The client reviews the new Spanish strings (AC-35)
+- [ ] The owner checks TalkBack and VoiceOver on a device
 
 ## Decision log
 - 2026-12-17: a Game's lucky Patterns are derived from its valid lucky Cards and won lucky Patterns, not stored (plan, Data).
@@ -30,4 +34,4 @@ Spec: ../../specs/014-lucky-numbers/spec.md · Branches: feat/014-lucky-numbers 
 - …
 
 ## Next session should start by
-- Once PR 4 is merged: the wrap-up in `tasks.md` (spec `Done`, this plan to `completed/`), and asking the client to review the Spanish strings.
+- Nothing left to build. Open: the client's review of the Spanish strings and the owner's TalkBack / VoiceOver check; tick them here when done. Next feature: spec 006 import, when the owner says go.
