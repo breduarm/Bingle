@@ -85,6 +85,13 @@
     <string name="editor_cell_free_symbol">★</string>
     <string name="editor_error_needs_number">A card needs at least one number.</string>
     <string name="editor_error_flagged">Fix the marked cells.</string>
+    <string name="editor_error_missing">Fill the missing cells or make them FREE.</string>
+    <string name="editor_cell_missing">missing</string>
+    <string name="editor_cell_missing_marker">?</string>
+    <plurals name="editor_missing_cells">
+        <item quantity="one">%1$d missing cell: fill it or make it FREE</item>
+        <item quantity="other">%1$d missing cells: fill them or make them FREE</item>
+    </plurals>
     <plurals name="editor_empty_as_free">
         <item quantity="one">%1$d empty cell will be saved as FREE</item>
         <item quantity="other">%1$d empty cells will be saved as FREE</item>

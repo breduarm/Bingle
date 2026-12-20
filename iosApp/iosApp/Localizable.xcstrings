@@ -1229,6 +1229,40 @@
         }
       }
     },
+    "editor_cell_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "missing"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "faltante"
+          }
+        }
+      }
+    },
+    "editor_cell_missing_marker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "?"
+          }
+        }
+      }
+    },
     "editor_cell_out_of_range %d %d" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1436,6 +1470,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No se pudo abrir este cartón."
+          }
+        }
+      }
+    },
+    "editor_error_missing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill the missing cells or make them FREE."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa las casillas faltantes o conviértelas en LIBRE."
           }
         }
       }
@@ -1861,6 +1912,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Convertir en número"
+          }
+        }
+      }
+    },
+    "editor_missing_cells %d" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d missing cell: fill it or make it FREE"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d missing cells: fill them or make them FREE"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casilla faltante: complétala o conviértela en LIBRE"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%d casillas faltantes: complétalas o conviértelas en LIBRE"
+                }
+              }
+            }
           }
         }
       }

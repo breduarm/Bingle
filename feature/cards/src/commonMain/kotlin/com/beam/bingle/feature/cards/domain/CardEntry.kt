@@ -15,8 +15,16 @@ import com.beam.bingle.core.model.Column
  *   or "0"). Empty when the focused Cell is complete or untouched.
  * @property route the Cells of a chosen lucky Pattern, in entry order (spec 014 AC-7b), or null. While set, typing
  *   moves only through these Cells; focusing a Cell outside it clears it (AC-7c).
+ * @property missing the Cells that were [Cell.Missing] when the editor opened (spec 006 AC-29). Emptied again, such a Cell
+ *   goes back to Missing, so only a number or FREE ever clears it.
  */
-internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pending: String, val route: List<Int>? = null) {
+internal data class CardEntry(
+    val layout: CardLayout,
+    val focus: Int?,
+    val pending: String,
+    val route: List<Int>? = null,
+    val missing: Set<Int> = emptySet(),
+) {
     /** The focused Cell while it can still take a digit. It is not judged yet (AC-21, AC-22). */
     val unjudged: Set<Int> get() = if (focus != null && pending.isNotEmpty()) setOf(focus) else emptySet()
 
@@ -35,7 +43,7 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
      */
     fun backspace(): CardEntry {
         val index = focus ?: return this
-        return if (layout.cells[index] is Cell.Number) copy(layout = layout.set(index, Cell.Empty), pending = "") else this
+        return if (layout.cells[index] is Cell.Number) copy(layout = layout.set(index, emptied(index)), pending = "") else this
     }
 
     /** The keypad's next action: completes the focused Cell and moves to the next non-FREE one (AC-18). */
@@ -67,12 +75,15 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
 
     /** AC-11: a FREE Cell becomes empty. Either way the Cell takes focus, ready for a number. */
     fun makeNumber(index: Int): CardEntry {
-        val cell = if (layout.cells[index] == Cell.Free) Cell.Empty else layout.cells[index]
+        val cell = if (layout.cells[index] == Cell.Free) emptied(index) else layout.cells[index]
         return copy(layout = layout.set(index, cell)).focus(index)
     }
 
     /** Before Save or leaving: no Cell is left pending, so every Cell is judged. Focus stays. */
     fun commit(): CardEntry = copy(pending = "")
+
+    /** What a Cell becomes when its number or FREE is taken away. */
+    private fun emptied(index: Int): Cell = if (index in missing) Cell.Missing else Cell.Empty
 
     private fun moveOn(from: Int): CardEntry = copy(focus = nextNonFree(after = from), pending = "")
 
@@ -89,8 +100,12 @@ internal data class CardEntry(val layout: CardLayout, val focus: Int?, val pendi
         }
 
         /** Focus starts on the first non-FREE Cell in entry order (AC-16). Cells are kept exactly as given (AC-14). */
-        fun open(layout: CardLayout): CardEntry =
-            CardEntry(layout, focus = ENTRY_ORDER.firstOrNull { layout.cells[it] != Cell.Free }, pending = "")
+        fun open(layout: CardLayout): CardEntry = CardEntry(
+            layout,
+            focus = ENTRY_ORDER.firstOrNull { layout.cells[it] != Cell.Free },
+            pending = "",
+            missing = layout.cells.indices.filter { layout.cells[it] == Cell.Missing }.toSet(),
+        )
 
         /** One digit can still grow when "0" (a leading zero) or when a two-digit number in range starts with it. */
         private fun canTakeAnotherDigit(digits: String, column: Column): Boolean =

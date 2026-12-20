@@ -9,7 +9,8 @@ import androidx.room.PrimaryKey
 /**
  * One Card of a Game. A Card is always read and written whole, so its Cells share one column.
  *
- * @property cells 25 comma-separated tokens, row-major: "" empty, "F" FREE, digits for a number
+ * @property cells 25 comma-separated tokens, row-major: "" empty, "F" FREE, "?" missing (spec 006, no schema change),
+ *   digits for a number
  *   (any 0–99, so a Draft keeps out-of-range values exactly as typed). `CardMapper.kt` owns the encoding.
  * @property createdAtEpochMs when the Card was first saved; orders the list and is kept on edit.
  * @property isLucky a lucky numbers Card (spec 014 AC-8), set by where it was added; never changes. Since schema 5.

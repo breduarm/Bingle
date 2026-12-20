@@ -213,4 +213,26 @@ class CardRulesTest {
 
         assertEquals(standard, CardRules.withEmptyAsFree(standard))
     }
+
+    @Test
+    fun `a missing cell makes the card a draft`() {
+        val rows = standardRows().also { it[0] = listOf("?", 16, 31, 46, 61) }
+
+        val result = CardRules.validate(layoutOf(*rows))
+
+        assertFalse(result.isValid)
+        assertEquals(setOf(index(0, 0)), result.missingCells)
+        assertTrue(result.emptyCells.isEmpty())
+    }
+
+    @Test
+    fun `empty as free never touches a missing cell`() {
+        val rows = standardRows().also { it[0] = listOf("?", null, 31, 46, 61) }
+
+        val filled = CardRules.withEmptyAsFree(layoutOf(*rows))
+
+        assertEquals(Cell.Missing, filled.cells[index(0, 0)])
+        assertEquals(Cell.Free, filled.cells[index(0, 1)])
+        assertFalse(CardRules.validate(filled).isValid)
+    }
 }
