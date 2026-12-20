@@ -1,0 +1,403 @@
+{
+  "source": "pdf",
+  "pages": 8,
+  "cardsOnSheet": 4,
+  "cards": [
+    {
+      "serial": "0125765",
+      "page": 1,
+      "kind": "regular",
+      "columns": {
+        "B": [5, 6, 10, 7, 14],
+        "I": [27, 23, 18, 19, 17],
+        "N": [32, 43, 0, 38, 42],
+        "G": [58, 51, 57, 47, 49],
+        "O": [73, 68, 64, 70, 71]
+      }
+    },
+    {
+      "serial": "0125766",
+      "page": 1,
+      "kind": "regular",
+      "columns": {
+        "B": [9, 4, 14, 3, 2],
+        "I": [17, 28, 29, 21, 16],
+        "N": [44, 40, 0, 43, 41],
+        "G": [47, 58, 55, 57, 48],
+        "O": [61, 67, 71, 68, 74]
+      }
+    },
+    {
+      "serial": "0125767",
+      "page": 1,
+      "kind": "regular",
+      "columns": {
+        "B": [7, 12, 2, 1, 15],
+        "I": [30, 21, 16, 24, 22],
+        "N": [31, 36, 0, 44, 38],
+        "G": [49, 53, 56, 55, 47],
+        "O": [61, 75, 74, 62, 73]
+      }
+    },
+    {
+      "serial": "0125768",
+      "page": 1,
+      "kind": "regular",
+      "columns": {
+        "B": [11, 7, 9, 6, 8],
+        "I": [22, 21, 20, 27, 24],
+        "N": [44, 42, 0, 38, 32],
+        "G": [54, 58, 48, 55, 53],
+        "O": [63, 64, 75, 72, 65]
+      }
+    },
+    {
+      "serial": "0125769",
+      "page": 2,
+      "kind": "regular",
+      "columns": {
+        "B": [5, 11, 2, 1, 14],
+        "I": [23, 25, 24, 22, 17],
+        "N": [31, 40, 0, 32, 33],
+        "G": [60, 51, 57, 47, 46],
+        "O": [67, 63, 72, 71, 74]
+      }
+    },
+    {
+      "serial": "0125770",
+      "page": 2,
+      "kind": "regular",
+      "columns": {
+        "B": [3, 4, 5, 6, 11],
+        "I": [18, 17, 24, 26, 22],
+        "N": [43, 44, 0, 34, 38],
+        "G": [47, 48, 53, 54, 51],
+        "O": [64, 73, 72, 63, 65]
+      }
+    },
+    {
+      "serial": "0125771",
+      "page": 2,
+      "kind": "regular",
+      "columns": {
+        "B": [4, 15, 6, 5, 7],
+        "I": [21, 18, 19, 28, 24],
+        "N": [38, 37, 0, 39, 44],
+        "G": [57, 49, 54, 50, 60],
+        "O": [70, 69, 67, 73, 61]
+      }
+    },
+    {
+      "serial": "0125772",
+      "page": 2,
+      "kind": "regular",
+      "columns": {
+        "B": [7, 3, 14, 15, 13],
+        "I": [20, 27, 17, 23, 29],
+        "N": [44, 37, 0, 32, 45],
+        "G": [60, 57, 50, 47, 59],
+        "O": [71, 65, 66, 61, 75]
+      }
+    },
+    {
+      "serial": "0125773",
+      "page": 3,
+      "kind": "regular",
+      "columns": {
+        "B": [11, 15, 12, 9, 10],
+        "I": [21, 26, 17, 22, 29],
+        "N": [42, 34, 0, 41, 37],
+        "G": [47, 60, 59, 58, 52],
+        "O": [66, 61, 74, 64, 67]
+      }
+    },
+    {
+      "serial": "0125774",
+      "page": 3,
+      "kind": "regular",
+      "columns": {
+        "B": [8, 14, 5, 3, 13],
+        "I": [29, 16, 17, 21, 27],
+        "N": [36, 41, 0, 32, 43],
+        "G": [57, 49, 58, 51, 52],
+        "O": [63, 74, 64, 67, 65]
+      }
+    },
+    {
+      "serial": "0125775",
+      "page": 3,
+      "kind": "regular",
+      "columns": {
+        "B": [9, 15, 13, 2, 4],
+        "I": [26, 16, 24, 20, 29],
+        "N": [41, 43, 0, 44, 32],
+        "G": [52, 54, 57, 46, 55],
+        "O": [62, 63, 69, 72, 64]
+      }
+    },
+    {
+      "serial": "0125776",
+      "page": 3,
+      "kind": "regular",
+      "columns": {
+        "B": [10, 11, 1, 7, 14],
+        "I": [27, 28, 23, 17, 20],
+        "N": [44, 32, 0, 42, 41],
+        "G": [54, 57, 53, 46, 50],
+        "O": [63, 71, 73, 67, 70]
+      }
+    },
+    {
+      "serial": "0125777",
+      "page": 4,
+      "kind": "regular",
+      "columns": {
+        "B": [8, 12, 5, 13, 9],
+        "I": [16, 30, 24, 29, 28],
+        "N": [45, 44, 0, 31, 32],
+        "G": [55, 51, 50, 58, 59],
+        "O": [74, 66, 70, 72, 64]
+      }
+    },
+    {
+      "serial": "0125778",
+      "page": 4,
+      "kind": "regular",
+      "columns": {
+        "B": [12, 10, 7, 14, 5],
+        "I": [24, 19, 27, 17, 20],
+        "N": [32, 33, 0, 35, 37],
+        "G": [50, 47, 57, 48, 55],
+        "O": [75, 69, 70, 64, 66]
+      }
+    },
+    {
+      "serial": "0125779",
+      "page": 4,
+      "kind": "regular",
+      "columns": {
+        "B": [9, 10, 4, 12, 2],
+        "I": [17, 24, 25, 30, 16],
+        "N": [34, 36, 0, 39, 42],
+        "G": [57, 60, 52, 46, 58],
+        "O": [68, 73, 62, 64, 75]
+      }
+    },
+    {
+      "serial": "0125780",
+      "page": 4,
+      "kind": "regular",
+      "columns": {
+        "B": [13, 10, 2, 3, 6],
+        "I": [29, 30, 25, 23, 21],
+        "N": [33, 31, 0, 39, 41],
+        "G": [51, 53, 56, 59, 50],
+        "O": [66, 65, 74, 64, 62]
+      }
+    },
+    {
+      "serial": "0125785",
+      "page": 5,
+      "kind": "regular",
+      "columns": {
+        "B": [15, 14, 11, 5, 12],
+        "I": [16, 17, 28, 21, 19],
+        "N": [35, 42, 0, 38, 40],
+        "G": [53, 58, 56, 46, 60],
+        "O": [75, 73, 67, 65, 71]
+      }
+    },
+    {
+      "serial": "0125786",
+      "page": 5,
+      "kind": "regular",
+      "columns": {
+        "B": [11, 7, 12, 13, 4],
+        "I": [21, 24, 17, 27, 19],
+        "N": [38, 35, 0, 37, 42],
+        "G": [58, 56, 57, 55, 47],
+        "O": [75, 65, 74, 71, 62]
+      }
+    },
+    {
+      "serial": "0125787",
+      "page": 5,
+      "kind": "regular",
+      "columns": {
+        "B": [11, 9, 14, 2, 1],
+        "I": [28, 25, 20, 18, 30],
+        "N": [41, 45, 0, 37, 38],
+        "G": [53, 56, 52, 55, 47],
+        "O": [68, 62, 69, 67, 63]
+      }
+    },
+    {
+      "serial": "0125788",
+      "page": 5,
+      "kind": "regular",
+      "columns": {
+        "B": [14, 3, 7, 11, 9],
+        "I": [30, 18, 21, 25, 29],
+        "N": [33, 37, 0, 40, 36],
+        "G": [46, 58, 51, 49, 54],
+        "O": [68, 71, 61, 62, 66]
+      }
+    },
+    {
+      "serial": "0064901",
+      "page": 6,
+      "kind": "lucky",
+      "luckyPattern": "1",
+      "columns": {
+        "B": [null, null, 9, null, 2],
+        "I": [null, 28, null, null, 16],
+        "N": [42, 38, 0, 40, 41],
+        "G": [null, null, null, null, 49],
+        "O": [null, null, null, null, 62]
+      }
+    },
+    {
+      "serial": "0064902",
+      "page": 6,
+      "kind": "lucky",
+      "luckyPattern": "=",
+      "columns": {
+        "B": [null, 15, null, 5, null],
+        "I": [null, 19, null, 28, null],
+        "N": [null, 44, 0, 43, null],
+        "G": [null, 58, null, 53, null],
+        "O": [null, 72, null, 63, null]
+      }
+    },
+    {
+      "serial": "0064903",
+      "page": 6,
+      "kind": "lucky",
+      "luckyPattern": "4",
+      "columns": {
+        "B": [12, 9, 10, null, null],
+        "I": [null, null, 26, null, null],
+        "N": [null, null, 0, null, null],
+        "G": [null, null, 49, null, null],
+        "O": [75, 68, 73, 69, 64]
+      }
+    },
+    {
+      "serial": "0064904",
+      "page": 6,
+      "kind": "lucky",
+      "luckyPattern": "7",
+      "columns": {
+        "B": [14, null, 12, null, null],
+        "I": [20, null, 19, null, null],
+        "N": [33, 37, 0, 45, 34],
+        "G": [null, null, 57, null, null],
+        "O": [null, null, 66, null, null]
+      }
+    },
+    {
+      "serial": "0064905",
+      "page": 7,
+      "kind": "lucky",
+      "luckyPattern": "1",
+      "columns": {
+        "B": [null, null, 12, null, 4],
+        "I": [null, 25, null, null, 17],
+        "N": [45, 35, 0, 39, 37],
+        "G": [null, null, null, null, 52],
+        "O": [null, null, null, null, 71]
+      }
+    },
+    {
+      "serial": "0064906",
+      "page": 7,
+      "kind": "lucky",
+      "luckyPattern": "=",
+      "columns": {
+        "B": [null, 12, null, 5, null],
+        "I": [null, 21, null, 16, null],
+        "N": [null, 31, 0, 39, null],
+        "G": [null, 52, null, 46, null],
+        "O": [null, 63, null, 64, null]
+      }
+    },
+    {
+      "serial": "0064907",
+      "page": 7,
+      "kind": "lucky",
+      "luckyPattern": "4",
+      "columns": {
+        "B": [3, 11, 10, null, null],
+        "I": [null, null, 21, null, null],
+        "N": [null, null, 0, null, null],
+        "G": [null, null, 48, null, null],
+        "O": [71, 65, 64, 63, 61]
+      }
+    },
+    {
+      "serial": "0064908",
+      "page": 7,
+      "kind": "lucky",
+      "luckyPattern": "7",
+      "columns": {
+        "B": [1, null, 3, null, null],
+        "I": [24, null, 25, null, null],
+        "N": [38, 37, 0, 40, 35],
+        "G": [null, null, 52, null, null],
+        "O": [null, null, 61, null, null]
+      }
+    },
+    {
+      "serial": "0064909",
+      "page": 8,
+      "kind": "lucky",
+      "luckyPattern": "1",
+      "columns": {
+        "B": [null, null, 15, null, 4],
+        "I": [null, 22, null, null, 16],
+        "N": [40, 37, 0, 33, 41],
+        "G": [null, null, null, null, 46],
+        "O": [null, null, null, null, 73]
+      }
+    },
+    {
+      "serial": "0064910",
+      "page": 8,
+      "kind": "lucky",
+      "luckyPattern": "=",
+      "columns": {
+        "B": [null, 4, null, 15, null],
+        "I": [null, 30, null, 24, null],
+        "N": [null, 35, 0, 41, null],
+        "G": [null, 55, null, 51, null],
+        "O": [null, 61, null, 65, null]
+      }
+    },
+    {
+      "serial": "0064911",
+      "page": 8,
+      "kind": "lucky",
+      "luckyPattern": "4",
+      "columns": {
+        "B": [14, 10, 12, null, null],
+        "I": [null, null, 18, null, null],
+        "N": [null, null, 0, null, null],
+        "G": [null, null, 48, null, null],
+        "O": [67, 61, 69, 66, 72]
+      }
+    },
+    {
+      "serial": "0064912",
+      "page": 8,
+      "kind": "lucky",
+      "luckyPattern": "7",
+      "columns": {
+        "B": [7, null, 3, null, null],
+        "I": [19, null, 20, null, null],
+        "N": [44, 35, 0, 37, 34],
+        "G": [null, null, 46, null, null],
+        "O": [null, null, 70, null, null]
+      }
+    }
+  ]
+}
