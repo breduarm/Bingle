@@ -1,14 +1,14 @@
 # Tasks 006: Card import
 
 ## PR 1: core, data and import domain
-- [ ] Failing tests: `CardRulesTest` and `CardMapperTest` for `Cell.Missing` (AC-29, AC-37)
-- [ ] `Cell.Missing`; `CardRules.validate` / `withEmptyAsFree`; mapper token `?`; update exhaustive `when`s and the Swift `onEnum` switches
-- [ ] `CardEntry`: a Missing Cell takes a number or "Make FREE", and backspace keeps it Missing (AC-29)
-- [ ] Extract `LuckyPatternNaming` from `SaveCardUseCase` (no behavior change; existing tests stay green)
-- [ ] Failing tests: `ImportKindTest` (AC-20 to AC-23), `ImportReviewTest` (AC-26, AC-27, AC-31, AC-31a), `SaveImportUseCaseTest` (AC-24, AC-35 to AC-40, AC-43)
-- [ ] `ImportKind`, `ImportedCard`, `ImportSession`, `ImportReview`, `SaveImportUseCase`
-- [ ] `saveImport` DAO transaction, with a DAO test (AC-40); fakes in `core/database-testing`
-- [ ] ADR-0006 → Accepted with the plan's changes; glossary ("Missing" Cell)
+- [x] Failing tests: `CardRulesTest` and `CardMapperTest` for `Cell.Missing` (AC-29, AC-37)
+- [x] `Cell.Missing`; `CardRules.validate` / `withEmptyAsFree`; mapper token `?`; update exhaustive `when`s and the Swift `onEnum` switches
+- [x] `CardEntry`: a Missing Cell takes a number or "Make FREE", and backspace keeps it Missing (AC-29)
+- [x] Extract `LuckyPatternNaming` from `SaveCardUseCase` (no behavior change; existing tests stay green)
+- [x] Failing tests: `ImportKindTest` (AC-20 to AC-23), `ImportReviewTest` (AC-26, AC-27, AC-31, AC-31a), `SaveImportUseCaseTest` (AC-24, AC-35 to AC-40, AC-43)
+- [x] `ImportKind`, `ImportedCard`, `ImportReview`, `SaveImportUseCase` (`ImportSession` moved to PR 3: it holds page images and progress, so it lives with the ViewModel)
+- [x] `saveImport` DAO transaction, with a DAO test (AC-40); fakes in `core/database-testing`
+- [x] ADR-0006 → Accepted with the plan's changes; glossary ("Missing" Cell)
 - [ ] `/verify`, PR 1
 
 ## PR 2: parser, platform readers, sample tests
@@ -22,6 +22,7 @@
 - [ ] `/verify`, PR 2
 
 ## PR 3: shared ViewModels
+- [ ] `ImportSession` (in memory: Cards, pages, pending lucky Patterns), test-first
 - [ ] Failing tests: `ImportViewModelTest` (AC-8 to AC-13, AC-25, AC-25a, AC-32 to AC-34, AC-38, AC-39, AC-41)
 - [ ] `ImportViewModel`, `ImportUiState`, `ImportEvent`, effects
 - [ ] `CardEditorViewModel` import review mode (AC-28 to AC-30), test-first

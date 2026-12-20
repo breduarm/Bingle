@@ -56,7 +56,7 @@ The skeleton from [ADR-0002](adr/0002-modularization-core-feature.md) is built. 
 | `core/database-testing` | Fakes of `core/database`'s DAOs, shared by tests. |
 | `feature/games` | Create, list and edit games. |
 | `feature/play` | Call entry, auto-marking, and win detection. |
-| `feature/cards` | Manual card create, edit, and delete through the shared card editor (spec 002). Card import (OCR, parse, review in the card editor, save; [ADR-0006](adr/0006-on-device-ocr-mlkit-vision.md)) follows in spec 006; whether it stays here or gets its own `feature/import` is decided in that spec's plan. |
+| `feature/cards` | Manual card create, edit, and delete through the shared card editor (spec 002). Card import (spec 006; OCR, parse, review in the card editor, save; [ADR-0006](adr/0006-on-device-ocr-mlkit-vision.md)) lives here, in the `importing` package, because it reuses the card editor and the lucky Pattern rules. |
 | `feature/auth` | Sign up, log in, log out. |
 | `feature/history` | Finished games list and read-only finished-game view (spec 004). |
 | `feature/patterns` | Pattern library and pattern editor for custom patterns (spec 005). `WinPattern` in `core/model` is data (named sets of cells), so `feature/play` uses custom patterns without depending on this module. |
@@ -90,8 +90,8 @@ Each capability is declared as an interface in `commonMain` and implemented per 
 
 | Capability | Android | iOS |
 |---|---|---|
-| Text recognition | ML Kit Text Recognition v2 | Apple Vision `VNRecognizeTextRequest` |
-| PDF rendering and text | `PdfRenderer` | PDFKit |
-| Camera / picker | CameraX / Photo Picker | `PHPicker` / `UIImagePickerController` |
+| Text recognition | ML Kit Text Recognition v2, bundled Latin model | Apple Vision `VNRecognizeTextRequest` |
+| PDF rendering (pages as images; embedded text is not read, ADR-0006) | `PdfRenderer` | PDFKit |
+| Camera / picker | CameraX / Photo Picker / `OpenDocument` | VisionKit document camera / `PHPicker` / `.fileImporter` |
 | Google sign-in | Credential Manager | GoogleSignIn SDK |
 | Facebook sign-in | Facebook Login SDK | Facebook Login SDK |

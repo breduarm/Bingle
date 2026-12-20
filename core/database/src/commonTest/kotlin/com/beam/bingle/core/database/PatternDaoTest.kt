@@ -213,6 +213,44 @@ class PatternDaoTest : DatabaseTest() {
         assertEquals(listOf("blackout"), db.playDao().observeActivePatternIds("g").first())
     }
 
+    // Spec 006 AC-35, AC-40: Save all stores every Card, new lucky Pattern and activation together, or nothing.
+    @Test
+    fun `save import stores every card, new lucky pattern and activation together`() = withDatabase { db ->
+        game(db, "g", patterns = listOf("blackout"))
+        val regular = CardEntity("r1", "g", "0158077", cells = "?,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 2)
+        val luckyCard = CardEntity("l1", "g", null, cells = "14,16,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F", 3, isLucky = true)
+
+        db.patternDao().saveImport("g", listOf(regular, luckyCard), newPatterns = listOf(lucky("p", "Pair")), activate = listOf("p"))
+
+        assertEquals(regular, db.cardDao().getById("r1"))
+        assertEquals(luckyCard, db.cardDao().getById("l1"))
+        assertTrue(db.patternDao().getLive("p")!!.isLucky)
+        assertEquals(setOf("blackout", "p"), db.playDao().observeActivePatternIds("g").first().toSet())
+    }
+
+    @Test
+    fun `save import stores nothing when a new pattern is refused`() = withDatabase { db ->
+        game(db, "g", patterns = emptyList())
+        db.patternDao().save(lucky("taken", "Pair"))
+        val regular = CardEntity("r1", "g", null, cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 2)
+
+        assertFailsWith<PatternNameTakenException> {
+            db.patternDao().saveImport("g", listOf(regular), newPatterns = listOf(lucky("p", "pair", cells = "0,2")), activate = listOf("p"))
+        }
+
+        assertNull(db.cardDao().getById("r1"))
+        assertNull(db.patternDao().getLive("p"))
+        assertEquals(emptyList(), db.playDao().observeActivePatternIds("g").first())
+    }
+
+    @Test
+    fun `save import refuses a card of another game`() = withDatabase { db ->
+        game(db, "g", patterns = emptyList())
+        val other = CardEntity("r1", "h", null, cells = "14,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 2)
+
+        assertFailsWith<IllegalArgumentException> { db.patternDao().saveImport("g", listOf(other), emptyList(), emptyList()) }
+    }
+
     @Test
     fun `finishing a game copies a lucky pattern as lucky`() = withDatabase { db ->
         db.patternDao().save(lucky("p", "Pair"))

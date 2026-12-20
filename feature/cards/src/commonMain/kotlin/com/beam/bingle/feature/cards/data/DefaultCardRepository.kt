@@ -78,6 +78,26 @@ internal class DefaultCardRepository(
             }
         }
 
+    override suspend fun saveImport(
+        gameId: GameId,
+        cards: List<BingoCard>,
+        newPatterns: List<WinPattern>,
+        activate: List<PatternId>,
+    ): AppResult<LuckySaveOutcome> = storage {
+        val now = clock.now().toEpochMilliseconds()
+        val patterns = newPatterns.map {
+            customPatternEntity(it.id, (it.name as? PatternName.Custom)?.text.orEmpty(), it.shapes.single(), now, PatternKind.LUCKY)
+        }
+        try {
+            patternDao.saveImport(gameId.value, cards.map { it.toEntity() }, patterns, activate.map { it.value })
+            LuckySaveOutcome.SAVED
+        } catch (e: PatternNameTakenException) {
+            LuckySaveOutcome.NAME_TAKEN
+        } catch (e: LuckyShapeTakenException) {
+            LuckySaveOutcome.SHAPE_TAKEN
+        }
+    }
+
     // A row the app didn't write can't be used; leaving it out keeps every other Pattern usable, as Play's catalog and
     // the library do. Not logged: there is no logger yet (tech debt #7).
     private fun CustomPatternEntity.readable(): WinPattern? = try {

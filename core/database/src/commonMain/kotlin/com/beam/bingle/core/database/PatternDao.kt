@@ -59,6 +59,23 @@ public abstract class PatternDao {
         if (activate != null) activateIn(card.gameId, activate)
     }
 
+    /**
+     * Saves an import's Cards (spec 006 "Save all", AC-35, AC-40), in one transaction: [newPatterns], new lucky Patterns
+     * of the imported lucky Cards' shapes, checked as in [save]; then every Card of [cards], all of Game [gameId]; then
+     * the activation in that Game of each Pattern of [activate] (spec 014 AC-16). If anything is refused, nothing is stored.
+     */
+    @Transaction
+    public open suspend fun saveImport(gameId: String, cards: List<CardEntity>, newPatterns: List<CustomPatternEntity>, activate: List<String>) {
+        require(cards.all { it.gameId == gameId }) { "every card of one game" }
+        for (pattern in newPatterns) {
+            require(pattern.isLucky && byId(pattern.id) == null) { "a new lucky pattern" }
+            checkUnique(pattern)
+            upsert(pattern)
+        }
+        cards.forEach { upsertCard(it) }
+        activate.forEach { activateIn(gameId, it) }
+    }
+
     private suspend fun checkUnique(pattern: CustomPatternEntity) {
         val others = live().filter { it.id != pattern.id && it.isLucky == pattern.isLucky }
         val key = PatternRules.nameKey(pattern.name)
