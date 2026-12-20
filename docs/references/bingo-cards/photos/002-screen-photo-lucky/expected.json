@@ -1,0 +1,54 @@
+{
+  "source": "photo",
+  "cardsOnSheet": 4,
+  "cards": [
+    {
+      "serial": "0064909",
+      "kind": "lucky",
+      "luckyPattern": "1",
+      "columns": {
+        "B": [null, null, 15, null, 4],
+        "I": [null, 22, null, null, 16],
+        "N": [40, 37, 0, 33, 41],
+        "G": [null, null, null, null, 46],
+        "O": [null, null, null, null, 73]
+      }
+    },
+    {
+      "serial": "0064910",
+      "kind": "lucky",
+      "luckyPattern": "=",
+      "columns": {
+        "B": [null, 4, null, 15, null],
+        "I": [null, 30, null, 24, null],
+        "N": [null, 35, 0, 41, null],
+        "G": [null, 55, null, 51, null],
+        "O": [null, 61, null, 65, null]
+      }
+    },
+    {
+      "serial": "0064911",
+      "kind": "lucky",
+      "luckyPattern": "4",
+      "columns": {
+        "B": [14, 10, 12, null, null],
+        "I": [null, null, 18, null, null],
+        "N": [null, null, 0, null, null],
+        "G": [null, null, 48, null, null],
+        "O": [67, 61, 69, 66, 72]
+      }
+    },
+    {
+      "serial": "0064912",
+      "kind": "lucky",
+      "luckyPattern": "7",
+      "columns": {
+        "B": [7, null, 3, null, null],
+        "I": [19, null, 20, null, null],
+        "N": [44, 35, 0, 37, 34],
+        "G": [null, null, 46, null, null],
+        "O": [null, null, 70, null, null]
+      }
+    }
+  ]
+}
