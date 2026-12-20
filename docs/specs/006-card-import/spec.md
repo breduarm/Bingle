@@ -22,8 +22,8 @@ A player brings many cards to the hall, often 12 to 32 of them, printed four to 
 - Reading the Game's date, the prizes, the hall or the time from the Sheet.
 - Importing Patterns. Lucky Patterns are only made as in spec 014 (AC-24).
 - Guessing which lucky Pattern a Card was "meant" to have. Only an exact shape match counts (AC-20).
-- Import from Card detail or a finished Game.
-- Adding a Card by hand from Play. Play offers import only (AC-43).
+- Import from Play, Card detail or a finished Game.
+- Adding Cards, by hand or by import, from Play. The client wants it handled separately, in its own future spec.
 - Password-protected PDFs (AC-9).
 
 ## User stories
@@ -39,7 +39,7 @@ A player brings many cards to the hall, often 12 to 32 of them, printed four to 
 **Entry points**
 - **AC-1:** Given setup step 2 (Cards), setup step 3 (Lucky numbers), or Game detail's Cards or Lucky numbers section, when the user taps "Add card" or "Add lucky card", then one menu offers "Enter manually", "Camera", "Photos" and "PDF file". "Enter manually" opens the Card editor of that section's kind, as today (spec 014 AC-8). The other three start an import from that source (AC-4 to AC-6), with no other step in between. This replaces spec 002 AC-3.
 - **AC-2:** Given an import is started, then it behaves the same from every entry point: it can add both regular and lucky Cards, whatever section or screen it was started from.
-- **AC-3:** Given a finished Game, then it offers no import (spec 004 is read-only). Card detail offers no import. A round in progress offers import from Game detail and from Play (AC-43).
+- **AC-3:** Given a finished Game, then it offers no import (spec 004 is read-only). Play and Card detail offer no import. In a round in progress, import is offered from Game detail only, like manual entry (AC-43).
 
 **Sources**
 - **AC-4:** Given "Camera", then the platform camera opens. After each photo is taken and accepted, the user can choose "Add another page" to take one more, or "Done". Every photo taken goes to processing together (AC-10), in the order taken.
@@ -97,7 +97,7 @@ A player brings many cards to the hall, often 12 to 32 of them, printed four to 
 - **AC-42:** Given import, then no network is used at any point.
 
 **Import during a round in progress**
-- **AC-43:** Given a Game that is not finished and already has Calls, then import is offered from Game detail (AC-1) and from Play, where an "Import cards" action offers "Camera", "Photos" and "PDF file" (no "Enter manually"). Started from Play, "Save all" returns to Play. The Cards are saved as in AC-35 and marked at once from the Game's Calls, and any active Pattern, regular or lucky, that a saved Card completes is announced at once, as for Cards added by hand (spec 003 AC-31). Drafts are not marked (spec 002).
+- **AC-43:** Given a Game that is not finished and already has Calls, then import is offered from Game detail only (AC-1), just like "Enter manually"; Play offers no import. The Cards are saved as in AC-35, and marked from the Game's Calls; any active Pattern, regular or lucky, that a saved Card completes is announced when the user returns to Play, as for Cards added by hand (spec 003 AC-31). Drafts are not marked (spec 002).
 
 **Accuracy**
 - **AC-44:** Given each reference sample with an `expected.json`, then automated tests read it and compare the result: every Card found, its kind, its lucky Pattern, its serial, and every Cell. The tests run with every build, and a sample's result never gets worse without the owner's approval. Target on the current samples: 100% of Cards found; 100% correct kind and lucky Pattern; no non-card text read as a number; at least 98% of Cells correct; and every wrong Cell flagged "Check" or "Couldn't read". The target is raised as samples of paper cards are added.
@@ -127,7 +127,6 @@ A player brings many cards to the hall, often 12 to 32 of them, printed four to 
 - **Processing:** full screen, progress bar, Cards found so far, "Cancel". Never blocks the system back.
 - **Review:** a scrollable list with the summary at the top, "Cards" then "Lucky numbers" section headers as visible text, a compact 5×5 preview per Card with flagged Cells marked by icon or symbol, not color alone, and "Save all" fixed at the bottom with the count. Each Card has an overflow menu or swipe for "Move to lucky numbers" or "Move to regular cards", and "Remove from import". The source region (AC-25a) can sit beside or under the preview. A filter "Only cards to check" may help on long lists.
 - **Editor from review:** the existing Card editor; its title says "Review card" and Save reads "Done". "Delete" reads "Remove from import".
-- **Play:** where "Import cards" sits in Play (for example at the end of the Cards row, or in its top bar) is a design choice; it must not slow calling a number (Principle 1).
 - States to design: camera permission denied, file can't be read, processing, no card found, review with and without flags, the lucky name prompt, the discard prompt, the duplicate prompt, save error, the success message.
 - Longer Spanish labels must fit on small phones (spec 011).
 - The [screen flow](../../references/ui/screen-flow.md) 006 rows change in the implementation PR: processing opens one review screen, not one editor per Card.
@@ -137,7 +136,6 @@ Made in the implementation PR, not in this draft:
 - **Spec 014 AC-8:** applies to manual entry only. Imported Cards get their kind from AC-20 of this spec. Also its Non-goal on import, and the glossary rows "Regular card" and "Lucky numbers card" and the bingo rules "Card kinds" table ("Added in").
 - **Spec 008 AC-11:** empty Cells of an imported regular Card are kept as "Missing" and make it a Draft (AC-29, AC-37), not FREE. Its edge case on import is met by AC-18.
 - **Spec 002 AC-3:** replaced by the menu of AC-1. The screen flow's Add card row and diagram follow.
-- **Specs 010 and 013 (Play):** Play gains an "Import cards" action (AC-43). The screen flow's Play row follows.
 
 ## Open questions
 - [x] **Q1. Sources:** *Decided by the owner (2026-12-20): camera, photo library (HEIC included) and PDF files, every page read; all on device, offline; a PDF's embedded text only when it yields Cards (AC-4 to AC-7).*
@@ -157,4 +155,4 @@ Made in the implementation PR, not in this draft:
 - [x] **Q13. Duplicates on "Save all":** *Decided by the owner (2026-12-20): also offer "Skip duplicates" (AC-38).*
 - [x] **Q14. Unreadable Cells and the kind:** *Decided by the owner (2026-12-20): any "Couldn't read" Cell makes the Card regular (AC-20).*
 - [x] **Q15. Missing Cells after saving:** *Decided by the owner (2026-12-20): a saved imported Draft keeps its "Missing" flags until filled or made FREE (AC-37).*
-- [x] **Q16. Import during a round in progress:** *Decided by the owner (2026-12-20): allowed in an ongoing round, from Game detail and from Play; never in a finished Game; not from Card detail (AC-3, AC-43).*
+- [x] **Q16. Import during a round in progress:** *Decided by the owner (2026-12-20): allowed in an ongoing round from Game detail only, like manual entry; never in a finished Game; not from Play or Card detail. Adding Cards from Play is left to a separate future spec, as the client asked (AC-3, AC-43).*
