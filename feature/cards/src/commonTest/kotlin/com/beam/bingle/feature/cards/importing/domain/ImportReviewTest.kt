@@ -54,6 +54,16 @@ class ImportReviewTest {
         assertNull(duplicates[3])
     }
 
+    // AC-31a (owner, 2026-12-20): never a lucky Pattern from a misread Card
+    @Test
+    fun `move to lucky is refused while a cell could not be read`() {
+        val unreadable = card(*EQUALS.copyOf().also { it[0] = "x . . . ." })
+
+        val refused = assertIs<LuckyMove.Unreadable>(toLucky(unreadable))
+
+        assertEquals(setOf(0), refused.cells)
+    }
+
     // AC-31: the library's lucky Pattern of its numbered Cells' shape
     @Test
     fun `move to lucky uses the library pattern of its shape and frees its missing cells`() {

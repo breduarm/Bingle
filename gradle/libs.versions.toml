@@ -13,6 +13,7 @@ androidx-testRunner = "1.7.0"
 composeMultiplatform = "1.12.2"
 junit = "4.13.2"
 kotlin = "2.4.21"
+mlkit-textRecognition = "16.0.1"
 material3 = "1.12.0-alpha03"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
@@ -60,6 +61,8 @@ room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+# On-device OCR with the bundled Latin model (ADR-0006, spec 006)
+mlkit-textRecognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkit-textRecognition" }
 # Gradle plugin artifacts for build-logic (same plugins as [plugins] below)
 gradlePlugin-kotlin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 gradlePlugin-android = { module = "com.android.tools.build:gradle", version.ref = "agp" }

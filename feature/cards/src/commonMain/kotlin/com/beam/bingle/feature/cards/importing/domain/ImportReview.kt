@@ -25,6 +25,9 @@ internal sealed interface LuckyMove {
 
     /** The name given can't be used among lucky Patterns (spec 005 AC-12 to AC-14). The Card stays as it was. */
     data class InvalidName(val problem: PatternNameProblem) : LuckyMove
+
+    /** [cells] couldn't be read: fix them first, so no lucky Pattern comes from a misread Card (AC-31). The Card stays. */
+    data class Unreadable(val cells: Set<Int>) : LuckyMove
 }
 
 /** The review screen's rules (spec 006 AC-25 to AC-34). Pure: the session holds the state. */
@@ -44,7 +47,7 @@ internal object ImportReview {
      * AC-31, and a lucky Card whose shape changed in the editor (AC-30): the Card becomes lucky, its Missing and empty Cells
      * FREE, and it uses the lucky Pattern of its numbered Cells' shape, from the library ([custom], the built-ins) or from
      * [pending], else a new one named after the regular Pattern of that shape, else [name]. A Card with no number has no
-     * shape, so it brings no Pattern.
+     * shape, so it brings no Pattern. Refused while a Cell is flagged "Couldn't read".
      *
      * @param custom the library's custom Patterns, both kinds.
      * @param pending lucky Patterns this import will make.
@@ -58,6 +61,8 @@ internal object ImportReview {
         name: String?,
         ids: IdGenerator,
     ): LuckyMove {
+        val unreadable = card.flags.filterValues { it == ReadFlag.UNREADABLE }.keys
+        if (unreadable.isNotEmpty()) return LuckyMove.Unreadable(unreadable)
         val layout = CardLayout(card.layout.cells.map { if (it == Cell.Missing || it == Cell.Empty) Cell.Free else it })
         val flags = card.flags.filterValues { it == ReadFlag.CHECK }
         val moved = card.copy(layout = layout, flags = flags, kind = CardKind.LUCKY_NUMBERS)
