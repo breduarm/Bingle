@@ -5,11 +5,11 @@
 - [x] `Cell.Missing`; `CardRules.validate` / `withEmptyAsFree`; mapper token `?`; update exhaustive `when`s and the Swift `onEnum` switches
 - [x] `CardEntry`: a Missing Cell takes a number or "Make FREE", and backspace keeps it Missing (AC-29)
 - [x] Extract `LuckyPatternNaming` from `SaveCardUseCase` (no behavior change; existing tests stay green)
-- [x] Failing tests: `ImportKindTest` (AC-20 to AC-23), `ImportReviewTest` (AC-26, AC-27, AC-31, AC-31a), `SaveImportUseCaseTest` (AC-24, AC-35 to AC-40, AC-43)
+- [x] Failing tests: `ImportKindTest` (AC-20 to AC-23), `ImportReviewTest` (AC-26, AC-27, AC-31, AC-31a), `SaveImportUseCaseTest` (AC-24, AC-35 to AC-40; AC-43 is covered in PR 3 by `PlayViewModelTest`)
 - [x] `ImportKind`, `ImportedCard`, `ImportReview`, `SaveImportUseCase` (`ImportSession` moved to PR 3: it holds page images and progress, so it lives with the ViewModel)
-- [x] `saveImport` DAO transaction, with a DAO test (AC-40); fakes in `core/database-testing`
+- [x] `saveImport` DAO transaction, with a DAO test (AC-40); `FakePatternDao` inherits it, `FakeCardRepository` gets `saveImport`
 - [x] ADR-0006 → Accepted with the plan's changes; glossary ("Missing" Cell)
-- [ ] `/verify`, PR 1
+- [x] `/verify`, PR 1
 
 ## PR 2: parser, platform readers, sample tests
 - [ ] Failing tests: `SheetParserTest` with synthetic pieces (AC-14 to AC-18)

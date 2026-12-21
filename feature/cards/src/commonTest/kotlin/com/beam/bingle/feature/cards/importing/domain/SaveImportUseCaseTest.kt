@@ -2,20 +2,24 @@ package com.beam.bingle.feature.cards.importing.domain
 
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeClock
 import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.feature.cards.domain.FakeCardRepository
 import com.beam.bingle.feature.cards.domain.LuckyPatternNaming
+import com.beam.bingle.feature.cards.domain.LuckySaveOutcome
 import com.beam.bingle.feature.cards.testCard
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
@@ -30,7 +34,7 @@ class SaveImportUseCaseTest {
 
     private suspend fun save(
         cards: List<ImportedCard>,
-        pending: List<com.beam.bingle.core.model.WinPattern> = emptyList(),
+        pending: List<WinPattern> = emptyList(),
         duplicates: DuplicatePolicy = DuplicatePolicy.ASK,
     ) = useCase(game, cards, pending, duplicates)
 
@@ -66,11 +70,24 @@ class SaveImportUseCaseTest {
         assertEquals(Cell.Missing, saved.layout.cells[3])
     }
 
-    // AC-37: an empty Cell left by the editor follows spec 008 AC-11, as typed by hand
+    // AC-29, AC-37: a regular Card's Cell emptied in the editor stays Missing, never FREE the user did not choose
     @Test
-    fun `an empty cell left by the editor is saved as free`() = runTest {
+    fun `a cell emptied in the editor on a regular card is saved missing in a draft`() = runTest {
         val read = card(*FULL, key = 1)
-        val edited = ImportReview.withLayout(read, com.beam.bingle.core.model.CardLayout(read.layout.cells.toMutableList().also { it[0] = Cell.Empty }))
+        val edited = ImportReview.withLayout(read, CardLayout(read.layout.cells.toMutableList().also { it[0] = Cell.Empty }))
+
+        save(listOf(edited))
+
+        val saved = repository.cards.value.single()
+        assertTrue(saved.isDraft)
+        assertEquals(Cell.Missing, saved.layout.cells[0])
+    }
+
+    // AC-23: on a lucky Card every Cell outside its shape is FREE
+    @Test
+    fun `an empty cell on a lucky card is saved free`() = runTest {
+        val lucky = card(*EQUALS, key = 1)
+        val edited = lucky.copy(layout = CardLayout(lucky.layout.cells.toMutableList().also { it[0] = Cell.Empty }))
 
         save(listOf(edited))
 
@@ -79,15 +96,40 @@ class SaveImportUseCaseTest {
         assertEquals(Cell.Free, saved.layout.cells[0])
     }
 
+    // Spec 014 AC-11: a valid lucky Card always has its Pattern; the Card's own one counts when it isn't passed as pending
+    @Test
+    fun `a lucky card whose pattern was not passed as pending still saves it`() = runTest {
+        val moved = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER, key = 1), emptyList(), emptyList(), BUILT_IN_NAMES, "Flag", FakeIdGenerator("p-")))
+        val pattern = assertNotNull(moved.newPattern)
+
+        save(listOf(moved.card), pending = emptyList())
+
+        assertEquals(listOf(pattern), repository.importedPatterns)
+    }
+
+    // Kotlin standards: an expected failure is a typed result. The review can ask for another name.
+    @Test
+    fun `a new pattern name taken meanwhile is reported with its pattern`() = runTest {
+        val moved = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER, key = 1), emptyList(), emptyList(), BUILT_IN_NAMES, "Flag", FakeIdGenerator("p-")))
+        val pattern = assertNotNull(moved.newPattern)
+        repository.luckyOutcomes += LuckySaveOutcome.NAME_TAKEN
+
+        val result = save(listOf(moved.card), pending = listOf(pattern))
+
+        assertEquals(SaveImportResult.PatternNameTaken(pattern), result)
+        assertTrue(repository.cards.value.isEmpty())
+    }
+
     // AC-24, spec 014 AC-11, AC-29: a pending lucky Pattern used by a valid lucky Card is saved with it
     @Test
-    fun `a new lucky pattern is saved with its cards, once`() = runTest {
+    fun `a new lucky pattern is saved with its cards once`() = runTest {
         val first = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER, key = 1), emptyList(), emptyList(), BUILT_IN_NAMES, "Flag", FakeIdGenerator("p-")))
-        val second = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER.copyOf().also { it[0] = "4 21 34 . ." }, key = 2), emptyList(), listOf(first.newPattern!!), BUILT_IN_NAMES, null, FakeIdGenerator("p-")))
+        val second = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER.copyOf().also { it[0] = "4 21 34 . ." }, key = 2), emptyList(), listOfNotNull(first.newPattern), BUILT_IN_NAMES, null, FakeIdGenerator("p-")))
 
-        save(listOf(first.card, second.card), pending = listOf(first.newPattern!!))
+        val pattern = assertNotNull(first.newPattern)
+        save(listOf(first.card, second.card), pending = listOf(pattern))
 
-        assertEquals(listOf(first.newPattern), repository.importedPatterns)
+        assertEquals(listOf(pattern), repository.importedPatterns)
         assertEquals(2, repository.cards.value.count { it.kind == CardKind.LUCKY_NUMBERS })
     }
 
@@ -151,9 +193,9 @@ class SaveImportUseCaseTest {
     @Test
     fun `a lucky draft brings no pattern`() = runTest {
         val moved = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER, key = 1), emptyList(), emptyList(), BUILT_IN_NAMES, "Flag", FakeIdGenerator()))
-        val draft = moved.card.copy(layout = moved.card.layout.let { l -> com.beam.bingle.core.model.CardLayout(l.cells.toMutableList().also { it[0] = Cell.Number(99) }) })
+        val draft = moved.card.copy(layout = CardLayout(moved.card.layout.cells.toMutableList().also { it[0] = Cell.Number(99) }))
 
-        save(listOf(draft), pending = listOf(moved.newPattern!!))
+        save(listOf(draft), pending = listOfNotNull(moved.newPattern))
 
         assertTrue(repository.cards.value.single().isDraft)
         assertEquals(emptyList(), repository.importedPatterns)

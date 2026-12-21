@@ -54,10 +54,9 @@ import bingle.sharedui.generated.resources.editor_duplicate_title
 import bingle.sharedui.generated.resources.editor_empty_as_free
 import bingle.sharedui.generated.resources.editor_error_delete
 import bingle.sharedui.generated.resources.editor_error_flagged
-import bingle.sharedui.generated.resources.editor_error_missing
-import bingle.sharedui.generated.resources.editor_missing_cells
 import bingle.sharedui.generated.resources.editor_error_label_too_long
 import bingle.sharedui.generated.resources.editor_error_load
+import bingle.sharedui.generated.resources.editor_error_missing
 import bingle.sharedui.generated.resources.editor_error_needs_number
 import bingle.sharedui.generated.resources.editor_error_save
 import bingle.sharedui.generated.resources.editor_label_counter
@@ -68,6 +67,7 @@ import bingle.sharedui.generated.resources.editor_leave_invalid_body
 import bingle.sharedui.generated.resources.editor_leave_invalid_title
 import bingle.sharedui.generated.resources.editor_leave_valid_body
 import bingle.sharedui.generated.resources.editor_leave_valid_title
+import bingle.sharedui.generated.resources.editor_missing_cells
 import bingle.sharedui.generated.resources.editor_reason_duplicate
 import bingle.sharedui.generated.resources.editor_reason_out_of_range
 import bingle.sharedui.generated.resources.editor_title_edit

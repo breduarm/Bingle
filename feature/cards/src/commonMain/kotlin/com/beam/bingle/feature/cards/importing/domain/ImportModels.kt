@@ -6,13 +6,13 @@ import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.WinPattern
 
 /** A rectangle on a page, in the page image's pixels, origin top left. */
-data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
+internal data class Box(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width: Float get() = right - left
     val height: Float get() = bottom - top
 }
 
 /** What import points out on a Cell (spec 006 AC-18, AC-22). */
-enum class ReadFlag {
+internal enum class ReadFlag {
     /** A number read with low confidence: kept, to compare with the paper. */
     CHECK,
 

@@ -65,7 +65,12 @@ public abstract class PatternDao {
      * the activation in that Game of each Pattern of [activate] (spec 014 AC-16). If anything is refused, nothing is stored.
      */
     @Transaction
-    public open suspend fun saveImport(gameId: String, cards: List<CardEntity>, newPatterns: List<CustomPatternEntity>, activate: List<String>) {
+    public open suspend fun saveImport(
+        gameId: String,
+        cards: List<CardEntity>,
+        newPatterns: List<CustomPatternEntity>,
+        activate: List<String>,
+    ) {
         require(cards.all { it.gameId == gameId }) { "every card of one game" }
         for (pattern in newPatterns) {
             require(pattern.isLucky && byId(pattern.id) == null) { "a new lucky pattern" }

@@ -1,6 +1,5 @@
 package com.beam.bingle.feature.cards.importing.domain
 
-import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.PatternId
@@ -81,5 +80,3 @@ internal fun regularPattern(id: String, name: String, shape: Set<Int>) =
 internal fun ImportedCard.cell(row: Int, column: Int): Cell = layout.cells[(row - 1) * 5 + (column - 1)]
 
 internal fun ImportedCard.flag(row: Int, column: Int): ReadFlag? = flags[(row - 1) * 5 + (column - 1)]
-
-internal val ImportedCard.isLucky: Boolean get() = kind == CardKind.LUCKY_NUMBERS

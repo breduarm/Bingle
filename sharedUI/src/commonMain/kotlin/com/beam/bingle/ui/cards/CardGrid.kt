@@ -33,11 +33,11 @@ import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.editor_cell_description
 import bingle.sharedui.generated.resources.editor_cell_duplicate
 import bingle.sharedui.generated.resources.editor_cell_empty
-import bingle.sharedui.generated.resources.editor_cell_missing
-import bingle.sharedui.generated.resources.editor_cell_missing_marker
 import bingle.sharedui.generated.resources.editor_cell_free
 import bingle.sharedui.generated.resources.editor_cell_in_pattern
 import bingle.sharedui.generated.resources.editor_cell_marker
+import bingle.sharedui.generated.resources.editor_cell_missing
+import bingle.sharedui.generated.resources.editor_cell_missing_marker
 import bingle.sharedui.generated.resources.editor_cell_out_of_range
 import bingle.sharedui.generated.resources.editor_cell_route_marker
 import bingle.sharedui.generated.resources.editor_grid_description

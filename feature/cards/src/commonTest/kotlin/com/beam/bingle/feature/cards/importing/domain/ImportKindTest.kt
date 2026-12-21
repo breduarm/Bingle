@@ -91,14 +91,14 @@ class ImportKindTest {
 
     // AC-17
     @Test
-    fun `the serial pre-fills the label, and a label too long is left out`() {
+    fun `the serial pre-fills the label and a label too long is left out`() {
         assertEquals("0125765", ImportKind.classify(parsed(*FULL, serial = "0125765"), 1, builtIns).label)
         assertNull(ImportKind.classify(parsed(*FULL, serial = "1".repeat(21)), 1, builtIns).label)
         assertNull(ImportKind.classify(parsed(*FULL), 1, builtIns).label)
     }
 
     @Test
-    fun `the key, page and bounds are kept`() {
+    fun `the key page and bounds are kept`() {
         val card = ImportKind.classify(parsed(*FULL, page = 3), key = 7, luckyLibrary = builtIns)
 
         assertEquals(7, card.key)

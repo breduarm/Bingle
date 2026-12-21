@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -215,7 +216,7 @@ class PatternDaoTest : DatabaseTest() {
 
     // Spec 006 AC-35, AC-40: Save all stores every Card, new lucky Pattern and activation together, or nothing.
     @Test
-    fun `save import stores every card, new lucky pattern and activation together`() = withDatabase { db ->
+    fun `save import stores every card new lucky pattern and activation together`() = withDatabase { db ->
         game(db, "g", patterns = listOf("blackout"))
         val regular = CardEntity("r1", "g", "0158077", cells = "?,16,31,46,61,3,17,32,47,62,11,18,F,48,63,1,19,33,49,64,7,20,34,50,65", 2)
         val luckyCard = CardEntity("l1", "g", null, cells = "14,16,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F,F", 3, isLucky = true)
@@ -224,7 +225,7 @@ class PatternDaoTest : DatabaseTest() {
 
         assertEquals(regular, db.cardDao().getById("r1"))
         assertEquals(luckyCard, db.cardDao().getById("l1"))
-        assertTrue(db.patternDao().getLive("p")!!.isLucky)
+        assertTrue(assertNotNull(db.patternDao().getLive("p")).isLucky)
         assertEquals(setOf("blackout", "p"), db.playDao().observeActivePatternIds("g").first().toSet())
     }
 

@@ -71,9 +71,12 @@ internal object ImportReview {
         return LuckyMove.Moved(moved.copy(luckyPattern = pattern), newPattern = pattern)
     }
 
-    /** AC-31a: the Card becomes regular; its FREE Cells other than the center become Missing, flagged. */
+    /** AC-31a: the Card becomes regular; its FREE Cells other than the center, and any empty one, become Missing, flagged. */
     fun asRegular(card: ImportedCard): ImportedCard {
-        val freed = card.layout.cells.indices.filter { it != CardLayout.CENTER && card.layout.cells[it] == Cell.Free }
+        val freed = card.layout.cells.indices.filter {
+            val cell = card.layout.cells[it]
+            cell == Cell.Empty || (it != CardLayout.CENTER && cell == Cell.Free)
+        }
         val layout = CardLayout(card.layout.cells.mapIndexed { index, cell -> if (index in freed) Cell.Missing else cell })
         return card.copy(
             layout = layout,
@@ -91,10 +94,18 @@ internal object ImportReview {
 
     /**
      * AC-28: the editor's [layout] replaces the Card's. A read flag stays only where its Cell is unchanged: a number to
-     * check that was not retyped, or a Cell still Missing.
+     * check that was not retyped, or a Cell still Missing. On a regular Card a Cell left empty becomes Missing, flagged
+     * (AC-29): import never makes a Cell FREE that the user did not choose. On a lucky Card it is left to become FREE (AC-23).
      */
-    fun withLayout(card: ImportedCard, layout: CardLayout): ImportedCard =
-        card.copy(layout = layout, flags = card.flags.filterKeys { card.layout.cells[it] == layout.cells[it] })
+    fun withLayout(card: ImportedCard, layout: CardLayout): ImportedCard {
+        val kept = card.flags.filterKeys { card.layout.cells[it] == layout.cells[it] }
+        if (card.kind != CardKind.REGULAR) return card.copy(layout = layout, flags = kept)
+        val emptied = layout.cells.indices.filter { layout.cells[it] == Cell.Empty }
+        return card.copy(
+            layout = CardLayout(layout.cells.map { if (it == Cell.Empty) Cell.Missing else it }),
+            flags = kept + emptied.associateWith { ReadFlag.MISSING },
+        )
+    }
 
     /** True when "Save all" would keep it as a Draft (AC-37). */
     fun isIncomplete(card: ImportedCard): Boolean = !CardRules.validate(card.stored()).isValid
@@ -107,6 +118,12 @@ internal object ImportReview {
         incomplete = cards.count { isIncomplete(it) },
     )
 
-    /** The Cells as "Save all" stores them: empty Cells left by the editor become FREE, as typed by hand (spec 008 AC-11). */
-    fun ImportedCard.stored(): CardLayout = CardRules.withEmptyAsFree(layout)
+    /**
+     * The Cells as "Save all" judges them: on a lucky Card every empty Cell is FREE (AC-23); on a regular Card it is
+     * Missing, never FREE (AC-29, AC-37).
+     */
+    fun ImportedCard.stored(): CardLayout = when (kind) {
+        CardKind.LUCKY_NUMBERS -> CardRules.withEmptyAsFree(layout)
+        CardKind.REGULAR -> if (Cell.Empty !in layout.cells) layout else CardLayout(layout.cells.map { if (it == Cell.Empty) Cell.Missing else it })
+    }
 }

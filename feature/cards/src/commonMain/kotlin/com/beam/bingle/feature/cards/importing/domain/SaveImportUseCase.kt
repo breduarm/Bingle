@@ -3,6 +3,8 @@ package com.beam.bingle.feature.cards.importing.domain
 import com.beam.bingle.core.common.AppError
 import com.beam.bingle.core.common.AppResult
 import com.beam.bingle.core.common.IdGenerator
+import com.beam.bingle.core.common.PatternNameProblem
+import com.beam.bingle.core.common.PatternNameRules
 import com.beam.bingle.core.model.BingoCard
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardKind
@@ -35,6 +37,9 @@ internal sealed interface SaveImportResult {
     /** [count] Cards are flagged as duplicates; nothing was saved. Ask, then save again with a policy. */
     data class Duplicates(val count: Int) : SaveImportResult
 
+    /** Another lucky Pattern took [pattern]'s name meanwhile; nothing was saved. Ask for another name (spec 014 AC-12). */
+    data class PatternNameTaken(val pattern: WinPattern) : SaveImportResult
+
     /** Nothing was saved (AC-40). */
     data class Failed(val error: AppError) : SaveImportResult
 }
@@ -66,6 +71,32 @@ internal class SaveImportUseCase(
         val flagged = ImportReview.duplicates(cards, gameCards)
         if (duplicates == DuplicatePolicy.ASK && flagged.isNotEmpty()) return SaveImportResult.Duplicates(flagged.size)
         val kept = if (duplicates == DuplicatePolicy.SKIP) skipDuplicates(cards, flagged) else cards
+        val start = clock.now()
+        val toSave = kept.mapIndexed { index, card ->
+            val stored = card.stored()
+            BingoCard(
+                id = CardId(ids.newId()),
+                gameId = gameId,
+                label = card.label,
+                layout = if (CardRules.validate(stored).isValid) stored else card.layout,
+                // createdAt orders a Game's Cards (spec 002 AC-4): one millisecond apart keeps the list order.
+                createdAt = start + index.milliseconds,
+                kind = card.kind,
+            )
+        }
+        // Another screen may have saved a lucky Pattern of a new shape meanwhile: once more, and the Cards use it (AC-11).
+        return save(gameId, kept, toSave, gameCards, pending) ?: save(gameId, kept, toSave, gameCards, pending)
+            ?: SaveImportResult.Failed(AppError.Storage)
+    }
+
+    /** Null when storage refused a new Pattern's shape: another lucky Pattern has it now. */
+    private suspend fun save(
+        gameId: GameId,
+        kept: List<ImportedCard>,
+        toSave: List<BingoCard>,
+        gameCards: List<BingoCard>,
+        pending: List<WinPattern>,
+    ): SaveImportResult? {
         val custom = when (val loaded = repository.customPatterns()) {
             is AppResult.Success -> loaded.value
             is AppResult.Failure -> return SaveImportResult.Failed(loaded.error)
@@ -75,23 +106,15 @@ internal class SaveImportUseCase(
             is AppResult.Failure -> return SaveImportResult.Failed(loaded.error)
         }
         val library = LuckyPatternNaming.luckyLibrary(custom)
-        val start = clock.now()
-        val toSave = kept.mapIndexed { index, card ->
-            val filled = card.stored()
-            BingoCard(
-                id = CardId(ids.newId()),
-                gameId = gameId,
-                label = card.label,
-                layout = if (CardRules.validate(filled).isValid) filled else card.layout,
-                // createdAt orders a Game's Cards (spec 002 AC-4): one millisecond apart keeps the list order.
-                createdAt = start + index.milliseconds,
-                kind = card.kind,
-            )
-        }
-        val validLucky = toSave.filter { it.kind == CardKind.LUCKY_NUMBERS && !it.isDraft }
-        val patterns = validLucky.map { LuckyPatterns.shapeOf(it) }.distinct().mapNotNull { shape ->
-            LuckyPatterns.findByShape(shape, library + pending)
-        }
+        // Each valid lucky Card's Pattern: the library's of its shape, else the one this import makes for it.
+        val patterns = kept.zip(toSave)
+            .filter { (_, card) -> card.kind == CardKind.LUCKY_NUMBERS && !card.isDraft }
+            .map { (imported, card) ->
+                val shape = LuckyPatterns.shapeOf(card)
+                val own = imported.luckyPattern?.takeIf { shape in it.shapes }
+                checkNotNull(LuckyPatterns.findByShape(shape, library + pending) ?: own) { "a valid lucky card has a lucky pattern" }
+            }
+            .distinctBy { it.id }
         val newPatterns = patterns.filter { pattern -> library.none { it.id == pattern.id } }
         val shapesBefore = gameCards.filter { it.kind == CardKind.LUCKY_NUMBERS && !it.isDraft }.map { LuckyPatterns.shapeOf(it) }.toSet()
         val activate: List<PatternId> = if (active.isEmpty()) {
@@ -101,17 +124,24 @@ internal class SaveImportUseCase(
         }
         return when (val saved = repository.saveImport(gameId, toSave, newPatterns, activate)) {
             is AppResult.Failure -> SaveImportResult.Failed(saved.error)
-            // Another screen took a new Pattern's name or shape meanwhile: nothing was saved; the user can try again.
-            is AppResult.Success -> if (saved.value != LuckySaveOutcome.SAVED) {
-                SaveImportResult.Failed(AppError.Storage)
-            } else {
-                SaveImportResult.Saved(
+            is AppResult.Success -> when (saved.value) {
+                LuckySaveOutcome.SAVED -> SaveImportResult.Saved(
                     regular = toSave.count { it.kind == CardKind.REGULAR },
                     lucky = toSave.count { it.kind == CardKind.LUCKY_NUMBERS },
                     incomplete = toSave.count { it.isDraft },
                 )
+                LuckySaveOutcome.SHAPE_TAKEN -> null
+                LuckySaveOutcome.NAME_TAKEN -> nameTaken(newPatterns)
             }
         }
+    }
+
+    /** Which new Pattern's name another live lucky Pattern took meanwhile, so the review can ask for another one. */
+    private suspend fun nameTaken(newPatterns: List<WinPattern>): SaveImportResult {
+        val custom = (repository.customPatterns() as? AppResult.Success)?.value.orEmpty()
+        val luckyNames = LuckyPatternNaming.luckyLibrary(custom).map { LuckyPatternNaming.textOf(it) }
+        val taken = newPatterns.firstOrNull { PatternNameRules.problem(LuckyPatternNaming.textOf(it), luckyNames) == PatternNameProblem.TAKEN }
+        return (taken ?: newPatterns.firstOrNull())?.let { SaveImportResult.PatternNameTaken(it) } ?: SaveImportResult.Failed(AppError.Storage)
     }
 
     private fun skipDuplicates(cards: List<ImportedCard>, flagged: Map<Int, Set<Duplicate>>): List<ImportedCard> {

@@ -2,17 +2,20 @@ package com.beam.bingle.feature.cards.importing.domain
 
 import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.CardKind
+import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.LuckyPatterns
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.core.model.WinPattern
 import com.beam.bingle.core.testing.FakeIdGenerator
 import com.beam.bingle.feature.cards.domain.LuckyPatternNaming
 import com.beam.bingle.feature.cards.testCard
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -22,12 +25,12 @@ class ImportReviewTest {
 
     private fun card(vararg rows: String, key: Int = 1) = ImportKind.classify(parsed(*rows), key, builtIns)
 
-    private fun toLucky(card: ImportedCard, pending: List<com.beam.bingle.core.model.WinPattern> = emptyList(), name: String? = null) =
+    private fun toLucky(card: ImportedCard, pending: List<WinPattern> = emptyList(), name: String? = null) =
         ImportReview.asLucky(card, custom = emptyList(), pending = pending, builtInNames = BUILT_IN_NAMES, name = name, ids = ids)
 
     // AC-26
     @Test
-    fun `a card already in the game is flagged, comparing only cards of the same kind`() {
+    fun `a card already in the game is flagged comparing only cards of the same kind`() {
         val regular = card(*FULL, key = 1)
         val lucky = card(*EQUALS, key = 2)
         val gameCards = listOf(
@@ -71,14 +74,14 @@ class ImportReviewTest {
     fun `move to lucky of a new shape takes the regular pattern's name`() {
         val moved = assertIs<LuckyMove.Moved>(toLucky(card(*ROW_TWO)))
 
-        val pattern = moved.newPattern!!
+        val pattern = assertNotNull(moved.newPattern)
         assertEquals(PatternName.Custom("Single line"), pattern.name)
         assertEquals(LuckyPatterns.shapeOf(moved.card.layout), pattern.shapes.single())
         assertEquals(pattern, moved.card.luckyPattern)
     }
 
     @Test
-    fun `move to lucky of a shape with no name asks for one, and cancelling keeps it regular`() {
+    fun `move to lucky of a shape with no name asks for one and cancelling keeps it regular`() {
         val regular = card(*CORNER)
 
         assertIs<LuckyMove.NeedsName>(toLucky(regular))
@@ -86,14 +89,15 @@ class ImportReviewTest {
     }
 
     @Test
-    fun `move to lucky with a name makes a pending pattern, and a taken name is refused`() {
+    fun `move to lucky with a name makes a pending pattern and a taken name is refused`() {
         val moved = assertIs<LuckyMove.Moved>(toLucky(card(*CORNER), name = " Flag "))
-        assertEquals(PatternName.Custom("Flag"), moved.newPattern!!.name)
-        assertEquals(PatternId("id-1"), moved.newPattern!!.id)
+        val pattern = assertNotNull(moved.newPattern)
+        assertEquals(PatternName.Custom("Flag"), pattern.name)
+        assertEquals(PatternId("id-1"), pattern.id)
 
         val other = card(*ROW_TWO, key = 2)
         val refused = assertIs<LuckyMove.InvalidName>(
-            ImportReview.asLucky(other, emptyList(), pending = listOf(moved.newPattern!!), BUILT_IN_NAMES, name = "flag", ids = ids),
+            ImportReview.asLucky(other, emptyList(), pending = listOf(pattern), BUILT_IN_NAMES, name = "flag", ids = ids),
         )
         assertEquals(PatternNameProblem.TAKEN, refused.problem)
     }
@@ -128,10 +132,11 @@ class ImportReviewTest {
     @Test
     fun `pending patterns no card uses are dropped`() {
         val moved = assertIs<LuckyMove.Moved>(toLucky(card(*CORNER), name = "Flag"))
+        val pattern = assertNotNull(moved.newPattern)
         val back = ImportReview.asRegular(moved.card)
 
-        assertEquals(listOf(moved.newPattern!!), ImportReview.usedPending(listOf(moved.newPattern!!), listOf(moved.card)))
-        assertEquals(emptyList(), ImportReview.usedPending(listOf(moved.newPattern!!), listOf(back)))
+        assertEquals(listOf(pattern), ImportReview.usedPending(listOf(pattern), listOf(moved.card)))
+        assertEquals(emptyList(), ImportReview.usedPending(listOf(pattern), listOf(back)))
     }
 
     // AC-28: the editor's changes come back; read flags stay only where the Cell is unchanged
@@ -144,16 +149,55 @@ class ImportReviewTest {
             it[0] = Cell.Number(6)
         }
 
-        val updated = ImportReview.withLayout(read, com.beam.bingle.core.model.CardLayout(edited))
+        val updated = ImportReview.withLayout(read, CardLayout(edited))
 
         assertNull(updated.flag(1, 1))
         assertNull(updated.flag(1, 2))
         assertEquals(ReadFlag.MISSING, updated.flag(1, 4))
     }
 
+    // AC-29: on a regular Card an emptied Cell stays Missing, flagged; on a lucky Card it is left to become FREE (AC-23)
+    @Test
+    fun `a cell emptied in the editor is missing on a regular card only`() {
+        val regular = card(*FULL)
+        val lucky = card(*EQUALS, key = 2)
+        fun emptied(card: ImportedCard) = CardLayout(card.layout.cells.toMutableList().also { it[5] = Cell.Empty })
+
+        val updatedRegular = ImportReview.withLayout(regular, emptied(regular))
+        val updatedLucky = ImportReview.withLayout(lucky, emptied(lucky))
+
+        assertEquals(Cell.Missing, updatedRegular.cell(2, 1))
+        assertEquals(ReadFlag.MISSING, updatedRegular.flag(2, 1))
+        assertEquals(Cell.Empty, updatedLucky.cell(2, 1))
+        assertNull(updatedLucky.flag(2, 1))
+    }
+
+    // AC-31a, AC-22: an empty Cell left by the editor is Missing too
+    @Test
+    fun `move to regular makes empty cells missing too`() {
+        val lucky = card(*EQUALS)
+        val edited = lucky.copy(layout = CardLayout(lucky.layout.cells.toMutableList().also { it[5] = Cell.Empty }))
+
+        val regular = ImportReview.asRegular(edited)
+
+        assertEquals(Cell.Missing, regular.cell(2, 1))
+        assertEquals(ReadFlag.MISSING, regular.flag(2, 1))
+    }
+
+    // Spec 014 AC-12: a custom regular Pattern of the same shape lends its name too
+    @Test
+    fun `move to lucky takes a custom regular pattern's name`() {
+        val shape = LuckyPatterns.shapeOf(card(*CORNER).layout)
+        val custom = listOf(regularPattern("r", "Flag", shape))
+
+        val moved = assertIs<LuckyMove.Moved>(ImportReview.asLucky(card(*CORNER), custom, emptyList(), BUILT_IN_NAMES, name = null, ids = ids))
+
+        assertEquals(PatternName.Custom("Flag"), assertNotNull(moved.newPattern).name)
+    }
+
     // AC-25, AC-39
     @Test
-    fun `the summary counts kinds, cards to check and incomplete cards`() {
+    fun `the summary counts kinds cards to check and incomplete cards`() {
         val cards = listOf(
             card(*FULL, key = 1),
             card(*FULL.copyOf().also { it[0] = "c4 27 32 58 73" }, key = 2),
