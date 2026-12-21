@@ -1,6 +1,7 @@
 package com.beam.bingle.ui.cards
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -31,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +48,7 @@ import bingle.sharedui.generated.resources.action_cancel
 import bingle.sharedui.generated.resources.action_delete
 import bingle.sharedui.generated.resources.action_discard
 import bingle.sharedui.generated.resources.action_discard_changes
+import bingle.sharedui.generated.resources.action_done
 import bingle.sharedui.generated.resources.action_keep_changes
 import bingle.sharedui.generated.resources.action_keep_editing
 import bingle.sharedui.generated.resources.action_save
@@ -78,6 +83,11 @@ import bingle.sharedui.generated.resources.editor_title_edit
 import bingle.sharedui.generated.resources.editor_title_edit_lucky
 import bingle.sharedui.generated.resources.editor_title_new
 import bingle.sharedui.generated.resources.editor_title_new_lucky
+import bingle.sharedui.generated.resources.import_editor_empty_kept_missing
+import bingle.sharedui.generated.resources.import_editor_title
+import bingle.sharedui.generated.resources.import_reason_check
+import bingle.sharedui.generated.resources.import_reason_unreadable
+import bingle.sharedui.generated.resources.import_remove
 import com.beam.bingle.core.model.BuiltInPattern
 import com.beam.bingle.core.model.CardId
 import com.beam.bingle.core.model.CardKind
@@ -86,6 +96,7 @@ import com.beam.bingle.core.model.CellFlag
 import com.beam.bingle.core.model.Column
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternName
+import com.beam.bingle.feature.cards.importing.presentation.ImportFlag
 import com.beam.bingle.feature.cards.presentation.CardEditorEffect
 import com.beam.bingle.feature.cards.presentation.CardEditorEvent
 import com.beam.bingle.feature.cards.presentation.CardEditorUiState
@@ -140,9 +151,12 @@ fun CardEditorRoute(
     CardEditorScreen(state = state, onEvent = viewModel::onEvent)
 }
 
+/**
+ * @param region in an import's review, the part of its page the Card was read from (spec 006 AC-25a), to compare with.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Unit) {
+fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Unit, region: ImageBitmap? = null) {
     // Every way out goes through Leave, which closes at once or asks first (AC-32, AC-34, AC-36).
     BackHandler { onEvent(CardEditorEvent.Leave) }
     val focusManager = LocalFocusManager.current
@@ -155,6 +169,8 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
             TopAppBar(
                 title = {
                     val title = when {
+                        // Spec 006 UX notes: a Card of an import's review.
+                        state.isImport -> Res.string.import_editor_title
                         state.isLuckyNumbers && state.isNew -> Res.string.editor_title_new_lucky
                         state.isLuckyNumbers -> Res.string.editor_title_edit_lucky
                         state.isNew -> Res.string.editor_title_new
@@ -169,12 +185,14 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
                 },
                 actions = {
                     if (state.canDelete) {
+                        // In an import, "Remove from import", with no prompt (spec 006 AC-32).
                         TextButton(onClick = { onEvent(CardEditorEvent.Delete) }, enabled = !state.isSaving) {
-                            Text(stringResource(Res.string.action_delete))
+                            Text(stringResource(if (state.isImport) Res.string.import_remove else Res.string.action_delete))
                         }
                     }
+                    // "Done" in an import: it changes the review list, not the Game (spec 006 AC-28).
                     TextButton(onClick = { onEvent(CardEditorEvent.Save) }, enabled = opened && !state.isSaving) {
-                        Text(stringResource(Res.string.action_save))
+                        Text(stringResource(if (state.isImport) Res.string.action_done else Res.string.action_save))
                     }
                 },
             )
@@ -211,6 +229,15 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
                     )
                     if (hasTagLine) TagLine(state)
                     if (state.isLuckyNumbers) LuckyPatternChoice(state, onEvent)
+                    region?.let {
+                        // Spec 006 AC-25a: what is printed, to compare with what was read.
+                        Image(
+                            it,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().heightIn(max = BingleSizes.importRegionMaxHeight),
+                        )
+                    }
                     CardGrid(
                         state.cells,
                         onEvent = { event ->
@@ -260,8 +287,10 @@ private fun TagLine(state: CardEditorUiState) {
             )
         }
         if (!state.isLuckyNumbers && state.emptyCount > 0) {
+            // Spec 006 AC-29: an import keeps them as missing, not FREE.
+            val note = if (state.isImport) Res.plurals.import_editor_empty_kept_missing else Res.plurals.editor_empty_as_free
             Text(
-                pluralStringResource(Res.plurals.editor_empty_as_free, state.emptyCount, state.emptyCount),
+                pluralStringResource(note, state.emptyCount, state.emptyCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -302,10 +331,16 @@ private fun LabelField(state: CardEditorUiState, onEvent: (CardEditorEvent) -> U
 /** The inline reason for each flagged Cell, in text, so the grid's markers never rely on color (AC-21, AC-22). */
 @Composable
 private fun FlagReasons(cells: List<CellUi>) {
-    val flagged = cells.filter { it.flags.isNotEmpty() }
+    val flagged = cells.filter { it.flags.isNotEmpty() || it.readFlag == ImportFlag.CHECK || it.readFlag == ImportFlag.UNREADABLE }
     if (flagged.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
         flagged.forEach { cell ->
+            // Spec 006 AC-26, AC-28: what reading found, until the Cell changes.
+            when (cell.readFlag) {
+                ImportFlag.CHECK -> ReasonText(stringResource(Res.string.import_reason_check, cell.column.name, cell.row, cell.text))
+                ImportFlag.UNREADABLE -> ReasonText(stringResource(Res.string.import_reason_unreadable, cell.column.name, cell.row))
+                ImportFlag.MISSING, null -> Unit
+            }
             if (CellFlag.OUT_OF_RANGE in cell.flags) {
                 ReasonText(
                     stringResource(

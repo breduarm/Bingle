@@ -11,16 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,6 +41,10 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.feature.cards.presentation.CardListUiState
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.cards.presentation.CardRow
+import com.beam.bingle.ui.cards.importing.AddCardMenu
+import com.beam.bingle.ui.cards.importing.ImportResult
+import com.beam.bingle.ui.cards.importing.ImportResultEffect
+import com.beam.bingle.ui.cards.importing.ImportSourceKind
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTheme
@@ -48,45 +54,63 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** Setup step 2 (spec 012 AC-6 to AC-8): the Game's Cards, as in Game detail, with "Next" or "Skip for now". */
+/**
+ * Setup step 2 (spec 012 AC-6 to AC-8): the Game's Cards, as in Game detail, with "Next" or "Skip for now".
+ * "Add card" also imports (spec 006 AC-1), and what an import added is said here (AC-39).
+ */
 @Composable
-fun SetupCardsRoute(
+internal fun SetupCardsRoute(
     gameId: String,
     onAddCard: () -> Unit,
+    onImport: (ImportSourceKind) -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+    importResult: ImportResult?,
+    onImportResultShown: () -> Unit,
     viewModel: CardListViewModel = koinViewModel(key = "cards:$gameId") { parametersOf(GameId(gameId)) },
 ) {
     val cards by viewModel.uiState.collectAsStateWithLifecycle()
-    SetupCardsScreen(cards, onAddCard, onOpenCard, onNext, onBack)
+    SetupCardsScreen(cards, onAddCard, onOpenCard, onNext, onBack, onImport = onImport, importResult = importResult, onImportResultShown = onImportResultShown)
 }
 
 /** Setup step 3 (spec 014 AC-3 to AC-5): the Game's lucky Cards, with "Next" or "Skip for now". */
 @Composable
-fun SetupLuckyCardsRoute(
+internal fun SetupLuckyCardsRoute(
     gameId: String,
     onAddCard: () -> Unit,
+    onImport: (ImportSourceKind) -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+    importResult: ImportResult?,
+    onImportResultShown: () -> Unit,
     viewModel: CardListViewModel = koinViewModel(key = "luckyCards:$gameId") { parametersOf(GameId(gameId), CardKind.LUCKY_NUMBERS) },
 ) {
     val cards by viewModel.uiState.collectAsStateWithLifecycle()
-    SetupCardsScreen(cards, onAddCard, onOpenCard, onNext, onBack, lucky = true)
+    SetupCardsScreen(
+        cards, onAddCard, onOpenCard, onNext, onBack,
+        lucky = true, onImport = onImport, importResult = importResult, onImportResultShown = onImportResultShown,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SetupCardsScreen(
+internal fun SetupCardsScreen(
     cards: CardListUiState,
     onAddCard: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
     lucky: Boolean = false,
+    onImport: (ImportSourceKind) -> Unit = {},
+    importResult: ImportResult? = null,
+    onImportResultShown: () -> Unit = {},
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    ImportResultEffect(importResult, snackbarHostState, onImportResultShown)
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {},
@@ -94,11 +118,14 @@ fun SetupCardsScreen(
                 navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(Res.string.action_back)) } },
             )
         },
-        // "Add card" is the step's main action (UX notes), as on Game detail.
+        // "Add card" is the step's main action (UX notes), as on Game detail: by hand or imported (spec 006 AC-1).
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onAddCard) {
-                Text(stringResource(if (lucky) Res.string.action_add_lucky_card else Res.string.action_add_card))
-            }
+            AddCardMenu(
+                label = stringResource(if (lucky) Res.string.action_add_lucky_card else Res.string.action_add_card),
+                onManual = onAddCard,
+                onImport = onImport,
+                fab = true,
+            )
         },
         bottomBar = {
             Surface {

@@ -18,6 +18,12 @@ object BingleSizes {
     val cellCornerRadius = 8.dp
     val compactCellGap = 2.dp
 
+    /** An import's compact Card preview and its source region, side by side on a 360dp phone (spec 006 AC-25a). */
+    val importPreview = 150.dp
+
+    /** The source region above the grid in the editor's review mode: room is kept for the Card. */
+    val importRegionMaxHeight = 240.dp
+
     /** The numbers in a compact Card's Cells, which do not scale with the font (spec 010 AC-14). */
     val compactCellText = 11.dp
     val keypadElevation = 3.dp

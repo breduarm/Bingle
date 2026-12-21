@@ -43,8 +43,12 @@ import bingle.sharedui.generated.resources.editor_cell_route_marker
 import bingle.sharedui.generated.resources.editor_grid_description
 import bingle.sharedui.generated.resources.editor_make_free
 import bingle.sharedui.generated.resources.editor_make_number
+import bingle.sharedui.generated.resources.import_cell_check
+import bingle.sharedui.generated.resources.import_cell_unreadable
+import bingle.sharedui.generated.resources.import_cell_unreadable_marker
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CellFlag
+import com.beam.bingle.feature.cards.importing.presentation.ImportFlag
 import com.beam.bingle.feature.cards.presentation.CardEditorEvent
 import com.beam.bingle.feature.cards.presentation.CellUi
 import com.beam.bingle.ui.designsystem.BingleSizes
@@ -88,7 +92,8 @@ internal fun CardGrid(cells: List<CellUi>, onEvent: (CardEditorEvent) -> Unit, m
 @Composable
 private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Unit, modifier: Modifier) {
     // A Missing Cell (spec 006 AC-29) needs a number or FREE before the Card can be saved: pointed out like a flag.
-    val needsAttention = cell.flags.isNotEmpty() || cell.isMissing
+    // A read flag of an import (spec 006 AC-28) too: a number to check, or print that couldn't be read.
+    val needsAttention = cell.flags.isNotEmpty() || cell.isMissing || cell.readFlag == ImportFlag.CHECK
     val colors = MaterialTheme.colorScheme
     val borderColor = when {
         needsAttention -> colors.error
@@ -136,7 +141,8 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
         if (cell.isFree) {
             Text(stringResource(Res.string.editor_cell_free), style = MaterialTheme.typography.labelMedium)
         } else if (cell.isMissing) {
-            Text(stringResource(Res.string.editor_cell_missing_marker), style = MaterialTheme.typography.titleLarge, color = colors.error)
+            val marker = if (cell.readFlag == ImportFlag.UNREADABLE) Res.string.import_cell_unreadable_marker else Res.string.editor_cell_missing_marker
+            Text(stringResource(marker), style = MaterialTheme.typography.titleLarge, color = colors.error)
         } else {
             Text(cell.text, style = MaterialTheme.typography.titleLarge)
         }
@@ -176,6 +182,11 @@ private fun cellDescription(cell: CellUi): String {
         }
         if (CellFlag.DUPLICATE in cell.flags) add(stringResource(Res.string.editor_cell_duplicate))
         if (cell.isInRoute) add(stringResource(Res.string.editor_cell_in_pattern))
+        when (cell.readFlag) {
+            ImportFlag.CHECK -> add(stringResource(Res.string.import_cell_check))
+            ImportFlag.UNREADABLE -> add(stringResource(Res.string.import_cell_unreadable))
+            ImportFlag.MISSING, null -> Unit
+        }
     }
     val base = stringResource(Res.string.editor_cell_description, cell.column.name, cell.row, value)
     return (listOf(base) + problems).joinToString(", ")

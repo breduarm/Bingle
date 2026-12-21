@@ -158,6 +158,14 @@ class ImportViewModelTest : MainDispatcherTest() {
         assertTrue(source.closed)
     }
 
+    // Edge cases: the app was ended meanwhile, so the picked pages are gone
+    @Test
+    fun `pages no longer there say they can't be read`() = runTest {
+        val vm = viewModel(emptyList(), ImportPages.Unavailable)
+
+        assertEquals(ImportUiState.CantRead, vm.uiState.value)
+    }
+
     // AC-13
     @Test
     fun `no card found says so`() = runTest {
