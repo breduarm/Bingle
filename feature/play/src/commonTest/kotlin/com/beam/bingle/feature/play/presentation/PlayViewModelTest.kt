@@ -7,6 +7,8 @@ import com.beam.bingle.core.model.BuiltInPattern.BLACKOUT
 import com.beam.bingle.core.model.BuiltInPattern.FOUR_CORNERS
 import com.beam.bingle.core.model.BuiltInPattern.SINGLE_LINE
 import com.beam.bingle.core.model.BuiltInPattern.X
+import com.beam.bingle.core.model.CardLayout
+import com.beam.bingle.core.model.Cell
 import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.PatternId
@@ -433,6 +435,34 @@ class PlayViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf(win(a, SINGLE_LINE, 9)), repository.state.value.wins)
         assertEquals(listOf("a"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    // Spec 006 AC-43: Cards imported during a round are marked from its Calls, like Cards added by hand
+    @Test
+    fun `a card imported after calls that completes is announced on return`() = runTest {
+        playing(calls = listOf(2, 21, 36, 51, 66, 9))
+        val imported = testCard("imported", *standardRows().also { it[0] = listOf(2, 21, 36, 51, 66) }, label = "0158077", createdAt = 9)
+        repository.cards = listOf(a, imported)
+
+        val vm = viewModel()
+
+        assertEquals(listOf(win(imported, SINGLE_LINE, 9)), repository.state.value.wins)
+        assertEquals(listOf("imported"), vm.state.bingo?.wins?.map { it.card.id })
+    }
+
+    // Spec 006 AC-37, AC-43: an imported Draft keeps its Missing Cell and is never marked
+    @Test
+    fun `an imported draft with a missing cell never wins`() = runTest {
+        playing(calls = listOf(3, 17, 32, 47, 62, 9))
+        val rows = standardRows().also { it[0] = listOf(null, 21, 36, 51, 66) }
+        val draft = testCard("imported-draft", *rows, createdAt = 9)
+            .let { it.copy(layout = CardLayout(it.layout.cells.mapIndexed { i, cell -> if (i == 0) Cell.Missing else cell })) }
+        repository.cards = listOf(draft)
+
+        val vm = viewModel()
+
+        assertTrue(repository.state.value.wins.isEmpty())
+        assertNull(vm.state.bingo)
     }
 
     @Test

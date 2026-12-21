@@ -18,6 +18,9 @@ import com.beam.bingle.feature.cards.domain.CardLabel
  *   zero (spec 008 AC-14).
  * @property missingCount Missing Cells (spec 006 AC-29): show "N missing cells: fill them or make them FREE" when above
  *   zero. They are never saved as FREE.
+ * @property isImport the editor of a Card of an import (spec 006 AC-28): title "Review card", "Done" for Save, "Remove
+ *   from import" for Delete, no prompt. Save changes the import only. On a regular Card, empty Cells will be kept as
+ *   Missing (AC-29): show that note in place of the FREE one.
  * @property isSaving a save or delete is running, or has succeeded and the editor is closing: input is ignored.
  */
 data class CardEditorUiState(
@@ -38,6 +41,7 @@ data class CardEditorUiState(
     val missingCount: Int = 0,
     val dialog: EditorDialog? = null,
     val error: EditorError? = null,
+    val isImport: Boolean = false,
     val isSaving: Boolean = false,
 ) {
     val canDelete: Boolean get() = !isNew && !isLoading && error != EditorError.LoadFailed

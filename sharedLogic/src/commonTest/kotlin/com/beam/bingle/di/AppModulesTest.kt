@@ -16,6 +16,7 @@ import com.beam.bingle.core.model.GameId
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternKind
 import com.beam.bingle.feature.cards.di.cardsModule
+import com.beam.bingle.feature.cards.di.cardsPlatformModule
 import com.beam.bingle.feature.cards.presentation.CardEditorViewModel
 import com.beam.bingle.feature.cards.presentation.CardListViewModel
 import com.beam.bingle.feature.cards.presentation.RegularPatternNames
@@ -125,6 +126,8 @@ class AppModulesTest : KoinTest {
     @Test
     fun `the cards feature is part of the app graph`() {
         assertTrue(cardsModule in appModules)
+        // Spec 006: import's text recognizer.
+        assertTrue(cardsPlatformModule in appModules)
     }
 
     @Test

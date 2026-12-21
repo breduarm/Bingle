@@ -43,6 +43,8 @@ import bingle.sharedui.generated.resources.Res
 import bingle.sharedui.generated.resources.action_cancel
 import bingle.sharedui.generated.resources.action_delete
 import bingle.sharedui.generated.resources.action_discard
+import bingle.sharedui.generated.resources.action_discard_changes
+import bingle.sharedui.generated.resources.action_keep_changes
 import bingle.sharedui.generated.resources.action_keep_editing
 import bingle.sharedui.generated.resources.action_save
 import bingle.sharedui.generated.resources.action_save_anyway
@@ -63,6 +65,8 @@ import bingle.sharedui.generated.resources.editor_label_counter
 import bingle.sharedui.generated.resources.editor_label_counter_description
 import bingle.sharedui.generated.resources.editor_label_label
 import bingle.sharedui.generated.resources.editor_label_placeholder
+import bingle.sharedui.generated.resources.editor_leave_import_body
+import bingle.sharedui.generated.resources.editor_leave_import_title
 import bingle.sharedui.generated.resources.editor_leave_invalid_body
 import bingle.sharedui.generated.resources.editor_leave_invalid_title
 import bingle.sharedui.generated.resources.editor_leave_valid_body
@@ -359,6 +363,17 @@ private fun EditorDialogs(dialog: EditorDialog?, onEvent: (CardEditorEvent) -> U
             actions = listOf(
                 BingleAlertAction(stringResource(Res.string.action_save)) { onEvent(CardEditorEvent.Save) },
                 discard,
+                keepEditing,
+            ),
+            onDismiss = keepEditing.onClick,
+        )
+        // Spec 006 AC-28: an import's Card; "Keep changes" writes them into the import.
+        EditorDialog.LeaveImport -> BingleAlert(
+            title = stringResource(Res.string.editor_leave_import_title),
+            body = stringResource(Res.string.editor_leave_import_body),
+            actions = listOf(
+                BingleAlertAction(stringResource(Res.string.action_keep_changes)) { onEvent(CardEditorEvent.Save) },
+                BingleAlertAction(stringResource(Res.string.action_discard_changes), destructive = true) { onEvent(CardEditorEvent.Discard) },
                 keepEditing,
             ),
             onDismiss = keepEditing.onClick,

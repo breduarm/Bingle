@@ -244,13 +244,14 @@ private struct EditorDialogs: ViewModifier {
     let dialog: EditorDialog?
     let send: (CardEditorEvent) -> Void
 
-    private enum Kind { case leaveInvalid, leaveValid, duplicate, delete }
+    private enum Kind { case leaveInvalid, leaveValid, leaveImport, duplicate, delete }
 
     private var kind: Kind? {
         guard let dialog else { return nil }
         switch onEnum(of: dialog) {
         case .leaveInvalid: return .leaveInvalid
         case .leaveValid: return .leaveValid
+        case .leaveImport: return .leaveImport
         case .duplicateCard: return .duplicate
         case .confirmDelete: return .delete
         // Spec 014 AC-12: a sheet of its own, `NameLuckyPatternPrompt`.
@@ -278,6 +279,14 @@ private struct EditorDialogs: ViewModifier {
                 Button("action_keep_editing", role: .cancel) { send(CardEditorEventKeepEditing.shared) }
             } message: {
                 Text("editor_leave_valid_body")
+            }
+            // Spec 006 AC-28: an import's Card; "Keep changes" writes them into the import.
+            .alert("editor_leave_import_title", isPresented: showing(.leaveImport)) {
+                Button("action_keep_changes") { send(CardEditorEventSave.shared) }
+                Button("action_discard_changes", role: .destructive) { send(CardEditorEventDiscard.shared) }
+                Button("action_keep_editing", role: .cancel) { send(CardEditorEventKeepEditing.shared) }
+            } message: {
+                Text("editor_leave_import_body")
             }
             .alert("editor_duplicate_title", isPresented: showing(.duplicate)) {
                 Button("action_save_anyway") { send(CardEditorEventSaveAnyway.shared) }
@@ -309,7 +318,8 @@ private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [],
         flags: flags,
         isFocused: index == focused,
         isInRoute: inRoute,
-        isMissing: (token as? String) == "?"
+        isMissing: (token as? String) == "?",
+        readFlag: nil
     )
 }
 
@@ -334,6 +344,7 @@ private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? =
         missingCount: 0,
         dialog: dialog,
         error: error,
+        isImport: false,
         isSaving: false
     )
 }

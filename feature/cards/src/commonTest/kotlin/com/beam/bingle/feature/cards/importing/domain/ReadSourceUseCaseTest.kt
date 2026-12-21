@@ -50,6 +50,9 @@ class ReadSourceUseCaseTest {
 
         assertEquals(listOf(1, 2, 3), pages.map { it.page })
         assertTrue(pages.all { page -> page.quarterTurns == 0 && page.cards.size == 4 && page.cards.all { it.page == page.page } })
+        // A page this small is kept whole, to show where its Cards were found (AC-25a).
+        assertEquals(GrayImage(12, 20, ByteArray(12 * 20) { (it % 256).toByte() }), pages.first().preview)
+        assertEquals(1f, pages.first().previewScale)
         assertEquals(
             listOf(ReadProgress(0, 3, 0), ReadProgress(1, 3, 4), ReadProgress(2, 3, 8), ReadProgress(3, 3, 12)),
             progress,

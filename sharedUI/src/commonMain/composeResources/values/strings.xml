@@ -51,6 +51,8 @@
     <string name="action_delete">Delete</string>
     <string name="action_discard">Discard</string>
     <string name="action_keep_editing">Keep editing</string>
+    <string name="action_keep_changes">Keep changes</string>
+    <string name="action_discard_changes">Discard changes</string>
     <string name="action_save_as_draft">Save as draft</string>
     <string name="action_save_anyway">Save anyway</string>
 
@@ -105,6 +107,8 @@
     <string name="editor_leave_invalid_body">Some cells are empty or need fixing. You can finish this card later.</string>
     <string name="editor_leave_valid_title">Save this card?</string>
     <string name="editor_leave_valid_body">You have unsaved changes.</string>
+    <string name="editor_leave_import_title">Keep your changes?</string>
+    <string name="editor_leave_import_body">They apply to this import only. Nothing is saved until you save all.</string>
     <string name="editor_duplicate_title">This card is already in the game</string>
     <string name="editor_duplicate_body">Another card has the same numbers in the same cells.</string>
     <string name="editor_delete_title">Delete this card?</string>
