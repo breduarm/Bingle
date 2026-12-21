@@ -56,7 +56,7 @@
     <string name="action_save_as_draft">Save as draft</string>
     <string name="action_save_anyway">Save anyway</string>
 
-    <string name="cards_empty_body">Add each paper card you're playing, one at a time.</string>
+    <string name="cards_empty_body">Add the paper cards you\'re playing: type them, or import them from a photo or a PDF.</string>
     <string name="cards_error">Couldn't load the cards.</string>
     <string name="card_row_default">Card %1$d</string>
     <string name="card_badge_incomplete">Incomplete</string>
@@ -292,7 +292,7 @@
     <string name="action_start_playing">Start playing</string>
     <string name="action_change">Change</string>
     <string name="setup_cards_title">Add your cards</string>
-    <string name="setup_cards_body">Type each paper card. You can also add cards later from the game page.</string>
+    <string name="setup_cards_body">Type your paper cards or import them from a photo or a PDF. You can also add cards later from the game page.</string>
     <string name="detail_patterns_title">Patterns</string>
     <string name="detail_patterns_error">Couldn't load the patterns.</string>
     <!-- Spec 014: lucky numbers -->

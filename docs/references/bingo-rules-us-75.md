@@ -24,6 +24,7 @@ Since [spec 014](../specs/014-lucky-numbers/spec.md), lucky numbers are a **mini
 | **Regular** | The Cards step or section | Regular patterns only | Only the FREE **center** counts as marked; any other FREE cell never does |
 | **Lucky numbers** | The Lucky numbers step or section | Only the **lucky pattern** of its own shape | FREE cells are **never** marked |
 
+- **Imported cards** ([spec 006](../specs/006-card-import/spec.md)) are the one exception: an imported card is lucky only if its cells with a number are exactly the shape of a lucky pattern in the library (built-in or custom) and none of its cells couldn't be read; otherwise it is regular, with its unread cells **missing** (never FREE) until they are filled. On the review screen the user can move a card to the other kind before saving.
 - A card's kind never changes once it is saved. Any layout with at least one number is valid for either kind.
 - Both kinds are played in the same round, each for its own patterns.
 - Cards saved before spec 014 that the old layout rule made lucky numbers (any valid layout other than 24 numbers with the center FREE, or 25 numbers) were removed by the update (spec 014 AC-34).

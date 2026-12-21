@@ -1,5 +1,5 @@
 # Exec plan 006: card import
-Spec: ../../specs/006-card-import/spec.md · Plan: ../../specs/006-card-import/plan.md · Branch: feat/006-import-ios-ui (PR 5)
+Spec: ../../specs/006-card-import/spec.md · Plan: ../../specs/006-card-import/plan.md · Branches: feat/006-import-core (PR 1), feat/006-import-parser (PR 2), feat/006-import-viewmodels (PR 3), feat/006-import-android-ui (PR 4), feat/006-import-ios-ui (PR 5), feat/006-import-wrap-up (PR 6)
 
 ## Progress
 - [x] 2026-12-20: spec approved (PR #58), plan approved by the owner with its 7 approval items
@@ -7,8 +7,9 @@ Spec: ../../specs/006-card-import/spec.md · Plan: ../../specs/006-card-import/p
 - [x] 2026-12-21: PR 2 (parser, platform readers, sample tests) merged (#60)
 - [x] 2026-12-21: PR 3 (shared ViewModels) merged (#61)
 - [x] 2026-12-21: PR 4 (Android UI, three-of-three check rule) merged (#62)
-- [ ] PR 5: iOS UI: built on `feat/006-import-ios-ui` and checked on the iOS 26 simulator in Spanish (photo, PDF, permission refused, review, editor, move to lucky with a name, duplicates, discard, result message, Game detail menus)
-- [ ] PR 6: wrap-up
+- [x] 2026-12-21: PR 5 (iOS UI) merged (#63), checked on the iOS 26 simulator in Spanish
+- [x] 2026-12-21: PR 6 wrap-up: specs 002 AC-3, 008 AC-11 and 014 AC-8 marked changed; screen flow; bingo rules; ARCHITECTURE; setup and empty-state copy now mention import; import strings added to the Spanish review sheet; spec Done
+- Owner, on devices: timing (AC-44a), airplane mode (AC-47), TalkBack and VoiceOver, the iOS document camera; the client reviews the Spanish sheet
 
 ## Decision log
 - 2026-12-20: the owner approved ML Kit bundled Latin model, CameraX, the iOS camera usage string, kotlinx-serialization in feature/cards tests, the `?` token for `Cell.Missing` (no migration), ADR-0006 Accepted with changes (no embedded PDF text, rotation retry, camera choices), and an Android device test source set for fixture recording.
@@ -32,12 +33,11 @@ Spec: ../../specs/006-card-import/spec.md · Plan: ../../specs/006-card-import/p
 - Kotlin/Native rejects commas in backticked test names: keep import test names comma-free.
 - 2026-12-21, on the emulator: ML Kit flags about half of the right Cells "to check" (pdf001 155 of 300, pdf002 327 of 791; Vision 22 and 19). The cause is not confidence (no change at 0): ML Kit glues a row into one word, every split number is flagged, and the vote clears a flag only if one read was clean. Trusting a number all three reads agree on (or two, with one clean) keeps every wrong Cell flagged on all samples and cuts ML Kit's to 52 and 128 (Vision 14 and 17). Owner approved (2026-12-21) trusting three of three: done in PR 4, test-first, ADR-0006 amended.
 
-## Follow-ups (from the PR 4 review, not blocking)
-- Closing the camera with pages taken drops them without a prompt (the spec asks for none).
-- The result message and the review summary join translated parts with ", "; one format string per shape would suit translators better.
+## Follow-ups
+Moved to the tech-debt tracker (#16, #17).
 
 ## Next session should start by
-- PR 5 on `feat/006-import-ios-ui`: /verify, then open PR 5. Next: PR 6 (wrap-up: ARCHITECTURE routes, spec status).
+- Done. The owner's device checks are listed under Progress.
 - `SampleAccuracyTest` now reports "right but flagged" per run (report only).
 - PR 4: the lucky editor in import mode offers only library lucky Patterns to type through, not the ones this import will make (AC-30 still holds: Done finds or makes the Pattern). Offer the import's pending ones too if the owner wants them there.
 - PR 3 review notes, accepted: the source region scales both axes by the width's scale (at most a pixel off, inside the margin).

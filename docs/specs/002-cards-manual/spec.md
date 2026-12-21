@@ -41,7 +41,7 @@ A player has created tonight's Game (spec 001), but it holds no Cards, so there 
 **Game detail: card list and entry point**
 - **AC-1:** Given spec 002 is shipped, when Game detail opens for any Game, then it shows an "Add card" entry point. This replaces the "no Add card" part of spec 001 AC-18. The "no Play" part stays until 003 ships.
 - **AC-2:** Given a Game with no Cards, when Game detail is shown, then the Cards empty state explains that there are no Cards yet and offers "Add card".
-- **AC-3:** Given only manual entry is shipped (spec 006 is not), when the user taps "Add card", then a blank Card editor opens directly. No chooser and no "Import" option are shown.
+- **AC-3:** Given only manual entry is shipped (spec 006 is not), when the user taps "Add card", then a blank Card editor opens directly. No chooser and no "Import" option are shown. *Changed by [spec 006](../006-card-import/spec.md) AC-1: "Add card" opens a menu with "Enter manually", "Camera", "Photos" and "PDF file".*
 - **AC-4:** Given a Game with one or more Cards (Drafts included), when Game detail is shown, then each Card of that Game, and of no other Game, is listed as one item. Items are in the order the Cards were first saved, oldest first. Editing a Card, or completing a Draft, does not change its place.
 - **AC-5:** Given a listed Card has a label, then its item shows the label. Given it has no label, then the item shows "Card N", where N is its position in the list (1 for the first).
 - **AC-6:** Given a Game holds a Draft, when Game detail is shown, then that item shows an "Incomplete" badge. A valid Card shows no such badge.

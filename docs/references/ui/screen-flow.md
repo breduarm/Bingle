@@ -9,11 +9,12 @@ Agreed 2026-12-12.
 |---|---|---|---|
 | 001 | Games | Home | Active games, newest first, with an empty state. Entry points to History (since spec 004, AC-8) and Settings (since spec 005, AC-1). Swiping a row reveals "Delete", which deletes it at once (spec 009). A tap opens a game with no active pattern at its setup step, with the earlier steps under it (spec 012). |
 | 001, 012 | Games | Create game (setup step 1) | Pick a date and a nickname, then "Next". The first of four setup steps (spec 012, spec 014), with a "Step 1 of 4" indicator; back from step 2 reopens it with the saved values. Opens by itself over Home at launch when there are no active games (spec 008). The same form edits a game's nickname and date ("Edit game", spec 008) from Game detail and Finished game. |
-| 012 | Cards | Add your cards (setup step 2) | The game's cards, "Add card", and "Next", or "Skip for now" while there are none. |
+| 012 | Cards | Add your cards (setup step 2) | The game's cards, the "Add card" menu (spec 006), and "Next", or "Skip for now" while there are none. |
 | 014 | Cards | Lucky numbers (setup step 3) | The game's lucky cards, each with the shape it plays, "Add lucky card", and "Next", or "Skip for now" while there are none. |
 | 012, 014 | Play | Choose patterns (setup step 4) | The pattern picker as a full screen, with the game's lucky patterns already ticked under "Lucky numbers"; "Done" saves and opens Game detail, with Home under it. |
 | 001 | Games | Game detail | The game's active patterns with "Change" (spec 012), lucky ones grouped under "Lucky numbers" (spec 014), then its cards (a card belongs to exactly one game), its lucky cards with "Add lucky card" (spec 014), with "Add card" and "Start playing" / "Resume" in a bar at the bottom. Its ⋮ menu deletes the game (spec 009); then back to Home. |
-| 002 | Cards | Add card | Choose "Enter manually" or "Import" (import arrives with 006). Until 006 ships, Add card opens a blank Card editor directly, with no chooser (spec 002 AC-3). |
+| 002, 006 | Cards | Add card | A menu on "Add card" and "Add lucky card" (setup steps 2 and 3, Game detail): "Enter manually" opens the Card editor of that section's kind; "Camera", "Photos" and "PDF file" start an import (spec 006 AC-1). |
+| 006 | Cards | Import | Over the screen it started from (a full-screen cover on iOS): reading with "Page x of y" and the cards found so far, then "Confirm import": every card found, regular and lucky in two sections, each with a small grid beside the printed part it was read from and its flags in words; a tap opens it in the Card editor's review mode, ⋮ moves it to the other kind or removes it, "Save all" saves them and returns with a message. "Can't read" and "No cards found" offer "Try again", which returns. |
 | 002 | Cards | Card editor | 5×5 grid with live validation ([bingo rules](../bingo-rules-us-75.md)). Opens blank for manual entry, and pre-filled for import review. Also used to edit or delete an existing card. For a lucky card (spec 014) it offers a lucky pattern whose cells typing follows, shows the card's shape, and asks a name when that shape is new. |
 | 003, 010 | Play | Play | Tap the number the caller calls on the 75-number board; tap it again to remove that call (spec 010). Every card in the game is marked automatically. A strip shows the latest call, the count and All calls; the cards sit in one horizontal row at the bottom. |
 | 003 | Play | Pattern picker | Select one or more active patterns for the round, from the built-in ones (single line, four corners, X, blackout) and any custom ones, then the game's lucky patterns under "Lucky numbers" (spec 014). A sheet over Play, opened from Play's "Patterns" action, and over Game detail from "Change" (spec 012): each tick saves at once and "Close" hides it, keeping at least one pattern (spec 013). Full screen as setup step 4, which keeps "Done". |
@@ -72,11 +73,15 @@ flowchart TD
     Detail -- tap card / add lucky card, spec 014 --> Editor
     Editor -- save / delete --> Detail
 
-    AddCard -- import, spec 006 --> Source[Import source<br/>camera · photos · PDF]
-    Source --> Capture[Camera / photo picker / PDF picker]
-    Capture --> Processing[Processing<br/>OCR + parse]
-    Processing -- pre-filled, one per card on sheet --> Editor
-    Processing -- retake --> Source
+    AddCard -- camera · photos · PDF file, spec 006 --> Capture[Camera / photo picker / PDF picker]
+    SetupCards -- add card menu, spec 006 --> Capture
+    SetupLucky -- add lucky card menu, spec 006 --> Capture
+    Capture --> Processing[Reading<br/>page x of y · cards found]
+    Processing -- cards found --> Review[Confirm import<br/>cards · lucky numbers · save all]
+    Processing -- can't read / no cards: try again --> Detail
+    Review -- tap a card --> ImportEditor[Card editor, review mode<br/>done · remove from import]
+    ImportEditor -- done --> Review
+    Review -- save all, with a message / discard --> Detail
 
     Detail --> Play[Play<br/>tap board · auto-mark · tap again to remove]
     Play --> Pattern[Pattern picker sheet<br/>select one or more:<br/>built-in + custom<br/>each tick saves]

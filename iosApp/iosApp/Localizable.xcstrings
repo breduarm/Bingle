@@ -798,13 +798,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add each paper card you're playing, one at a time."
+            "value" : "Add the paper cards you're playing: type them, or import them from a photo or a PDF."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agrega uno por uno los cartones de papel con los que juegas."
+            "value" : "Agrega los cartones de papel con los que juegas: escríbelos o impórtalos desde una foto o un PDF."
           }
         }
       }
@@ -6051,13 +6051,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type each paper card. You can also add cards later from the game page."
+            "value" : "Type your paper cards or import them from a photo or a PDF. You can also add cards later from the game page."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escribe cada cartón de papel. También puedes agregar cartones después desde la página de la partida."
+            "value" : "Escribe tus cartones de papel o impórtalos desde una foto o un PDF. También puedes agregar cartones después desde la página de la partida."
           }
         }
       }
