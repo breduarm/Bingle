@@ -44,15 +44,12 @@ public sealed interface Cell {
 
 `feature/cards/.../importing/platform` (interfaces only; implementations in `androidMain` / `iosMain`, bound in Koin):
 ```kotlin
-/** One page or photo, upright as stored (EXIF applied), held in memory only. Platform-backed. */
-interface PageImage { val width: Int; val height: Int; fun rotated(quarterTurns: Int): PageImage }
-
 /** What the user picked: the pages are produced one at a time, so a 32-card PDF never sits whole in memory twice. */
-interface ImportSource { val pageCount: Int; suspend fun page(index: Int): PageImage }   // throws UnreadableSourceException (AC-9)
+interface ImportSource { val pageCount: Int; suspend fun page(index: Int): GrayImage; fun close() }   // throws UnreadableSourceException (AC-9)
 
-data class TextPiece(val text: String, val box: Box, val confidence: Float?)              // box in page pixels
-interface TextRecognizer { suspend fun read(page: PageImage): List<TextPiece> }
+interface TextRecognizer { suspend fun read(image: GrayImage): List<TextPiece> }
 ```
+The values they pass are in `domain`: `GrayImage` (8-bit luminance, upright, in memory only; `rotated`), `TextPiece(text, box, confidence)` (box in page pixels) and `UnreadableSourceException`. A PDF is opened when its source is made, so a damaged or locked one fails then (AC-9).
 Each platform supplies `ImportSource` factories: photos (several), camera pages (several), and PDF (every page rendered at about 2,000 px on its long side).
 
 `feature/cards/.../importing/domain` (pure, `commonMain`):
@@ -62,7 +59,7 @@ data class ReadCell(val cell: Cell, val flag: ReadFlag?)               // Number
 data class ParsedCard(val cells: List<ReadCell>, val serial: String?, val page: Int, val bounds: Box)
 
 object SheetParser {                                                   // AC-14 to AC-19
-    fun parse(pieces: List<TextPiece>, pageWidth: Int, pageHeight: Int, page: Int): List<ParsedCard>
+    fun parse(pieces: List<TextPiece>, page: Int): List<ParsedCard>
 }
 object ImportKind {                                                    // AC-20, AC-21, AC-22, AC-23
     fun of(card: ParsedCard, luckyLibrary: List<WinPattern>): ImportedKind   // Regular, or Lucky(pattern)
@@ -110,20 +107,21 @@ How the parser works, in short. Numbers are pieces of 1 or 2 digits, and two-num
 ## Test strategy
 Tests are written first for domain and ViewModels (`commonTest`). The sample tests use the reference samples.
 
-**Sample tests (AC-44):** for each sample page there is a recorded **OCR fixture**: the `TextPiece` list from each engine, stored as JSON in `feature/cards/src/commonTest/resources/ocr/<sample>/<engine>-page-N.json`.
-- `SampleImportTest` (commonTest) runs `SheetParser` and `ImportKind` on every fixture. It compares the result with that sample's `expected.json`, which is read from `docs/references/bingo-cards/` through a generated test source, so the samples stay the single source of truth. It asserts the AC-44 targets.
-- iOS fixtures are recorded **and checked live**: `VisionRecognizerSampleTest` (iosSimulatorArm64Test) runs Vision on the sample images in every `allTests`.
-- Android fixtures are recorded by `MlKitFixtureRecorder` (an Android device test run by hand, `./gradlew :feature:cards:connectedAndroidDeviceTest`). ML Kit doesn't run on the JVM, so `/verify` uses the recorded Android fixtures.
+**Sample tests (AC-44):** for each sample page there is a recorded **OCR fixture** per engine and read: the `TextPiece` list, stored as JSON in `feature/cards/src/commonTest/resources/ocr/<sample>/<engine>/page-N-<read>.json` (`<read>`: `as_is`, `ink`, `ink_by_region`).
+- `SampleAccuracyTest` (commonTest) runs the three reads of every page through `SheetParser`, `ReadMerge` and `ImportKind`. It compares the result with that sample's `expected.json`, read in place from `docs/references/bingo-cards/` (the build passes the repository root to the tests), so the samples stay the single source of truth. It asserts the AC-44 targets, a baseline per run, and that every page of every run is recorded.
+- iOS: Vision returns no text in the iOS simulator, so it can't be checked live. `IosSamplePagesTest` (iosSimulatorArm64Test) checks in every `allTests` that PDFKit and ImageIO make every page upright at about 2,000 px, and writes the pages; `feature/cards/tools/record-vision-fixtures.swift` runs Vision on them on a Mac. The Kotlin `VisionTextRecognizer` itself (box flip, word split) is checked by hand on an iPhone in PR 5; no automated test runs it.
+- Android fixtures are recorded by `MlKitFixtureRecorder` (an Android device test run by hand, `./gradlew :feature:cards:connectedAndroidDeviceTest`), through the real Android sources and `MlKitTextRecognizer`. ML Kit doesn't run on the JVM, so `/verify` uses the recorded Android fixtures.
+- How to record again: `docs/references/bingo-cards/README.md`.
 
 | AC | Test |
 |---|---|
 | AC-1, AC-2, AC-3 | `GameDetailViewModelTest` / `SetupCardsViewModelTest` `add card menu offers manual and three sources`, `finished game offers no import`; Play has no import (no state, checked in review) |
 | AC-4, AC-5, AC-6 | `ReadSourceUseCaseTest` `reads every page in order` (fake `ImportSource` of 1, 3 and 8 pages); platform: manual check list in the PR |
-| AC-7 | `SampleImportTest` `pdfs 001 page 3 gives its 4 cards` (no embedded text is used, see ADR changes) |
-| AC-8, AC-9 | `ImportViewModelTest` `unreadable source shows cant read and keeps nothing`; camera permission: manual check, both platforms |
-| AC-10, AC-11 | `ImportViewModelTest` `progress counts pages and cards`, `cancel stops reading and keeps nothing` |
+| AC-7 | `SampleAccuracyTest` (pdfs/001 page 3 gives its 4 Cards; no embedded text is used, see ADR changes) |
+| AC-8, AC-9 | `ReadSourceUseCaseTest` `a page the source can't read stops reading`, `a source with no page can't be read`; `ImportViewModelTest` `unreadable source shows cant read and keeps nothing`; damaged or locked PDF and camera permission: manual check, both platforms |
+| AC-10, AC-11 | `ReadSourceUseCaseTest` `every page is read in order and progress is reported after each`, `cancelling stops reading before the next read`; `ImportViewModelTest` `progress counts pages and cards`, `cancel stops reading and keeps nothing` |
 | AC-12, AC-13 | `ImportViewModelTest` `cards found open review`, `no card shows no cards` |
-| AC-14, AC-15, AC-16 | `SheetParserTest` (synthetic pieces: 4 per sheet, header numbers, price strip, FECHA date, merged `4156`), `SampleImportTest` |
+| AC-14, AC-15, AC-16 | `SheetParserTest` (synthetic pieces: 4 per sheet, header numbers, price strip, FECHA date, merged `4156`), `ReadMergeTest`, `InkFilterTest`, `SampleAccuracyTest` |
 | AC-17 | `SheetParserTest` `serial pre-fills label`, `no serial no label` |
 | AC-18 | `SheetParserTest` `low confidence is check`, `non number is unreadable`, `no piece is blank` |
 | AC-19 | `ReadSourceUseCaseTest` `page with no card is retried rotated` |
@@ -140,13 +138,13 @@ Tests are written first for domain and ViewModels (`commonTest`). The sample tes
 | AC-40 | `SaveImportUseCaseTest` `failure saves nothing`; `ImportViewModelTest` `double tap saves once`; DAO test `saveImport is one transaction` |
 | AC-41, AC-42 | `ImportViewModelTest` `session pages released on save, discard and cancel`; no network permission or client in the module (review) |
 | AC-43 | `SaveImportUseCaseTest` `game with calls keeps cards`; play: `PlayViewModelTest` `imported card completing a pattern is announced on return` |
-| AC-44 | `SampleImportTest`, `VisionRecognizerSampleTest` |
+| AC-44 | `SampleAccuracyTest`, `IosSamplePagesTest` (page making only; see above) |
 | AC-44a | Manual timing on a mid-range Android phone and an iPhone, recorded in PR 4 and PR 5 |
 | AC-45, AC-46 | String parity check (`values-es`, `es` catalog) in review; TalkBack and VoiceOver by the owner on a device |
 | AC-47 | Offline by construction (no network); checked in airplane mode on both platforms |
 
 ## Risks & open questions
-- **R1, accuracy on watermarked scans.** Watermarks cross the digits. If the AC-44 targets fail, the next steps, in order, are: grayscale and contrast before recognition; re-reading one Card's region at a higher scale; re-reading single flagged Cells. All of these stay inside the platform recognizer call, and the parser doesn't change.
+- **R1, accuracy on watermarked scans.** Watermarks cross the digits. If the AC-44 targets fail, the next steps, in order, are: grayscale and contrast before recognition; re-reading one Card's region at a higher scale; re-reading single flagged Cells. All of these stay inside the platform recognizer call, and the parser doesn't change. *Outcome (2026-12-20, owner approved a change):* one read reached only 52–88% of Cells. Pages are now read three times (as is, fixed ink threshold, per-region ink threshold) by shared Kotlin cleaning, and `ReadMerge` votes per Cell: 98.6–100% on the samples. See ADR-0006. If three reads miss AC-44a on Android, the third read runs only on pages where the first two disagree. *Re-reading single Cells and Card regions (2026-12-20):* tried with ML Kit on every blank Cell of the samples (cut out on a sheet, alone at 2–3×, and whole Cards at 2×, from the page as is and cleaned). It filled none: the one number ML Kit misses (a 15 crossed by a watermark letter on the lucky photo) stays unread in every form, and no blank Cell got a false number. The step was not kept.
 - **R2, blank vs unreadable.** The recognizers report text, not ink. A digit they miss entirely looks blank. On a regular Card that is still flagged (Missing → Draft), so it's safe. On a lucky Card it gives a shape mismatch, so the Card comes in as regular, flagged, and the user fixes it or moves it. A Cell is "unreadable" only when a piece is there but isn't a valid number. The sample tests measure this.
 - **R3, Vision from Kotlin.** I plan to call `platform.Vision` from `iosMain`. If the interop is awkward, the recognizer is written in Swift and bound into Koin from the app at startup. The interface doesn't change.
 - **R4, memory.** 32 Cards come from 8 pages. Pages are rendered one at a time at about 2,000 px. For the review regions, only a downscaled copy of each page is kept (about 1,200 px).

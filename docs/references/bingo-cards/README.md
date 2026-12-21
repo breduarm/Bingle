@@ -89,6 +89,13 @@ Aim for 10–20 samples that cover:
 
 Still missing: photos of paper cards (angle, creases, daubed cards, dim light) and a PDF exported from a computer, with real text in it.
 
+## OCR fixtures
+The tests can't run a text recognizer, so each engine's reads of every sample page are recorded in `feature/cards/src/commonTest/resources/ocr/<sample>/<engine>/page-N-<read>.json` (`<read>`: `as_is`, `ink`, `ink_by_region`; plan 006). `SampleAccuracyTest` runs them through the shared parser on every build. Record them again when a sample is added, or when the page rendering or cleaning changes:
+- **Vision (Mac):** `./gradlew :feature:cards:iosSimulatorArm64Test --tests '*IosSamplePagesTest*'` writes the pages as the app makes them to `feature/cards/build/ocr-pages/`, then `swift feature/cards/tools/record-vision-fixtures.swift` runs Vision on them. Vision returns no text in the iOS simulator, so it runs on the Mac.
+- **ML Kit (emulator or device):** `./gradlew :feature:cards:connectedAndroidDeviceTest`, then copy `feature/cards/build/outputs/connected_android_test_additional_output/androidDeviceTest/connected/<device>/ocr/.` into `feature/cards/src/commonTest/resources/ocr/`.
+
+Then run the tests and review the change in the fixtures and the scores before committing. A score below its baseline needs the owner's approval.
+
 ## Rules for agents
 - Never modify or delete a sample's raw file or its `expected.json` without approval from the project owner.
 - If a test fails against a sample, fix the parser. Do not change the fixture.

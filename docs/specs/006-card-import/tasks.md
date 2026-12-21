@@ -12,13 +12,16 @@
 - [x] `/verify`, PR 1
 
 ## PR 2: parser, platform readers, sample tests
-- [ ] Failing tests: `SheetParserTest` with synthetic pieces (AC-14 to AC-18)
-- [ ] `SheetParser`
-- [ ] Platform interfaces `PageImage`, `ImportSource`, `TextRecognizer`; `ReadSourceUseCase` with rotation retry and progress (AC-10, AC-19), test-first
-- [ ] iOS: Vision recognizer, image and PDF (PDFKit) sources; `VisionRecognizerSampleTest` on the sample images
-- [ ] Android: ML Kit recognizer, `ContentResolver` photo source (EXIF, HEIC), `PdfRenderer` source, in-memory camera source
-- [ ] Record OCR fixtures: iOS from the test, Android with `MlKitFixtureRecorder` on an emulator/device
-- [ ] Test-source generator for `expected.json`; `SampleImportTest` meets the AC-44 targets (R1 steps if not)
+- [x] Failing tests: `SheetParserTest` with synthetic pieces (AC-14 to AC-18)
+- [x] `SheetParser` (columns found by range votes; digit runs split by column ranges)
+- [x] Platform interfaces `GrayImage`, `ImportSource`, `TextRecognizer`; `ReadSourceUseCase` with rotation retry and progress (AC-10, AC-19), test-first
+- [x] Three reads per page (owner approved 2026-12-20): `InkFilter`, `PageRead`, `ReadMerge`, test-first
+- [x] iOS: Vision recognizer, image (ImageIO) and PDF (PDFKit) sources; `IosSamplePagesTest` checks the pages and writes them for recording (Vision returns no text in the simulator)
+- [x] Android: ML Kit recognizer, `ContentResolver` photo source (EXIF, HEIC), `PdfRenderer` source, in-memory camera source
+- [x] Record OCR fixtures: Vision with `tools/record-vision-fixtures.swift` on a Mac, ML Kit with `MlKitFixtureRecorder` on an emulator
+- [x] `SampleAccuracyTest` meets the AC-44 targets: Vision on all 4 samples, ML Kit on 3 of 4; the ML Kit lucky photo is an exception the owner accepted (spec Q9; one number ML Kit never reads, even cut out and enlarged; Cell re-read tried and dropped), held at its result
+- [x] "Move to lucky numbers" refused while a Cell couldn't be read (owner, spec Q17): `LuckyMove.Unreadable`
+- [x] Fixture recording documented in `docs/references/bingo-cards/README.md`
 - [ ] `/verify`, PR 2
 
 ## PR 3: shared ViewModels
