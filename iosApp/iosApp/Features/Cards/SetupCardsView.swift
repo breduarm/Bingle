@@ -7,6 +7,8 @@ struct SetupCardsView: View {
     @State private var cards: CardListModel
     /// The Card editor being shown, if any. A full-screen cover, so no swipe can skip the leave prompt.
     @State private var editing: SetupCardEditorTarget?
+    /// Set to start an import (spec 006).
+    @State private var importSource: ImportSource?
     private let gameId: String
     private let lucky: Bool
     private let onNext: () -> Void
@@ -23,10 +25,13 @@ struct SetupCardsView: View {
             cards: cards.state,
             lucky: lucky,
             onAddCard: { openEditor(cardId: nil) },
+            onImport: { importSource = $0 },
             onOpenCard: { openEditor(cardId: $0) },
             onNext: onNext
         )
         .task { await cards.observe() }
+        // Spec 006: an import finds each Card's kind itself, from either step.
+        .cardImport(gameId: gameId, source: $importSource)
         // Back from the editor lands on step 2 (AC-6).
         .fullScreenCover(item: $editing) { target in
             // A Card added here is a lucky Card (spec 014 AC-8).
@@ -52,6 +57,8 @@ struct SetupCardsContent: View {
     let cards: CardListUiState
     var lucky = false
     let onAddCard: () -> Void
+    /// "Add card" offers importing too (spec 006 AC-1).
+    var onImport: ((ImportSource) -> Void)?
     let onOpenCard: (String) -> Void
     let onNext: () -> Void
 
@@ -67,13 +74,17 @@ struct SetupCardsContent: View {
                 }
             }
             .listRowBackground(Color.clear)
-            CardListSection(state: cards, lucky: lucky, onAddCard: onAddCard, onOpenCard: onOpenCard)
+            CardListSection(state: cards, lucky: lucky, onImport: onImport, onAddCard: onAddCard, onOpenCard: onOpenCard)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // "Add card" is the step's main action (UX notes), as on Game detail.
             ToolbarItem(placement: .primaryAction) {
-                Button(lucky ? "action_add_lucky_card" : "action_add_card", action: onAddCard)
+                if let onImport {
+                    AddCardMenu(onManual: onAddCard, onImport: onImport) { Text(lucky ? "action_add_lucky_card" : "action_add_card") }
+                } else {
+                    Button(lucky ? "action_add_lucky_card" : "action_add_card", action: onAddCard)
+                }
             }
         }
         .safeAreaInset(edge: .bottom) {

@@ -150,7 +150,14 @@ struct NameLuckyPatternPrompt: ViewModifier {
                 isPresented: Binding(get: { isShown }, set: { if !$0, prompt != nil { send(CardEditorEventKeepEditing.shared) } })
             ) {
                 if let prompt {
-                    NameLuckyPatternSheet(prompt: prompt, isSaving: isSaving, send: send)
+                    NameLuckyPatternSheet(
+                        name: prompt.name,
+                        problem: prompt.problem,
+                        isSaving: isSaving,
+                        onNameChange: { send(CardEditorEventPatternNameChanged(name: $0)) },
+                        onConfirm: { send(CardEditorEventConfirmPatternName.shared) },
+                        onDismiss: { send(CardEditorEventKeepEditing.shared) }
+                    )
                 }
             }
             .onChange(of: shown, initial: true) { old, new in
@@ -170,10 +177,15 @@ struct NameLuckyPatternPrompt: ViewModifier {
     }
 }
 
-private struct NameLuckyPatternSheet: View {
-    let prompt: EditorDialogNameLuckyPattern
+/// Names a new lucky Pattern (spec 014 AC-12), from the Card editor or an import's review (spec 006 AC-31).
+struct NameLuckyPatternSheet: View {
+    let name: String
+    let problem: PatternNameProblem?
     let isSaving: Bool
-    let send: (CardEditorEvent) -> Void
+    let onNameChange: (String) -> Void
+    let onConfirm: () -> Void
+    let onDismiss: () -> Void
+    var dismissLabel: LocalizedStringKey = "action_keep_editing"
     /// Filled from the prompt once; after that it leads, and every change is sent (as in the Pattern editor). It can't
     /// fall behind the ViewModel: the field is disabled while a save would make the ViewModel ignore a change.
     @State private var nameText = ""
@@ -185,20 +197,20 @@ private struct NameLuckyPatternSheet: View {
                 Section {
                     TextField("pattern_editor_name_placeholder", text: $nameText)
                         .onAppear {
-                            nameText = prompt.name
+                            nameText = name
                             nameFocused = true
                         }
-                        .onChange(of: nameText) { if nameText != prompt.name { send(CardEditorEventPatternNameChanged(name: nameText)) } }
+                        .onChange(of: nameText) { if nameText != name { onNameChange(nameText) } }
                         .focused($nameFocused)
                         .submitLabel(.done)
-                        .onSubmit { send(CardEditorEventConfirmPatternName.shared) }
+                        .onSubmit(onConfirm)
                         .textInputAutocapitalization(.sentences)
                         .accessibilityLabel(Text("pattern_editor_name_label"))
                         .disabled(isSaving)
                 } header: {
                     Text("editor_name_pattern_body").textCase(nil)
                 } footer: {
-                    if let problem = prompt.problem {
+                    if let problem {
                         Text(BingleText.patternNameProblem(problem, maxLength: PatternRules.shared.NAME_MAX_LENGTH))
                             .foregroundStyle(BingleColors.error)
                     }
@@ -208,11 +220,11 @@ private struct NameLuckyPatternSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("action_keep_editing") { send(CardEditorEventKeepEditing.shared) }
+                    Button(dismissLabel, action: onDismiss)
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("action_save") { send(CardEditorEventConfirmPatternName.shared) }
+                    Button("action_save", action: onConfirm)
                         .disabled(isSaving)
                 }
             }
@@ -220,7 +232,7 @@ private struct NameLuckyPatternSheet: View {
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(isSaving)
         // VoiceOver hears why the name was refused (Android's field is an error field).
-        .onChange(of: prompt.problem) { _, problem in
+        .onChange(of: problem) { _, problem in
             guard let problem else { return }
             let text = String(localized: BingleText.patternNameProblemResource(problem, maxLength: PatternRules.shared.NAME_MAX_LENGTH))
             AccessibilityNotification.Announcement(text).post()

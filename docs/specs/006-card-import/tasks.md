@@ -43,15 +43,15 @@
 - [x] Editor review mode
 - [x] Strings `values` + `values-es` (AC-45); TalkBack labels (AC-46). TalkBack on a device: owner
 - [ ] Timing on a mid-range phone (AC-44a: about 7 s for pdfs/002 on the emulator); airplane mode (AC-47): owner, on a device
-- [ ] `/verify`, screenshots, PR 4
+- [x] `/verify`, PR 4 (#62)
 
 ## PR 5: iOS UI
-- [ ] [P] Add card menu (AC-1)
-- [ ] [P] VisionKit document camera, `NSCameraUsageDescription` (en + es) (AC-4, AC-8)
-- [ ] [P] `PHPicker` and `.fileImporter` (AC-5, AC-6)
-- [ ] Processing, review, editor review mode (AC-9 to AC-40)
-- [ ] String Catalog `es` (AC-45); VoiceOver labels (AC-46)
-- [ ] Timing on an iPhone (AC-44a); airplane mode (AC-47)
+- [x] [P] Add card menu (AC-1)
+- [x] [P] VisionKit document camera, `NSCameraUsageDescription` (en + es) (AC-4, AC-8)
+- [x] [P] SwiftUI `photosPicker` (PHPicker) and `.fileImporter` (AC-5, AC-6)
+- [x] Processing, review, editor review mode (AC-9 to AC-40)
+- [x] String Catalog `es` (AC-45); VoiceOver labels (AC-46). VoiceOver on a device: owner
+- [ ] Timing on an iPhone (AC-44a: 41 s for pdfs/002 on the simulator, which has no Neural Engine); airplane mode (AC-47): owner, on a device
 - [ ] `/verify`, screenshots, PR 5
 
 ## PR 6: wrap-up

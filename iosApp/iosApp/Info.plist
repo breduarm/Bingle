@@ -4,5 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Bingle uses the camera to read your bingo cards. Photos stay on this device and are never saved.</string>
 </dict>
 </plist>

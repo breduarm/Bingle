@@ -101,8 +101,8 @@ How the parser works, in short. Numbers are pieces of 1 or 2 digits, and two-num
   - The `ImportViewModel` is owned by the `Import` back stack entry; `ImportCardEditor` gets it through `getBackStackEntry<Import>()`, so the review and the editor share the session. The result message goes back to the origin through its `savedStateHandle`.
 - **iOS (`iosApp/Features/Cards/Import/`):**
   - `AddCardMenu`.
-  - `VNDocumentCameraViewController` for the camera: it's built in, takes several pages and gives in-memory images. `PHPickerViewController` (selection limit 0) for photos, and `.fileImporter([.pdf])` for PDFs.
-  - `ImportFlowView` is a sheet with a `NavigationStack`: processing, review, card editor.
+  - `VNDocumentCameraViewController` for the camera: it's built in, takes several pages and gives in-memory images. The camera permission is checked first; if it's denied, an alert explains it with "Open settings" (AC-8). SwiftUI's `photosPicker` (PHPicker, no limit, in the order chosen) for photos, loaded as in-memory data, and `.fileImporter([.pdf])` for PDFs, read in place inside security-scoped access held until the import ends.
+  - Built in PR 5: a `cardImport` modifier on setup steps 2 and 3 and Game detail runs the pickers and presents `ImportFlowView` as a full-screen cover (no swipe skips the discard prompt), with processing and review; a Card's editor is a full-screen cover over it. The result message is a banner on return, also announced to VoiceOver.
   - Pages are handed to Kotlin through `IosImportSources` (from `CGImage`, or from a PDF URL inside security-scoped access).
 - Both platforms render the same `ImportUiState`. Flags use an icon and text, not only color (AC-26). TalkBack and VoiceOver read the labels of AC-46.
 

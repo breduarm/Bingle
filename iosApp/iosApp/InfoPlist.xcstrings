@@ -30,6 +30,24 @@
           }
         }
       }
+    },
+    "NSCameraUsageDescription" : {
+      "comment" : "Why the camera is asked for (spec 006 AC-8).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingle uses the camera to read your bingo cards. Photos stay on this device and are never saved."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bingle usa la cámara para leer tus cartones de bingo. Las fotos se quedan en este dispositivo y nunca se guardan."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

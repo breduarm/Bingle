@@ -71,10 +71,10 @@ internal fun importCardPlace(card: ImportCardUi): String = stringResource(Res.st
 /** The Card's flags in words (AC-26), so nothing relies on the grid's marks or color. */
 @Composable
 private fun flagWords(card: ImportCardUi): List<String> {
-    val check = card.cells.count { it.readFlag == ImportFlag.CHECK }
-    val unreadable = card.cells.count { it.readFlag == ImportFlag.UNREADABLE }
-    val missing = card.cells.count { it.readFlag == ImportFlag.MISSING }
-    val invalid = card.cells.count { it.invalid.isNotEmpty() }
+    val check = card.checkCount
+    val unreadable = card.unreadableCount
+    val missing = card.missingCount
+    val invalid = card.invalidCount
     return buildList {
         if (check > 0) add(pluralStringResource(Res.plurals.import_flag_check, check, check))
         if (unreadable > 0) add(pluralStringResource(Res.plurals.import_flag_unreadable, unreadable, unreadable))

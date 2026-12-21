@@ -17,6 +17,8 @@ struct GameDetailView: View {
     @State private var editing: EditorTarget?
     /// "Edit game" is shown (spec 008 AC-1), as a sheet like Create game.
     @State private var isEditingGame = false
+    /// Set to start an import (spec 006).
+    @State private var importSource: ImportSource?
     private let gameId: String
     private let onPlay: () -> Void
     private let onFinished: () -> Void
@@ -43,10 +45,12 @@ struct GameDetailView: View {
             luckyCards: luckyCards.state,
             playEntry: playEntry.state,
             patterns: patterns.state,
-            // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
+            // "Enter manually" (spec 006 AC-1).
             onAddCard: { openEditor(cardId: nil) },
             // Spec 014 AC-25: a Card added here is a lucky Card (AC-8).
             onAddLuckyCard: { openEditor(cardId: nil, lucky: true) },
+            // Spec 006: not while the Game is being deleted.
+            onImport: { if !isDeleting { importSource = $0 } },
             onOpenCard: { cardId in openEditor(cardId: cardId) },
             // Nothing else opens while the Game is being deleted (spec 009).
             onPlay: { if !isDeleting { onPlay() } },
@@ -56,6 +60,7 @@ struct GameDetailView: View {
             onChangePatterns: { if !isDeleting { patterns.send(GamePatternsEventOpenPicker.shared) } }
         )
         .modifier(deleteAlerts)
+        .cardImport(gameId: gameId, source: $importSource)
         .task { await model.observe() }
         .task { await model.observeEffects(onDeleted: onDeleted) }
         .task { await cards.observe() }
@@ -163,6 +168,8 @@ struct GameDetailContent: View {
     let patterns: GamePatternsUiState
     let onAddCard: () -> Void
     let onAddLuckyCard: () -> Void
+    /// "Add card" offers importing too (spec 006 AC-1).
+    var onImport: ((ImportSource) -> Void)?
     let onOpenCard: (String) -> Void
     let onPlay: () -> Void
     let onEditGame: () -> Void
@@ -184,7 +191,12 @@ struct GameDetailContent: View {
                         GameOverflowMenu(isDisabled: game.isDeleting, onDeleteGame: onDeleteGame)
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("action_add_card", action: onAddCard)
+                        if let onImport {
+                            AddCardMenu(onManual: onAddCard, onImport: onImport) { Text("action_add_card") }
+                                .disabled(game.isDeleting)
+                        } else {
+                            Button("action_add_card", action: onAddCard)
+                        }
                     }
                 }
             }
@@ -213,8 +225,8 @@ struct GameDetailContent: View {
                 }
                 // Spec 014 AC-25: the active Patterns, the Cards, then the lucky Cards.
                 PatternsSection(state: patterns, isDisabled: game.isDeleting, onChange: onChangePatterns)
-                CardListSection(state: cards, onAddCard: onAddCard, onOpenCard: onOpenCard)
-                CardListSection(state: luckyCards, lucky: true, showsAddInHeader: true, onAddCard: onAddLuckyCard, onOpenCard: onOpenCard)
+                CardListSection(state: cards, onImport: onImport, onAddCard: onAddCard, onOpenCard: onOpenCard)
+                CardListSection(state: luckyCards, lucky: true, showsAddInHeader: true, onImport: onImport, onAddCard: onAddLuckyCard, onOpenCard: onOpenCard)
             }
             // AC-19: Start playing / Resume is the primary action, always in reach.
             .safeAreaInset(edge: .bottom) {
