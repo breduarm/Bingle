@@ -1,6 +1,6 @@
 package com.beam.bingle.core.model
 
-/** Builds a layout from five rows of five: an Int is a number, "F" is FREE, null is empty. */
+/** Builds a layout from five rows of five: an Int is a number, "F" is FREE, "?" is Missing, null is empty. */
 internal fun layoutOf(vararg rows: List<Any?>): CardLayout {
     require(rows.size == 5) { "5 rows" }
     return CardLayout(
@@ -10,6 +10,7 @@ internal fun layoutOf(vararg rows: List<Any?>): CardLayout {
                 when (token) {
                     null -> Cell.Empty
                     "F" -> Cell.Free
+                    "?" -> Cell.Missing
                     is Int -> Cell.Number(token)
                     else -> error("bad token $token")
                 }

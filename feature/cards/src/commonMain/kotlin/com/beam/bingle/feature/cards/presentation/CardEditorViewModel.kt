@@ -224,9 +224,14 @@ class CardEditorViewModel internal constructor(
                 // Stay in "saving" so nothing more can change before the editor closes (AC-30, AC-33).
                 is SaveCardResult.Saved -> effectChannel.send(CardEditorEffect.Close)
                 is SaveCardResult.Invalid -> update {
-                    // Empty Cells never block Save (spec 008 AC-15): it's a flagged Cell, or no number at all.
-                    val flagged = result.validation.fullyJudgedFlagCount > 0
-                    it.copy(isSaving = false, error = if (flagged) EditorError.FlaggedCells else EditorError.NeedsANumber)
+                    // Empty Cells never block Save (spec 008 AC-15): it's a flagged Cell, a Missing one (spec 006 AC-37),
+                    // or no number at all.
+                    val error = when {
+                        result.validation.fullyJudgedFlagCount > 0 -> EditorError.FlaggedCells
+                        result.validation.missingCells.isNotEmpty() -> EditorError.MissingCells
+                        else -> EditorError.NeedsANumber
+                    }
+                    it.copy(isSaving = false, error = error)
                 }
                 SaveCardResult.DuplicateCard -> update { it.copy(isSaving = false, dialog = EditorDialog.DuplicateCard) }
                 // Spec 014 AC-12: nothing was saved; ask for a name, then save the same way with it.
@@ -342,6 +347,7 @@ class CardEditorViewModel internal constructor(
                     flags = flags[index].orEmpty(),
                     isFocused = index == entry.focus,
                     isInRoute = index in route,
+                    isMissing = cell == Cell.Missing,
                 )
             },
             focusedIndex = entry.focus,
@@ -353,6 +359,7 @@ class CardEditorViewModel internal constructor(
             luckyShape = if (isLucky) shape else emptySet(),
             luckyShapeName = if (isLucky) LuckyPatterns.findByShape(shape, editor.luckyPatterns)?.text else null,
             emptyCount = cells.count { it == Cell.Empty },
+            missingCount = cells.count { it == Cell.Missing },
         )
     }
 

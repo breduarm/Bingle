@@ -12,6 +12,6 @@ An ADR records **one** significant decision: its context, the options, the choic
 | [0003](0003-koin-for-di.md) | Koin for dependency injection | Accepted |
 | [0004](0004-room-kmp-local-db.md) | Room KMP for local persistence | Accepted |
 | [0005](0005-skie-for-swift-interop.md) | SKIE for Swift interop | Accepted |
-| [0006](0006-on-device-ocr-mlkit-vision.md) | On-device OCR: ML Kit (Android) + Apple Vision (iOS) | Proposed |
+| [0006](0006-on-device-ocr-mlkit-vision.md) | On-device OCR: ML Kit (Android) + Apple Vision (iOS) | Accepted |
 | 0007 | Auth backend (Supabase vs Firebase) | To be written when spec 007 starts |
 | [0008](0008-android-navigation-compose.md) | Android navigation: Compose Navigation with type-safe routes | Accepted |

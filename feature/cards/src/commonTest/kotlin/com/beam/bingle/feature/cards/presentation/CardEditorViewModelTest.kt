@@ -64,7 +64,7 @@ class CardEditorViewModelTest : MainDispatcherTest() {
                 when (val cell = layout.cells[index]) {
                     is Cell.Number -> { type(cell.value.toString()); onEvent(CardEditorEvent.Next) }
                     Cell.Free -> onEvent(CardEditorEvent.MakeFree(index))
-                    Cell.Empty -> Unit
+                    Cell.Empty, Cell.Missing -> Unit
                 }
             }
         }
@@ -840,6 +840,55 @@ class CardEditorViewModelTest : MainDispatcherTest() {
 
         assertFalse(stored("d1").isDraft)
         assertEquals(Cell.Free, stored("d1").layout.cells[0])
+    }
+
+    // Spec 006 AC-29, AC-37: an imported Draft's Missing Cells are never made FREE on their own.
+    @Test
+    fun `a draft with missing cells shows them and save explains them`() = runTest {
+        val draft = standardLayout().with(0, Cell.Missing).with(6, Cell.Missing).with(1, Cell.Empty)
+        repository.cards.value = listOf(testCard("d1", layout = draft))
+        val vm = viewModel("d1")
+
+        assertEquals(2, vm.state.missingCount)
+        assertEquals(1, vm.state.emptyCount)
+        assertTrue(vm.state.cells[0].isMissing)
+        assertFalse(vm.state.cells[0].isEmpty)
+
+        vm.onEvent(CardEditorEvent.Save)
+
+        assertEquals(EditorError.MissingCells, vm.state.error)
+        assertEquals(draft, stored("d1").layout)
+    }
+
+    @Test
+    fun `a draft with missing cells saved as draft keeps them missing`() = runTest {
+        val draft = standardLayout().with(0, Cell.Missing)
+        repository.cards.value = listOf(testCard("d1", layout = draft))
+        val vm = viewModel("d1")
+        vm.onEvent(CardEditorEvent.LabelChanged("Blue"))
+
+        vm.onEvent(CardEditorEvent.Leave)
+        assertEquals(EditorDialog.LeaveInvalid, vm.state.dialog)
+        vm.onEvent(CardEditorEvent.SaveAsDraft)
+
+        assertEquals(Cell.Missing, stored("d1").layout.cells[0])
+        assertTrue(stored("d1").isDraft)
+    }
+
+    @Test
+    fun `filling every missing cell makes the draft a card`() = runTest {
+        repository.cards.value = listOf(testCard("d1", layout = standardLayout().with(0, Cell.Missing)))
+        val vm = viewModel("d1")
+        vm.onEvent(CardEditorEvent.CellTapped(0))
+        vm.type("14")
+
+        vm.effects.test {
+            vm.onEvent(CardEditorEvent.Save)
+            assertEquals(CardEditorEffect.Close, awaitItem())
+        }
+
+        assertEquals(standardLayout(), stored("d1").layout)
+        assertFalse(stored("d1").isDraft)
     }
 
     // Spec 008 AC-16: no number at all is still a Draft, kept as typed.

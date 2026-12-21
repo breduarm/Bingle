@@ -10,6 +10,7 @@ public object CardRules {
         return CardValidation(
             flags = shownFlags,
             emptyCells = cells.indices.filter { cells[it] == Cell.Empty }.toSet(),
+            missingCells = cells.indices.filter { cells[it] == Cell.Missing }.toSet(),
             numberCount = cells.count { it is Cell.Number },
             fullyJudgedFlagCount = allFlags.size,
         )
@@ -18,6 +19,7 @@ public object CardRules {
     /**
      * Every empty Cell made FREE; numbers and FREE Cells are untouched (spec 008 AC-11). A Card that is saved,
      * not kept as a Draft, is judged and stored this way, so a lucky numbers Card needs only its numbers typed.
+     * A [Cell.Missing] is left as it is, so an imported Card with one stays a Draft (spec 006 AC-37).
      */
     public fun withEmptyAsFree(layout: CardLayout): CardLayout =
         if (layout.cells.none { it == Cell.Empty }) layout else CardLayout(layout.cells.map { if (it == Cell.Empty) Cell.Free else it })

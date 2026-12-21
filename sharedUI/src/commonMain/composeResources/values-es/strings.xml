@@ -86,6 +86,13 @@
     <string name="editor_cell_free_symbol">★</string>
     <string name="editor_error_needs_number">Un cartón necesita al menos un número.</string>
     <string name="editor_error_flagged">Corrige las casillas señaladas.</string>
+    <string name="editor_error_missing">Completa las casillas faltantes o conviértelas en LIBRE.</string>
+    <string name="editor_cell_missing">faltante</string>
+    <string name="editor_cell_missing_marker">?</string>
+    <plurals name="editor_missing_cells">
+        <item quantity="one">%1$d casilla faltante: complétala o conviértela en LIBRE</item>
+        <item quantity="other">%1$d casillas faltantes: complétalas o conviértelas en LIBRE</item>
+    </plurals>
     <plurals name="editor_empty_as_free">
         <item quantity="one">%1$d casilla vacía se guardará como LIBRE</item>
         <item quantity="other">%1$d casillas vacías se guardarán como LIBRE</item>

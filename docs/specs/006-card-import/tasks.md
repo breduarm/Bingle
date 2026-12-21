@@ -1,0 +1,57 @@
+# Tasks 006: Card import
+
+## PR 1: core, data and import domain
+- [x] Failing tests: `CardRulesTest` and `CardMapperTest` for `Cell.Missing` (AC-29, AC-37)
+- [x] `Cell.Missing`; `CardRules.validate` / `withEmptyAsFree`; mapper token `?`; update exhaustive `when`s and the Swift `onEnum` switches
+- [x] `CardEntry`: a Missing Cell takes a number or "Make FREE", and backspace keeps it Missing (AC-29)
+- [x] Extract `LuckyPatternNaming` from `SaveCardUseCase` (no behavior change; existing tests stay green)
+- [x] Failing tests: `ImportKindTest` (AC-20 to AC-23), `ImportReviewTest` (AC-26, AC-27, AC-31, AC-31a), `SaveImportUseCaseTest` (AC-24, AC-35 to AC-40; AC-43 is covered in PR 3 by `PlayViewModelTest`)
+- [x] `ImportKind`, `ImportedCard`, `ImportReview`, `SaveImportUseCase` (`ImportSession` moved to PR 3: it holds page images and progress, so it lives with the ViewModel)
+- [x] `saveImport` DAO transaction, with a DAO test (AC-40); `FakePatternDao` inherits it, `FakeCardRepository` gets `saveImport`
+- [x] ADR-0006 → Accepted with the plan's changes; glossary ("Missing" Cell)
+- [x] `/verify`, PR 1
+
+## PR 2: parser, platform readers, sample tests
+- [ ] Failing tests: `SheetParserTest` with synthetic pieces (AC-14 to AC-18)
+- [ ] `SheetParser`
+- [ ] Platform interfaces `PageImage`, `ImportSource`, `TextRecognizer`; `ReadSourceUseCase` with rotation retry and progress (AC-10, AC-19), test-first
+- [ ] iOS: Vision recognizer, image and PDF (PDFKit) sources; `VisionRecognizerSampleTest` on the sample images
+- [ ] Android: ML Kit recognizer, `ContentResolver` photo source (EXIF, HEIC), `PdfRenderer` source, in-memory camera source
+- [ ] Record OCR fixtures: iOS from the test, Android with `MlKitFixtureRecorder` on an emulator/device
+- [ ] Test-source generator for `expected.json`; `SampleImportTest` meets the AC-44 targets (R1 steps if not)
+- [ ] `/verify`, PR 2
+
+## PR 3: shared ViewModels
+- [ ] `ImportSession` (in memory: Cards, pages, pending lucky Patterns), test-first
+- [ ] Failing tests: `ImportViewModelTest` (AC-8 to AC-13, AC-25, AC-25a, AC-32 to AC-34, AC-38, AC-39, AC-41)
+- [ ] `ImportViewModel`, `ImportUiState`, `ImportEvent`, effects
+- [ ] `CardEditorViewModel` import review mode (AC-28 to AC-30), test-first
+- [ ] Game detail and setup step states: Add card menu (AC-1 to AC-3)
+- [ ] Koin modules, `sharedLogic` exports and iOS ViewModel stores
+- [ ] `PlayViewModelTest`: an imported Card that completes a Pattern is announced on return (AC-43)
+- [ ] `/verify`, PR 3
+
+## PR 4: Android UI
+- [ ] [P] Add card menu on setup steps 2 and 3 and on Game detail (AC-1)
+- [ ] [P] CameraX camera screen with "Add another page", permission and rationale (AC-4, AC-8)
+- [ ] [P] Photo and PDF pickers (AC-5, AC-6)
+- [ ] Processing, no card, can't read screens (AC-9 to AC-13)
+- [ ] Review screen: sections, flags, source region, menus, prompts, Save all (AC-25 to AC-40)
+- [ ] Editor review mode
+- [ ] Strings `values` + `values-es` (AC-45); TalkBack labels (AC-46)
+- [ ] Timing on a mid-range phone (AC-44a); airplane mode (AC-47)
+- [ ] `/verify`, screenshots, PR 4
+
+## PR 5: iOS UI
+- [ ] [P] Add card menu (AC-1)
+- [ ] [P] VisionKit document camera, `NSCameraUsageDescription` (en + es) (AC-4, AC-8)
+- [ ] [P] `PHPicker` and `.fileImporter` (AC-5, AC-6)
+- [ ] Processing, review, editor review mode (AC-9 to AC-40)
+- [ ] String Catalog `es` (AC-45); VoiceOver labels (AC-46)
+- [ ] Timing on an iPhone (AC-44a); airplane mode (AC-47)
+- [ ] `/verify`, screenshots, PR 5
+
+## PR 6: wrap-up
+- [ ] Specs 002 AC-3, 008 AC-11 and 014 AC-8 marked "changed by spec 006"; screen flow; bingo rules "Card kinds"; ARCHITECTURE
+- [ ] Spec status Done; exec plan to `completed/`
+- [ ] Owner: TalkBack/VoiceOver on a device; the client reviews the Spanish strings

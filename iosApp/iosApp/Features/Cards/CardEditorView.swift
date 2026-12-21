@@ -107,15 +107,27 @@ struct CardEditorContent: View {
         return min(size.width - 32, cell * columns + spacing * (columns - 1))
     }
 
-    /// A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead.
-    private var hasTagLine: Bool { !state.isLuckyNumbers && state.emptyCount > 0 }
+    /// A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead. Missing Cells
+    /// (spec 006 AC-29) are said on any Card.
+    private var hasTagLine: Bool { (!state.isLuckyNumbers && state.emptyCount > 0) || state.missingCount > 0 }
 
-    /// The count of empty Cells that Save stores as FREE (spec 008 AC-14). The kind is in the title (spec 014 AC-6, AC-8).
+    /// The count of empty Cells that Save stores as FREE (spec 008 AC-14), and of Missing Cells that it never does
+    /// (spec 006 AC-29). The kind is in the title (spec 014 AC-6, AC-8).
     private var tagLine: some View {
-        Text("editor_empty_as_free \(state.emptyCount)")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .lineLimit(2)
+        VStack(alignment: .leading, spacing: 8) {
+            if state.missingCount > 0 {
+                Text("editor_missing_cells \(state.missingCount)")
+                    .font(.footnote)
+                    .foregroundStyle(BingleColors.error)
+                    .lineLimit(2)
+            }
+            if !state.isLuckyNumbers && state.emptyCount > 0 {
+                Text("editor_empty_as_free \(state.emptyCount)")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+        }
     }
 
     private func editorBody(gridWidth: CGFloat) -> some View {
@@ -212,6 +224,8 @@ struct CardEditorContent: View {
                 Text("editor_error_needs_number").foregroundStyle(BingleColors.error)
             case .flaggedCells:
                 Text("editor_error_flagged").foregroundStyle(BingleColors.error)
+            case .missingCells:
+                Text("editor_error_missing").foregroundStyle(BingleColors.error)
             case .saveFailed:
                 Text("editor_error_save").foregroundStyle(BingleColors.error)
             case .deleteFailed:
@@ -294,7 +308,8 @@ private func previewCell(_ index: Int, _ token: Any?, flags: Set<CellFlag> = [],
         isEmpty: token == nil,
         flags: flags,
         isFocused: index == focused,
-        isInRoute: inRoute
+        isInRoute: inRoute,
+        isMissing: (token as? String) == "?"
     )
 }
 
@@ -316,6 +331,7 @@ private func previewState(cells: [CellUi], isNew: Bool = true, focused: Int32? =
         luckyShape: Set(shape.map { KotlinInt(int: Int32($0)) }),
         luckyShapeName: nil,
         emptyCount: empty,
+        missingCount: 0,
         dialog: dialog,
         error: error,
         isSaving: false

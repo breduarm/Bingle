@@ -13,7 +13,7 @@ public object WinRules {
         return when (val cell = card.layout.cells[index]) {
             is Cell.Number -> cell.value in called
             Cell.Free -> card.kind == CardKind.REGULAR && index == CardLayout.CENTER
-            Cell.Empty -> false
+            Cell.Empty, Cell.Missing -> false
         }
     }
 

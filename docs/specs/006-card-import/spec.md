@@ -1,6 +1,6 @@
 # Spec 006: Card import
 
-- **Status:** Approved
+- **Status:** In progress
 - **Owner:** <human>
 - **Related:** specs [002](../002-cards-manual/spec.md) (Card editor, Drafts, duplicate warning AC-29), [003](../003-play/spec.md) (Cards changed after Calls, AC-30 to AC-32), [008](../008-game-card-adjustments/spec.md) (empty Cells saved as FREE, AC-11 to AC-16), [011](../011-i18n-spanish/spec.md) (Spanish), [012](../012-game-setup-flow/spec.md) (setup steps, Game detail), [013](../013-play-round-polish/spec.md) (Card detail), [014](../014-lucky-numbers/spec.md) (lucky Cards and lucky Patterns), [ADR-0006](../../adr/0006-on-device-ocr-mlkit-vision.md) (on-device OCR), [card samples](../../references/bingo-cards/README.md), [bingo rules](../../references/bingo-rules-us-75.md), [glossary](../../GLOSSARY.md), [screen flow](../../references/ui/screen-flow.md), [PRINCIPLES](../../PRINCIPLES.md) 2, 3 and 10
 - **Source:** client feedback, and decisions taken by the owner on 2026-12-20 (see Open questions).

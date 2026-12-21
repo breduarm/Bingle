@@ -42,7 +42,8 @@ private struct CardCellView: View {
 
     private var isOutOfRange: Bool { cell.flags.contains(.outOfRange) }
     private var isDuplicate: Bool { cell.flags.contains(.duplicate) }
-    private var needsAttention: Bool { isOutOfRange || isDuplicate }
+    /// A Missing Cell (spec 006 AC-29) needs a number or FREE before the Card can be saved: pointed out like a flag.
+    private var needsAttention: Bool { isOutOfRange || isDuplicate || cell.isMissing }
 
     var body: some View {
         Button {
@@ -52,6 +53,8 @@ private struct CardCellView: View {
                 Group {
                     if cell.isFree {
                         Text("editor_cell_free").font(.caption.bold())
+                    } else if cell.isMissing {
+                        Text("editor_cell_missing_marker").font(.title3).foregroundStyle(BingleColors.error)
                     } else {
                         Text(verbatim: cell.text).font(.title3.monospacedDigit())
                     }
@@ -114,6 +117,8 @@ private struct CardCellView: View {
             value = String(localized: "editor_cell_free")
         } else if cell.isEmpty {
             value = String(localized: "editor_cell_empty")
+        } else if cell.isMissing {
+            value = String(localized: "editor_cell_missing")
         } else {
             value = cell.text
         }

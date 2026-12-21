@@ -369,4 +369,35 @@ class CardEntryTest {
         assertEquals(chosen.focus, cleared.focus)
         assertEquals(at(Column.B, 4), cleared.type("4").focus)
     }
+
+    // Spec 006 AC-29: a Missing Cell takes a number, and emptying it again leaves it Missing, never a plain empty Cell
+    @Test
+    fun `a missing cell takes a number`() {
+        val entry = CardEntry.open(standardLayout().with(at(Column.B, 1), Cell.Missing)).focus(at(Column.B, 1))
+
+        assertEquals(Cell.Number(4), entry.type("4").cell(Column.B, 1))
+    }
+
+    @Test
+    fun `backspace on a cell that opened missing keeps it missing`() {
+        val entry = CardEntry.open(standardLayout().with(at(Column.B, 1), Cell.Missing)).focus(at(Column.B, 1))
+
+        assertEquals(Cell.Missing, entry.type("4").focus(at(Column.B, 1)).backspace().cell(Column.B, 1))
+    }
+
+    @Test
+    fun `make free then make number on a cell that opened missing makes it missing again`() {
+        val entry = CardEntry.open(standardLayout().with(at(Column.B, 1), Cell.Missing))
+
+        val freed = entry.makeFree(at(Column.B, 1))
+        assertEquals(Cell.Free, freed.cell(Column.B, 1))
+        assertEquals(Cell.Missing, freed.makeNumber(at(Column.B, 1)).cell(Column.B, 1))
+    }
+
+    @Test
+    fun `backspace on a cell that opened as a number empties it`() {
+        val entry = CardEntry.open(standardLayout()).focus(at(Column.B, 1))
+
+        assertEquals(Cell.Empty, entry.backspace().cell(Column.B, 1))
+    }
 }

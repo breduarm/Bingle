@@ -12,7 +12,6 @@ import com.beam.bingle.core.model.CardKind
 import com.beam.bingle.core.model.CardLayout
 import com.beam.bingle.core.model.CardRules
 import com.beam.bingle.core.model.GameId
-import com.beam.bingle.core.model.LuckyBuiltInPattern
 import com.beam.bingle.core.model.LuckyPatterns
 import com.beam.bingle.core.model.PatternId
 import com.beam.bingle.core.model.PatternKind
@@ -123,12 +122,12 @@ internal class SaveCardUseCase(
             is AppResult.Success -> loaded.value
             is AppResult.Failure -> return SaveCardResult.Failed(loaded.error)
         }
-        val luckyLibrary = LuckyBuiltInPattern.entries.map { it.pattern } + custom.filter { it.kind == PatternKind.LUCKY }
+        val luckyLibrary = LuckyPatternNaming.luckyLibrary(custom)
         val shape = LuckyPatterns.shapeOf(card)
         var newPattern: WinPattern? = null
         val pattern = LuckyPatterns.findByShape(shape, luckyLibrary) ?: run {
-            val luckyNames = luckyLibrary.map { it.text }
-            val automatic = regularNameOf(shape, custom, builtInPatternNames)?.takeIf { PatternNameRules.problem(it, luckyNames) == null }
+            val automatic = LuckyPatternNaming.automaticName(shape, custom, luckyLibrary, builtInPatternNames)
+            val luckyNames = luckyLibrary.map { LuckyPatternNaming.textOf(it) }
             val name = patternName ?: automatic ?: return SaveCardResult.NeedsPatternName(shape)
             PatternNameRules.problem(name, luckyNames)?.let { return SaveCardResult.InvalidPatternName(it) }
             WinPattern(PatternId(idGenerator.newId()), PatternName.Custom(name.trim()), listOf(shape), PatternKind.LUCKY)
@@ -158,18 +157,4 @@ internal class SaveCardUseCase(
                 LuckySaveOutcome.SHAPE_TAKEN -> null
             }
         }
-
-    /**
-     * The name of the regular Pattern, built-in or custom, with [shape] among its shapes (AC-12). A lucky Card's FREE center
-     * is not one of its Cells, so a regular shape also matches without the center: 24 numbers and the center FREE is
-     * "Blackout".
-     */
-    private fun regularNameOf(shape: Set<Int>, custom: List<WinPattern>, builtInNames: List<String>): String? {
-        fun WinPattern.matches() = shapes.any { it == shape || it - CardLayout.CENTER == shape }
-        return BuiltInPattern.entries.withIndex().firstOrNull { (_, builtIn) -> builtIn.pattern.matches() }
-            ?.let { (index, _) -> builtInNames.getOrNull(index) }
-            ?: custom.firstOrNull { it.kind == PatternKind.REGULAR && it.matches() }?.text
-    }
-
-    private val WinPattern.text: String get() = (name as? PatternName.Custom)?.text.orEmpty()
 }

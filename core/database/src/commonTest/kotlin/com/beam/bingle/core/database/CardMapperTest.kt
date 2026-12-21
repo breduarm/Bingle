@@ -36,6 +36,15 @@ class CardMapperTest {
     }
 
     @Test
+    fun `a missing cell round-trips as a question mark`() {
+        // Spec 006 AC-37: an imported Draft keeps its Missing Cells. Stored in the same column, no migration.
+        val draft = standardLayout().with(0, Cell.Missing).with(1, Cell.Empty)
+
+        assertEquals("?,,31", encodeCells(draft).take(5))
+        assertEquals(draft, decodeCells(encodeCells(draft)))
+    }
+
+    @Test
     fun `invalid values round-trip unchanged`() {
         // A Draft may hold 0 or 99: kept exactly as typed (rule 5, spec 002 AC-37).
         val draft = standardLayout().with(0, Cell.Number(0)).with(1, Cell.Number(99))

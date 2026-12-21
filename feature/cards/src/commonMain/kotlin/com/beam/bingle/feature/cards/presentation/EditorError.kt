@@ -7,6 +7,9 @@ sealed interface EditorError {
     /** Save found flagged Cells; their flags point them out. Empty Cells never block Save (spec 008 AC-15). */
     data object FlaggedCells : EditorError
 
+    /** Save found Missing Cells (spec 006 AC-29, AC-37): fill them or make them FREE, or save as a Draft. */
+    data object MissingCells : EditorError
+
     /** The label is over the limit (AC-15). Normally unreachable: longer input is not accepted. */
     data object LabelTooLong : EditorError
 

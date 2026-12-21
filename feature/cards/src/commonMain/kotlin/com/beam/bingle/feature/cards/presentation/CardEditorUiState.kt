@@ -16,6 +16,8 @@ import com.beam.bingle.feature.cards.domain.CardLabel
  *   (AC-7). Meaningless while [luckyShape] is empty.
  * @property emptyCount empty Cells, which Save stores as FREE: show "N empty cells will be saved as FREE" when above
  *   zero (spec 008 AC-14).
+ * @property missingCount Missing Cells (spec 006 AC-29): show "N missing cells: fill them or make them FREE" when above
+ *   zero. They are never saved as FREE.
  * @property isSaving a save or delete is running, or has succeeded and the editor is closing: input is ignored.
  */
 data class CardEditorUiState(
@@ -33,6 +35,7 @@ data class CardEditorUiState(
     val luckyShape: Set<Int> = emptySet(),
     val luckyShapeName: String? = null,
     val emptyCount: Int = 0,
+    val missingCount: Int = 0,
     val dialog: EditorDialog? = null,
     val error: EditorError? = null,
     val isSaving: Boolean = false,

@@ -56,6 +56,7 @@ import bingle.sharedui.generated.resources.editor_error_delete
 import bingle.sharedui.generated.resources.editor_error_flagged
 import bingle.sharedui.generated.resources.editor_error_label_too_long
 import bingle.sharedui.generated.resources.editor_error_load
+import bingle.sharedui.generated.resources.editor_error_missing
 import bingle.sharedui.generated.resources.editor_error_needs_number
 import bingle.sharedui.generated.resources.editor_error_save
 import bingle.sharedui.generated.resources.editor_label_counter
@@ -66,6 +67,7 @@ import bingle.sharedui.generated.resources.editor_leave_invalid_body
 import bingle.sharedui.generated.resources.editor_leave_invalid_title
 import bingle.sharedui.generated.resources.editor_leave_valid_body
 import bingle.sharedui.generated.resources.editor_leave_valid_title
+import bingle.sharedui.generated.resources.editor_missing_cells
 import bingle.sharedui.generated.resources.editor_reason_duplicate
 import bingle.sharedui.generated.resources.editor_reason_out_of_range
 import bingle.sharedui.generated.resources.editor_title_edit
@@ -188,7 +190,8 @@ fun CardEditorScreen(state: CardEditorUiState, onEvent: (CardEditorEvent) -> Uni
             // The keypad is the bottom bar, so this height is what is left above it.
             else -> BoxWithConstraints(modifier) {
                 // A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead.
-                val hasTagLine = !state.isLuckyNumbers && state.emptyCount > 0
+                // Missing Cells (spec 006 AC-29) are said on any Card.
+                val hasTagLine = (!state.isLuckyNumbers && state.emptyCount > 0) || state.missingCount > 0
                 val gridWidth = cardGridWidth(maxWidth, maxHeight, hasTagLine, hasPatternChoice = state.isLuckyNumbers)
                 Column(
                     // Scrolls on a small screen; the keypad stays pinned below (plan risks).
@@ -237,20 +240,27 @@ private fun cardGridWidth(maxWidth: Dp, maxHeight: Dp, hasTagLine: Boolean, hasP
     return minOf(maxWidth - BingleSpacing.medium * 2, cell * columns + gaps)
 }
 
-/** The count of empty Cells that Save stores as FREE (spec 008 AC-14). The kind is in the title (spec 014 AC-6, AC-8). */
+/**
+ * The count of empty Cells that Save stores as FREE (spec 008 AC-14), and of Missing Cells that it never does (spec 006
+ * AC-29). The kind is in the title (spec 014 AC-6, AC-8).
+ */
 @Composable
 private fun TagLine(state: CardEditorUiState) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(BingleSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (state.emptyCount > 0) {
+    Column(verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
+        if (state.missingCount > 0) {
+            Text(
+                pluralStringResource(Res.plurals.editor_missing_cells, state.missingCount, state.missingCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 2,
+            )
+        }
+        if (!state.isLuckyNumbers && state.emptyCount > 0) {
             Text(
                 pluralStringResource(Res.plurals.editor_empty_as_free, state.emptyCount, state.emptyCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
-                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -317,6 +327,7 @@ private fun EditorMessage(error: EditorError?) {
     val message = when (error) {
         EditorError.NeedsANumber -> stringResource(Res.string.editor_error_needs_number)
         EditorError.FlaggedCells -> stringResource(Res.string.editor_error_flagged)
+        EditorError.MissingCells -> stringResource(Res.string.editor_error_missing)
         EditorError.SaveFailed -> stringResource(Res.string.editor_error_save)
         EditorError.DeleteFailed -> stringResource(Res.string.editor_error_delete)
         // Shown by the label field, and in place of the editor.

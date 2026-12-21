@@ -42,6 +42,18 @@ internal interface CardRepository {
      * activation of [activate] in its Game (spec 014 AC-11, AC-16, AC-29). Nothing is stored unless it is [LuckySaveOutcome.SAVED].
      */
     suspend fun saveLucky(card: BingoCard, newPattern: WinPattern?, activate: PatternId?): AppResult<LuckySaveOutcome>
+
+    /**
+     * Saves an import (spec 006 "Save all", AC-35, AC-40) in one transaction: [newPatterns] (lucky Patterns new to the
+     * library), every Card of [cards], and the activation of [activate] in Game [gameId]. Nothing is stored unless it is
+     * [LuckySaveOutcome.SAVED].
+     */
+    suspend fun saveImport(
+        gameId: GameId,
+        cards: List<BingoCard>,
+        newPatterns: List<WinPattern>,
+        activate: List<PatternId>,
+    ): AppResult<LuckySaveOutcome>
 }
 
 internal enum class LuckySaveOutcome {

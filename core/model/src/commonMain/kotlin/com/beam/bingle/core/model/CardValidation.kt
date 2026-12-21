@@ -10,9 +10,10 @@ package com.beam.bingle.core.model
 public data class CardValidation(
     val flags: Map<Int, Set<CellFlag>>,
     val emptyCells: Set<Int>,
+    val missingCells: Set<Int> = emptySet(),
     val numberCount: Int,
     val fullyJudgedFlagCount: Int,
 ) {
-    /** No flags, no empty Cells, and at least one number, judging every Cell. */
-    val isValid: Boolean get() = fullyJudgedFlagCount == 0 && emptyCells.isEmpty() && numberCount >= 1
+    /** No flags, no empty or missing Cells, and at least one number, judging every Cell. */
+    val isValid: Boolean get() = fullyJudgedFlagCount == 0 && emptyCells.isEmpty() && missingCells.isEmpty() && numberCount >= 1
 }

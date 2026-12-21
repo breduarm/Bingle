@@ -9,7 +9,8 @@ The Spanish UI uses the terms in [spec 011](specs/011-i18n-spanish/spec.md#spani
 | **Game** (es: *partida*) | `Game` | One session of bingo the user plays on a date. It is identified by a nickname, which may name the place (e.g. "Friday at St. Mary's"); there is no separate place field in the MVP. It owns a set of cards; each card belongs to exactly one game. In the MVP a game has one round. A game is either active or finished. Finished games appear in History. Don't use `Match`, `Session`, or `Partida`. |
 | **Card** | `BingoCard` | One 5×5 grid of numbers under the columns B‑I‑N‑G‑O. |
 | **Sheet** | `CardSheet` | One physical paper or PDF page. It may hold several cards (halls often print 3–6 per sheet). Importing one sheet can produce many cards. |
-| **Cell** | `Cell` | One position on a card. It has a column, a row, a number, FREE or empty, and a marked state. |
+| **Cell** | `Cell` | One position on a card. It has a column, a row, a number, FREE, empty or missing, and a marked state. |
+| **Missing cell** | `Cell.Missing` | A cell an imported regular card left blank or couldn't read (spec 006). Unlike an empty cell it is never saved as FREE: the card stays a Draft until the cell gets a number or is made FREE. |
 | **FREE space** | `Cell.Free` | A cell with no number: set on purpose in the editor, or an empty cell when the card is saved (spec 008). On a regular card only the FREE center counts as marked. On a lucky numbers card FREE cells are never marked. |
 | **Regular card** | `CardKind.REGULAR` | A card added in the Cards step or section (spec 014). It plays the regular patterns. Its kind never comes from its layout. |
 | **Lucky numbers card** | `CardKind.LUCKY_NUMBERS` | A card added in the Lucky numbers step or section (spec 014): a mini game inside the Bingo game. It plays only the lucky pattern of its shape (its numbered cells), in the same round as the regular cards. |

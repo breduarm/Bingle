@@ -36,6 +36,8 @@ import bingle.sharedui.generated.resources.editor_cell_empty
 import bingle.sharedui.generated.resources.editor_cell_free
 import bingle.sharedui.generated.resources.editor_cell_in_pattern
 import bingle.sharedui.generated.resources.editor_cell_marker
+import bingle.sharedui.generated.resources.editor_cell_missing
+import bingle.sharedui.generated.resources.editor_cell_missing_marker
 import bingle.sharedui.generated.resources.editor_cell_out_of_range
 import bingle.sharedui.generated.resources.editor_cell_route_marker
 import bingle.sharedui.generated.resources.editor_grid_description
@@ -85,7 +87,8 @@ internal fun CardGrid(cells: List<CellUi>, onEvent: (CardEditorEvent) -> Unit, m
 
 @Composable
 private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Unit, modifier: Modifier) {
-    val needsAttention = cell.flags.isNotEmpty()
+    // A Missing Cell (spec 006 AC-29) needs a number or FREE before the Card can be saved: pointed out like a flag.
+    val needsAttention = cell.flags.isNotEmpty() || cell.isMissing
     val colors = MaterialTheme.colorScheme
     val borderColor = when {
         needsAttention -> colors.error
@@ -132,6 +135,8 @@ private fun CardCell(cell: CellUi, index: Int, onEvent: (CardEditorEvent) -> Uni
     ) {
         if (cell.isFree) {
             Text(stringResource(Res.string.editor_cell_free), style = MaterialTheme.typography.labelMedium)
+        } else if (cell.isMissing) {
+            Text(stringResource(Res.string.editor_cell_missing_marker), style = MaterialTheme.typography.titleLarge, color = colors.error)
         } else {
             Text(cell.text, style = MaterialTheme.typography.titleLarge)
         }
@@ -162,6 +167,7 @@ private fun cellDescription(cell: CellUi): String {
     val value = when {
         cell.isFree -> stringResource(Res.string.editor_cell_free)
         cell.isEmpty -> stringResource(Res.string.editor_cell_empty)
+        cell.isMissing -> stringResource(Res.string.editor_cell_missing)
         else -> cell.text
     }
     val problems = buildList {

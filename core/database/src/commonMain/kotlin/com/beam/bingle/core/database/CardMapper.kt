@@ -9,13 +9,15 @@ import com.beam.bingle.core.model.GameId
 import kotlin.time.Instant
 
 private const val FREE_TOKEN = "F"
+private const val MISSING_TOKEN = "?"
 private const val SEPARATOR = ","
 
-/** 25 tokens, row-major: "" empty, "F" FREE, digits for a number (see [CardEntity.cells]). */
+/** 25 tokens, row-major: "" empty, "F" FREE, "?" missing, digits for a number (see [CardEntity.cells]). */
 internal fun encodeCells(layout: CardLayout): String = layout.cells.joinToString(SEPARATOR) { cell ->
     when (cell) {
         Cell.Empty -> ""
         Cell.Free -> FREE_TOKEN
+        Cell.Missing -> MISSING_TOKEN
         is Cell.Number -> cell.value.toString()
     }
 }
@@ -26,6 +28,7 @@ internal fun decodeCells(encoded: String): CardLayout = CardLayout(
         when {
             token.isEmpty() -> Cell.Empty
             token == FREE_TOKEN -> Cell.Free
+            token == MISSING_TOKEN -> Cell.Missing
             else -> Cell.Number(requireNotNull(token.toIntOrNull()) { "not a cell token" })
         }
     },

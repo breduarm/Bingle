@@ -88,6 +88,32 @@ internal class FakeCardRepository(vararg initial: BingoCard) : CardRepository {
         return AppResult.Success(LuckySaveOutcome.SAVED)
     }
 
+    // Spec 006: import's Save all.
+
+    /** Every new lucky Pattern saved by [saveImport], in order. */
+    val importedPatterns = mutableListOf<WinPattern>()
+
+    /** Every Pattern made active by [saveImport], in order. */
+    val importedActivations = mutableListOf<PatternId>()
+
+    override suspend fun saveImport(
+        gameId: GameId,
+        cards: List<BingoCard>,
+        newPatterns: List<WinPattern>,
+        activate: List<PatternId>,
+    ): AppResult<LuckySaveOutcome> {
+        writeGate?.await()
+        if (failWrites) return AppResult.Failure(AppError.Storage)
+        luckyOutcomes.removeFirstOrNull()?.let { return AppResult.Success(it) }
+        saveCount++
+        this.cards.value = this.cards.value + cards
+        customPatterns.value = customPatterns.value + newPatterns
+        importedPatterns += newPatterns
+        importedActivations += activate
+        active.value = active.value + (gameId to (active.value[gameId].orEmpty() + activate))
+        return AppResult.Success(LuckySaveOutcome.SAVED)
+    }
+
     override suspend fun delete(id: CardId): AppResult<Unit> {
         writeGate?.await()
         if (failWrites) return AppResult.Failure(AppError.Storage)
