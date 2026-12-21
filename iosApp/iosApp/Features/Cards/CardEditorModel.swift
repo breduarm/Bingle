@@ -27,6 +27,12 @@ final class CardEditorModel {
         state = viewModel.uiState.value
     }
 
+    /// Card `key` of an import (spec 006 AC-28): "Done" writes into the import's `session`, never to the Game.
+    init(gameId: String, session: ImportSession, key: Int32) {
+        viewModel = store.importCardEditor(gameId: gameId, session: session, key: key, regularPatternNames: BingleText.builtInPatternNames)
+        state = viewModel.uiState.value
+    }
+
     func observeState() async {
         for await state in viewModel.uiState {
             self.state = state

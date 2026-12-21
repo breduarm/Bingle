@@ -4,6 +4,8 @@ import Shared
 /// Shown as a full-screen cover from Game detail, so no swipe can skip the leave prompt (plan decision 6).
 struct CardEditorView: View {
     @State private var model: CardEditorModel
+    /// In an import's review, the part of its page the Card was read from (spec 006 AC-25a), to compare with.
+    private var region: UIImage?
     let onClose: () -> Void
 
     /// - Parameter cardId: the Card or Draft to edit, or nil for a new Card (spec 002 AC-3, AC-39).
@@ -13,9 +15,16 @@ struct CardEditorView: View {
         self.onClose = onClose
     }
 
+    /// A Card of an import, from its review (spec 006 AC-28). The model is made by the review, once per opening.
+    init(model: CardEditorModel, region: UIImage?, onClose: @escaping () -> Void) {
+        _model = State(initialValue: model)
+        self.region = region
+        self.onClose = onClose
+    }
+
     var body: some View {
         NavigationStack {
-            CardEditorContent(state: model.state, labelResets: model.labelResets, send: model.send)
+            CardEditorContent(state: model.state, labelResets: model.labelResets, region: region, send: model.send)
         }
         .task { await model.observeState() }
         .task { await model.observeEffects(onClose: onClose) }
@@ -26,6 +35,7 @@ struct CardEditorView: View {
 struct CardEditorContent: View {
     let state: CardEditorUiState
     var labelResets = 0
+    var region: UIImage?
     let send: (CardEditorEvent) -> Void
     /// What the label field shows. It always ends up equal to `state.label`: a change the ViewModel
     /// refuses is replaced by the accepted label, so the field never shows text that won't be saved.
@@ -50,8 +60,9 @@ struct CardEditorContent: View {
                     Button("action_cancel") { send(CardEditorEventLeave.shared) }
                         .disabled(state.isSaving)
                 }
+                // In an import, "Done" keeps the changes in the review; nothing is saved yet (spec 006 AC-28).
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("action_save") { send(CardEditorEventSave.shared) }
+                    Button(state.isImport ? "action_done" : "action_save") { send(CardEditorEventSave.shared) }
                         .disabled(!isOpened || state.isSaving)
                 }
             }
@@ -62,7 +73,8 @@ struct CardEditorContent: View {
 
     /// The kind is in the title (spec 014 AC-6, AC-8).
     private var title: LocalizedStringKey {
-        switch (state.isLuckyNumbers, state.isNew) {
+        if state.isImport { return "import_editor_title" }
+        return switch (state.isLuckyNumbers, state.isNew) {
         case (true, true): "editor_title_new_lucky"
         case (true, false): "editor_title_edit_lucky"
         case (false, true): "editor_title_new"
@@ -101,11 +113,14 @@ struct CardEditorContent: View {
         let spacing: CGFloat = 4
         // Padding, the label with its counter, the column headers and the gaps around them (measured on iOS 26).
         // A lucky Card also has its Pattern choice above the grid.
-        let reserved: CGFloat = 160 + (hasTagLine ? 36 : 0) + (state.isLuckyNumbers ? 64 : 0)
+        let reserved: CGFloat = 160 + (hasTagLine ? 36 : 0) + (state.isLuckyNumbers ? 64 : 0) + (region == nil ? 0 : Self.regionHeight + 16)
         let cellByHeight = (size.height - reserved - spacing * (columns - 1)) / columns
         let cell = max(48, cellByHeight)
         return min(size.width - 32, cell * columns + spacing * (columns - 1))
     }
+
+    /// The printed region's height: room is kept for the Card.
+    private static let regionHeight: CGFloat = 200
 
     /// A lucky Card leaves most Cells empty on purpose: its shape preview says what is saved instead. Missing Cells
     /// (spec 006 AC-29) are said on any Card.
@@ -122,7 +137,8 @@ struct CardEditorContent: View {
                     .lineLimit(2)
             }
             if !state.isLuckyNumbers && state.emptyCount > 0 {
-                Text("editor_empty_as_free \(state.emptyCount)")
+                // An import keeps empty Cells as Missing, so the Card stays incomplete (spec 006 AC-29).
+                Text(state.isImport ? "import_editor_empty_kept_missing \(state.emptyCount)" : "editor_empty_as_free \(state.emptyCount)")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -132,6 +148,14 @@ struct CardEditorContent: View {
 
     private func editorBody(gridWidth: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 16) {
+            if let region {
+                // Shown, not read: the grid says the same numbers (spec 006 AC-25a).
+                Image(uiImage: region)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: Self.regionHeight)
+                    .accessibilityHidden(true)
+            }
             labelField
             if hasTagLine {
                 tagLine
@@ -151,7 +175,7 @@ struct CardEditorContent: View {
             flagReasons
             message
             if state.canDelete {
-                Button("action_delete", role: .destructive) { send(CardEditorEventDelete.shared) }
+                Button(state.isImport ? "import_remove" : "action_delete", role: .destructive) { send(CardEditorEventDelete.shared) }
                     .disabled(state.isSaving)
             }
         }
@@ -198,7 +222,7 @@ struct CardEditorContent: View {
     /// The inline reason for each flagged Cell, in text, so the grid's markers never rely on color (AC-21, AC-22).
     @ViewBuilder
     private var flagReasons: some View {
-        let flagged = state.cells.filter { !$0.flags.isEmpty }
+        let flagged = state.cells.filter { !$0.flags.isEmpty || $0.readFlag == .check || $0.readFlag == .unreadable }
         if !flagged.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(Array(flagged.enumerated()), id: \.offset) { _, cell in
@@ -208,6 +232,14 @@ struct CardEditorContent: View {
                     }
                     if cell.flags.contains(.duplicate) {
                         Text("editor_reason_duplicate \(cell.column.name) \(cell.row) \(cell.text)")
+                            .foregroundStyle(BingleColors.error)
+                    }
+                    // What reading found, until the Cell is changed (spec 006 AC-28).
+                    if cell.readFlag == .check {
+                        Text("import_reason_check \(cell.column.name) \(cell.row) \(cell.text)")
+                            .foregroundStyle(BingleColors.error)
+                    } else if cell.readFlag == .unreadable {
+                        Text("import_reason_unreadable \(cell.column.name) \(cell.row)")
                             .foregroundStyle(BingleColors.error)
                     }
                 }

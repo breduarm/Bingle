@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.w3c.dom.Element
@@ -138,7 +139,8 @@ class TranslationCompletenessTest {
     // AC-7: the same Spanish on both platforms. iOS keys are the Compose key plus its format ("play_call %@ %d").
     @Test
     fun `iOS and Android Spanish are the same`() {
-        val iosOnly = setOf("play_board_call_hint", "play_board_remove_hint", "play_card_open_hint")
+        // import_camera_permission_body: each platform names its own Settings path (spec 006 AC-8).
+        val iosOnly = setOf("play_board_call_hint", "play_board_remove_hint", "play_card_open_hint", "import_camera_permission_body")
         val differ = catalog.mapNotNull { (key, langs) ->
             val base = key.substringBefore(' ')
             if (base in iosOnly) return@mapNotNull null
@@ -173,8 +175,28 @@ class TranslationCompletenessTest {
                 localizations.mapValues { (_, loc) ->
                     val o = loc.jsonObject
                     val plural = o["variations"]?.jsonObject?.get("plural")?.jsonObject
-                    if (plural != null) plural.mapValues { (_, v) -> unit(v) } else mapOf(SINGLE to unit(loc))
+                    val substituted = substitutedPlural(o)
+                    when {
+                        plural != null -> plural.mapValues { (_, v) -> unit(v) }
+                        substituted != null -> substituted
+                        else -> mapOf(SINGLE to unit(loc))
+                    }
                 }
+            }
+        }
+
+        /**
+         * A plural chosen by one argument while another fills the text ("%#@total@", with "%2$@ added" per quantity): read
+         * as that plural, each quantity's text put in place of the variable, so it is checked like any other plural.
+         */
+        private fun substitutedPlural(localization: JsonObject): Map<String, CatalogUnit>? {
+            val substitutions = localization["substitutions"]?.jsonObject ?: return null
+            val (name, substitution) = substitutions.entries.singleOrNull() ?: return null
+            val plural = substitution.jsonObject["variations"]?.jsonObject?.get("plural")?.jsonObject ?: return null
+            val outer = unit(localization)
+            return plural.mapValues { (_, v) ->
+                val inner = unit(v)
+                CatalogUnit(inner.state, outer.value.replace("%#@$name@", inner.value))
             }
         }
 

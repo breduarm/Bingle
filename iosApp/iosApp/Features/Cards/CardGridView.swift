@@ -2,7 +2,8 @@ import SwiftUI
 import Shared
 
 /// The 5×5 grid under B I N G O. A flagged or missing Cell shows a "!" marker as well as an error
-/// border, and FREE shows the word, so no state relies on color alone.
+/// border, and FREE shows the word, so no state relies on color alone. In an import, a number to check is marked
+/// the same way, and print that couldn't be read shows "✕" (spec 006 AC-26).
 struct CardGridView: View {
     let cells: [CellUi]
     let send: (CardEditorEvent) -> Void
@@ -43,7 +44,7 @@ private struct CardCellView: View {
     private var isOutOfRange: Bool { cell.flags.contains(.outOfRange) }
     private var isDuplicate: Bool { cell.flags.contains(.duplicate) }
     /// A Missing Cell (spec 006 AC-29) needs a number or FREE before the Card can be saved: pointed out like a flag.
-    private var needsAttention: Bool { isOutOfRange || isDuplicate || cell.isMissing }
+    private var needsAttention: Bool { isOutOfRange || isDuplicate || cell.isMissing || cell.readFlag == .check }
 
     var body: some View {
         Button {
@@ -54,7 +55,9 @@ private struct CardCellView: View {
                     if cell.isFree {
                         Text("editor_cell_free").font(.caption.bold())
                     } else if cell.isMissing {
-                        Text("editor_cell_missing_marker").font(.title3).foregroundStyle(BingleColors.error)
+                        Text(cell.readFlag == .unreadable ? "import_cell_unreadable_marker" : "editor_cell_missing_marker")
+                            .font(.title3)
+                            .foregroundStyle(BingleColors.error)
                     } else {
                         Text(verbatim: cell.text).font(.title3.monospacedDigit())
                     }
@@ -131,6 +134,11 @@ private struct CardCellView: View {
         }
         if cell.isInRoute {
             parts.append(String(localized: "editor_cell_in_pattern"))
+        }
+        if cell.readFlag == .check {
+            parts.append(String(localized: "import_cell_check"))
+        } else if cell.readFlag == .unreadable {
+            parts.append(String(localized: "import_cell_unreadable"))
         }
         return parts.joined(separator: ", ")
     }

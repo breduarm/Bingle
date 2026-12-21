@@ -60,7 +60,19 @@ data class ImportCardUi(
     val isInGame: Boolean,
     val isFoundTwice: Boolean,
     val isIncomplete: Boolean,
-)
+) {
+    /** Cells whose number should be checked against the paper (AC-26). */
+    val checkCount: Int get() = cells.count { it.readFlag == ImportFlag.CHECK }
+
+    /** Cells whose print couldn't be read. */
+    val unreadableCount: Int get() = cells.count { it.readFlag == ImportFlag.UNREADABLE }
+
+    /** Cells with no number found. */
+    val missingCount: Int get() = cells.count { it.readFlag == ImportFlag.MISSING }
+
+    /** Cells out of their column's range or repeated (spec 002 AC-21, AC-22). */
+    val invalidCount: Int get() = cells.count { it.invalid.isNotEmpty() }
+}
 
 /**
  * One Cell of a review preview or of the editor. Flags are shown as a symbol and in words, not only color (AC-26).

@@ -8,6 +8,8 @@ struct CardListSection: View {
     var lucky = false
     /// Game detail's lucky section has its own "Add lucky card" (spec 014 AC-25); setup step 3 has it in the toolbar.
     var showsAddInHeader = false
+    /// With it, "Add card" is the menu of spec 006 AC-1: "Enter manually" is `onAddCard`, the others import.
+    var onImport: ((ImportSource) -> Void)?
     let onAddCard: () -> Void
     let onOpenCard: (String) -> Void
 
@@ -24,7 +26,9 @@ struct CardListSection: View {
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-                Button(lucky ? "action_add_lucky_card" : "action_add_card", systemImage: "plus", action: onAddCard)
+                addControl {
+                    Label(lucky ? "action_add_lucky_card" : "action_add_card", systemImage: "plus")
+                }
             case .error:
                 Text("cards_error")
             case .content(let content):
@@ -44,7 +48,7 @@ struct CardListSection: View {
                     Spacer()
                     // With no Card yet the section's own button offers it.
                     if showsAddInHeader, case .content = onEnum(of: state) {
-                        Button(action: onAddCard) {
+                        addControl {
                             Text("action_add_lucky_card")
                                 .frame(minHeight: 44)
                                 .contentShape(Rectangle())
@@ -56,6 +60,15 @@ struct CardListSection: View {
             } else {
                 Text("detail_cards_title")
             }
+        }
+    }
+
+    @ViewBuilder
+    private func addControl<Content: View>(@ViewBuilder label: @escaping () -> Content) -> some View {
+        if let onImport {
+            AddCardMenu(onManual: onAddCard, onImport: onImport, label: label)
+        } else {
+            Button(action: onAddCard, label: label)
         }
     }
 }
