@@ -52,9 +52,10 @@
 - [x] Processing, review, editor review mode (AC-9 to AC-40)
 - [x] String Catalog `es` (AC-45); VoiceOver labels (AC-46). VoiceOver on a device: owner
 - [ ] Timing on an iPhone (AC-44a: 41 s for pdfs/002 on the simulator, which has no Neural Engine); airplane mode (AC-47): owner, on a device
-- [ ] `/verify`, screenshots, PR 5
+- [x] `/verify`, PR 5 (#63)
 
 ## PR 6: wrap-up
-- [ ] Specs 002 AC-3, 008 AC-11 and 014 AC-8 marked "changed by spec 006"; screen flow; bingo rules "Card kinds"; ARCHITECTURE
-- [ ] Spec status Done; exec plan to `completed/`
+- [x] Specs 002 AC-3, 008 AC-11 and 014 AC-8 marked "changed by spec 006"; screen flow; bingo rules "Card kinds"; ARCHITECTURE
+- [x] Spec status Done; exec plan to `completed/`
+- [x] Setup step 2 and empty Cards text mention import; import strings in `docs/references/i18n/strings-es-review.csv`
 - [ ] Owner: TalkBack/VoiceOver on a device; the client reviews the Spanish strings

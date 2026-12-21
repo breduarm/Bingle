@@ -57,7 +57,7 @@
     <string name="action_save_as_draft">Guardar como borrador</string>
     <string name="action_save_anyway">Guardar de todos modos</string>
 
-    <string name="cards_empty_body">Agrega uno por uno los cartones de papel con los que juegas.</string>
+    <string name="cards_empty_body">Agrega los cartones de papel con los que juegas: escríbelos o impórtalos desde una foto o un PDF.</string>
     <string name="cards_error">No se pudieron cargar los cartones.</string>
     <string name="card_row_default">Cartón %1$d</string>
     <string name="card_badge_incomplete">Incompleto</string>
@@ -293,7 +293,7 @@
     <string name="action_start_playing">Empezar a jugar</string>
     <string name="action_change">Cambiar</string>
     <string name="setup_cards_title">Agrega tus cartones</string>
-    <string name="setup_cards_body">Escribe cada cartón de papel. También puedes agregar cartones después desde la página de la partida.</string>
+    <string name="setup_cards_body">Escribe tus cartones de papel o impórtalos desde una foto o un PDF. También puedes agregar cartones después desde la página de la partida.</string>
     <string name="detail_patterns_title">Modos de juego</string>
     <string name="detail_patterns_error">No se pudieron cargar los modos de juego.</string>
     <!-- Spec 014: lucky numbers -->
