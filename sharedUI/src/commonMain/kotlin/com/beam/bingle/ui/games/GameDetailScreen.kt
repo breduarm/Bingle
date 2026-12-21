@@ -13,9 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +24,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +68,10 @@ import com.beam.bingle.feature.play.presentation.GamePatternsViewModel
 import com.beam.bingle.feature.play.presentation.PlayEntryUiState
 import com.beam.bingle.feature.play.presentation.PlayEntryViewModel
 import com.beam.bingle.ui.cards.cardListSection
+import com.beam.bingle.ui.cards.importing.AddCardMenu
+import com.beam.bingle.ui.cards.importing.ImportResult
+import com.beam.bingle.ui.cards.importing.ImportResultEffect
+import com.beam.bingle.ui.cards.importing.ImportSourceKind
 import com.beam.bingle.ui.designsystem.BingleSizes
 import com.beam.bingle.ui.designsystem.BingleSpacing
 import com.beam.bingle.ui.designsystem.BingleTag
@@ -87,9 +93,12 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun GameDetailRoute(
+internal fun GameDetailRoute(
     gameId: String,
     onAddCard: () -> Unit,
+    onImport: (ImportSourceKind) -> Unit,
+    importResult: ImportResult?,
+    onImportResultShown: () -> Unit,
     onOpenCard: (cardId: String) -> Unit,
     onPlay: () -> Unit,
     onEditGame: () -> Unit,
@@ -150,6 +159,9 @@ fun GameDetailRoute(
         onNewPattern = { if (!deleting) onNewPattern() },
         luckyCards = luckyCards,
         onAddLuckyCard = { if (!deleting) onAddLuckyCard() },
+        onImport = { kind -> if (!deleting) onImport(kind) },
+        importResult = importResult,
+        onImportResultShown = onImportResultShown,
     )
 }
 
@@ -160,7 +172,7 @@ fun GameDetailRoute(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameDetailScreen(
+internal fun GameDetailScreen(
     state: GameDetailUiState,
     cards: CardListUiState,
     playEntry: PlayEntryUiState,
@@ -174,7 +186,12 @@ fun GameDetailScreen(
     onNewPattern: () -> Unit,
     luckyCards: CardListUiState = CardListUiState.Empty,
     onAddLuckyCard: () -> Unit = {},
+    onImport: (ImportSourceKind) -> Unit = {},
+    importResult: ImportResult? = null,
+    onImportResultShown: () -> Unit = {},
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    ImportResultEffect(importResult, snackbarHostState, onImportResultShown)
     if (state is GameDetailUiState.Content) DeleteDialogs(state, onEvent)
     // AC-20: "Change" opens the picker over Game detail; each tap is saved at once (spec 013 AC-1, AC-2).
     patterns.picker?.let { picker ->
@@ -195,6 +212,7 @@ fun GameDetailScreen(
     // Plan R1: a change that completes a Pattern is announced here, at once, and only here.
     patterns.bingo?.let { BingoDialog(it, onDismiss = { onPatternsEvent(GamePatternsEvent.DismissBingo) }) }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         // The nickname is the header in the body, where a long one can wrap; the bar stays empty.
         topBar = {
             TopAppBar(
@@ -212,9 +230,9 @@ fun GameDetailScreen(
         // The main action, always in reach (spec 012 AC-19).
         bottomBar = { if (state is GameDetailUiState.Content) PlayEntry(playEntry, onPlay) },
         floatingActionButton = {
-            // Offered for every Game, with or without Cards (spec 002 AC-1, AC-2).
+            // Offered for every Game, with or without Cards (spec 002 AC-1, AC-2): by hand or imported (spec 006 AC-1).
             if (state is GameDetailUiState.Content) {
-                ExtendedFloatingActionButton(onClick = onAddCard) { Text(stringResource(Res.string.action_add_card)) }
+                AddCardMenu(stringResource(Res.string.action_add_card), onManual = onAddCard, onImport = onImport, fab = true, enabled = !state.isDeleting)
             }
         },
     ) { padding ->
@@ -260,11 +278,13 @@ fun GameDetailScreen(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
-                        TextButton(
-                            onClick = onAddLuckyCard,
+                        AddCardMenu(
+                            stringResource(Res.string.action_add_lucky_card),
+                            onManual = onAddLuckyCard,
+                            onImport = onImport,
+                            fab = false,
                             enabled = !state.isDeleting,
-                            modifier = Modifier.heightIn(min = BingleSizes.minTouchTarget),
-                        ) { Text(stringResource(Res.string.action_add_lucky_card)) }
+                        )
                     }
                 }
                 cardListSection(luckyCards, onOpenCard, lucky = true)

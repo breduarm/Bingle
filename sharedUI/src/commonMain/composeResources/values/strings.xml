@@ -325,4 +325,123 @@
     <string name="play_card_lucky_description">%1$s, Lucky numbers</string>
     <string name="editor_lucky_pattern_description">Pattern: %1$s</string>
     <string name="editor_cell_route_marker">•</string>
+    <!-- Spec 006: card import -->
+    <string name="add_card_manual">Enter manually</string>
+    <string name="add_card_camera">Camera</string>
+    <string name="add_card_photos">Photos</string>
+    <string name="add_card_pdf">PDF file</string>
+    <string name="action_keep_reviewing">Keep reviewing</string>
+    <string name="action_skip_duplicates">Skip duplicates</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_not_now">Not now</string>
+    <string name="import_camera_permission_title">Allow the camera</string>
+    <string name="import_camera_permission_body">Bingle uses the camera to read your cards. Photos stay on this device and are never saved. To allow it, open Settings, then Permissions, then Camera. You can still import from Photos or a PDF file.</string>
+    <string name="import_camera_title">Take a photo of your cards</string>
+    <string name="import_camera_take">Take photo</string>
+    <string name="import_camera_retake">Retake</string>
+    <string name="import_camera_add_page">Add another page</string>
+    <string name="import_camera_error">Couldn\'t take the photo. Try again.</string>
+    <string name="import_camera_photo_description">The photo you just took</string>
+    <string name="import_processing_title">Reading your cards…</string>
+    <string name="import_processing_page">Page %1$d of %2$d</string>
+    <string name="import_cant_read_title">Can\'t read this file</string>
+    <string name="import_cant_read_body">It may be damaged or password-protected. Nothing was imported. Try another photo or file.</string>
+    <string name="import_no_cards_title">No cards found</string>
+    <string name="import_no_cards_body">Make sure the whole sheet is in the photo, in good light, with the paper flat. Nothing was saved.</string>
+    <string name="import_review_title">Confirm import</string>
+    <string name="import_save_all">Save all (%1$d)</string>
+    <string name="import_nothing_to_save">There is nothing to save: every card was removed.</string>
+    <string name="import_card_place">Page %1$d, card %2$d</string>
+    <string name="import_kind_regular">regular</string>
+    <string name="import_kind_lucky">lucky numbers</string>
+    <string name="import_flag_in_game">Already in this game</string>
+    <string name="import_flag_found_twice">Found twice in this import</string>
+    <string name="import_cell_unreadable_marker">✕</string>
+    <string name="import_cell_free_marker">★</string>
+    <string name="import_camera_unavailable">The camera can't be opened on this device. Use Photos or a PDF file instead.</string>
+    <string name="menu_expanded">expanded</string>
+    <string name="menu_collapsed">collapsed</string>
+    <string name="import_move_to_lucky">Move to lucky numbers</string>
+    <string name="import_move_to_regular">Move to regular cards</string>
+    <string name="import_remove">Remove from import</string>
+    <string name="import_discard_body">Nothing will be saved.</string>
+    <string name="import_duplicates_title">Repeated cards</string>
+    <string name="import_fix_unreadable_title">Fix the card first</string>
+    <string name="import_save_failed_title">Couldn\'t save the cards</string>
+    <string name="import_save_failed_body">Nothing was saved. Your review is still here; try again.</string>
+    <string name="import_editor_title">Review card</string>
+    <string name="import_reason_check">%1$s, row %2$d: check %3$s against your card</string>
+    <string name="import_reason_unreadable">%1$s, row %2$d: couldn\'t be read; type the number</string>
+    <string name="import_cell_check">to check</string>
+    <string name="import_cell_unreadable">couldn\'t be read</string>
+    <string name="import_done_and">%1$s and %2$s</string>
+    <plurals name="import_processing_cards_found">
+        <item quantity="one">%1$d card found</item>
+        <item quantity="other">%1$d cards found</item>
+    </plurals>
+    <plurals name="import_summary_regular">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+    <plurals name="import_summary_lucky">
+        <item quantity="one">%1$d lucky card</item>
+        <item quantity="other">%1$d lucky cards</item>
+    </plurals>
+    <plurals name="import_summary_to_check">
+        <item quantity="one">%1$d to check</item>
+        <item quantity="other">%1$d to check</item>
+    </plurals>
+    <plurals name="import_discard_title">
+        <item quantity="one">Discard %1$d card?</item>
+        <item quantity="other">Discard %1$d cards?</item>
+    </plurals>
+    <plurals name="import_duplicates_body">
+        <item quantity="one">%1$d card is already in this game or found twice in this import.</item>
+        <item quantity="other">%1$d cards are already in this game or found twice in this import.</item>
+    </plurals>
+    <plurals name="import_fix_unreadable_body">
+        <item quantity="one">%1$d cell couldn\'t be read. Open the card and type it, then move it to lucky numbers.</item>
+        <item quantity="other">%1$d cells couldn\'t be read. Open the card and type them, then move it to lucky numbers.</item>
+    </plurals>
+    <plurals name="import_flag_check">
+        <item quantity="one">%1$d cell to check</item>
+        <item quantity="other">%1$d cells to check</item>
+    </plurals>
+    <plurals name="import_flag_unreadable">
+        <item quantity="one">%1$d couldn\'t be read</item>
+        <item quantity="other">%1$d couldn\'t be read</item>
+    </plurals>
+    <plurals name="import_flag_missing">
+        <item quantity="one">%1$d missing</item>
+        <item quantity="other">%1$d missing</item>
+    </plurals>
+    <plurals name="import_flag_invalid">
+        <item quantity="one">%1$d invalid</item>
+        <item quantity="other">%1$d invalid</item>
+    </plurals>
+    <plurals name="import_camera_pages">
+        <item quantity="one">%1$d page taken</item>
+        <item quantity="other">%1$d pages taken</item>
+    </plurals>
+    <plurals name="import_editor_empty_kept_missing">
+        <item quantity="one">%1$d empty cell will be kept as missing</item>
+        <item quantity="other">%1$d empty cells will be kept as missing</item>
+    </plurals>
+    <plurals name="import_done">
+        <item quantity="one">%1$s added</item>
+        <item quantity="other">%1$s added</item>
+    </plurals>
+    <plurals name="import_done_cards">
+        <item quantity="one">%1$d card</item>
+        <item quantity="other">%1$d cards</item>
+    </plurals>
+    <plurals name="import_done_lucky">
+        <item quantity="one">%1$d lucky card</item>
+        <item quantity="other">%1$d lucky cards</item>
+    </plurals>
+    <plurals name="import_done_incomplete">
+        <item quantity="one">, %1$d incomplete</item>
+        <item quantity="other">, %1$d incomplete</item>
+    </plurals>
 </resources>

@@ -32,17 +32,17 @@
 - [x] ~~Game detail and setup step states: Add card menu (AC-1 to AC-3)~~ No ViewModel state needed: Game detail never shows a Finished Game, Play has no "Add card", and setup steps run before a Game can finish. The menu is UI only (PR 4, PR 5).
 - [x] Koin modules (`cardsPlatformModule` binds the recognizer), `AndroidImportPages` / `IosImportPages`, iOS `CardsViewModelStore.importer` and `importCardEditor`
 - [x] `PlayViewModelTest`: an imported Card that completes a Pattern is announced on return (AC-43)
-- [ ] `/verify`, PR 3
+- [x] `/verify`, PR 3 (#61)
 
 ## PR 4: Android UI
-- [ ] [P] Add card menu on setup steps 2 and 3 and on Game detail (AC-1)
-- [ ] [P] CameraX camera screen with "Add another page", permission and rationale (AC-4, AC-8)
-- [ ] [P] Photo and PDF pickers (AC-5, AC-6)
-- [ ] Processing, no card, can't read screens (AC-9 to AC-13)
-- [ ] Review screen: sections, flags, source region, menus, prompts, Save all (AC-25 to AC-40)
-- [ ] Editor review mode
-- [ ] Strings `values` + `values-es` (AC-45); TalkBack labels (AC-46)
-- [ ] Timing on a mid-range phone (AC-44a); airplane mode (AC-47)
+- [x] [P] Add card menu on setup steps 2 and 3 and on Game detail (AC-1)
+- [x] [P] CameraX camera screen with "Add another page", permission and rationale (AC-4, AC-8)
+- [x] [P] Photo and PDF pickers (AC-5, AC-6)
+- [x] Processing, no card, can't read screens (AC-9 to AC-13)
+- [x] Review screen: sections, flags, source region, menus, prompts, Save all (AC-25 to AC-40)
+- [x] Editor review mode
+- [x] Strings `values` + `values-es` (AC-45); TalkBack labels (AC-46). TalkBack on a device: owner
+- [ ] Timing on a mid-range phone (AC-44a: about 7 s for pdfs/002 on the emulator); airplane mode (AC-47): owner, on a device
 - [ ] `/verify`, screenshots, PR 4
 
 ## PR 5: iOS UI

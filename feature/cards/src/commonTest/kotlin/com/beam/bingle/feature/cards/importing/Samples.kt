@@ -109,6 +109,7 @@ internal object Samples {
         var cells = 0
         var cellsRight = 0
         var unflagged = 0
+        var rightButFlagged = 0
         expected.groupBy { it.page }.forEach { (page, onPage) ->
             val read = actual.filter { it.page == page }
             if (read.size != onPage.size) problems += "page $page: read ${read.size} cards, expected ${onPage.size}"
@@ -129,6 +130,7 @@ internal object Samples {
                     }
                     if (right) {
                         cellsRight++
+                        if (index in got.flags) rightButFlagged++
                     } else {
                         val at = "$name ${Column.of(index)}${index / CardLayout.SIZE_PER_SIDE + 1}: read $cell, expected ${number ?: "blank"}"
                         if (index in got.flags) problems += "$at (flagged)" else { unflagged++; problems += "$at (NOT flagged)" }
@@ -136,7 +138,7 @@ internal object Samples {
                 }
             }
         }
-        return Score(expected.size, found, kinds, serials, cells, cellsRight, unflagged, problems)
+        return Score(expected.size, found, kinds, serials, cells, cellsRight, unflagged, problems, rightButFlagged)
     }
 
     /**
@@ -165,9 +167,11 @@ internal data class Score(
     val cellsRight: Int,
     val wrongUnflagged: Int,
     val problems: List<String>,
+    /** Right Cells flagged anyway: what the user checks for nothing (reported only). */
+    val rightButFlagged: Int = 0,
 ) {
     val cellRate: Double get() = if (cells == 0) 1.0 else cellsRight.toDouble() / cells
 
     override fun toString(): String =
-        "cards $found/$expected, kinds $kindsRight, serials $serialsRight, cells $cellsRight/$cells, wrong and not flagged $wrongUnflagged"
+        "cards $found/$expected, kinds $kindsRight, serials $serialsRight, cells $cellsRight/$cells, wrong and not flagged $wrongUnflagged, right but flagged $rightButFlagged"
 }

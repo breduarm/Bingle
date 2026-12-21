@@ -50,6 +50,7 @@ import bingle.sharedui.generated.resources.editor_name_pattern_title
 import bingle.sharedui.generated.resources.pattern_editor_name_label
 import bingle.sharedui.generated.resources.patterns_tag_builtin
 import bingle.sharedui.generated.resources.picker_preview_description
+import com.beam.bingle.core.common.PatternNameProblem
 import com.beam.bingle.core.model.PatternRules
 import com.beam.bingle.feature.cards.presentation.CardEditorEvent
 import com.beam.bingle.feature.cards.presentation.CardEditorUiState
@@ -178,30 +179,46 @@ internal fun LuckyShapePreview(state: CardEditorUiState) {
 /** Spec 014 AC-12: names the new lucky Pattern; the Card and the Pattern are saved together once it is named. */
 @Composable
 internal fun NameLuckyPatternDialog(dialog: EditorDialog.NameLuckyPattern, onEvent: (CardEditorEvent) -> Unit) {
-    val keepEditing = { onEvent(CardEditorEvent.KeepEditing) }
+    NameLuckyPatternDialog(
+        name = dialog.name,
+        problem = dialog.problem,
+        onNameChange = { onEvent(CardEditorEvent.PatternNameChanged(it)) },
+        onConfirm = { onEvent(CardEditorEvent.ConfirmPatternName) },
+        onDismiss = { onEvent(CardEditorEvent.KeepEditing) },
+        dismissLabel = stringResource(Res.string.action_keep_editing),
+    )
+}
+
+/** The name prompt for a new lucky Pattern, from the Card editor or an import's review (spec 006 AC-31). */
+@Composable
+internal fun NameLuckyPatternDialog(
+    name: String,
+    problem: PatternNameProblem?,
+    onNameChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismissLabel: String,
+) {
     AlertDialog(
-        onDismissRequest = keepEditing,
+        onDismissRequest = onDismiss,
         title = { Text(stringResource(Res.string.editor_name_pattern_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(BingleSpacing.small)) {
                 Text(stringResource(Res.string.editor_name_pattern_body))
-                val problem = dialog.problem
                 OutlinedTextField(
-                    value = dialog.name,
-                    onValueChange = { onEvent(CardEditorEvent.PatternNameChanged(it)) },
+                    value = name,
+                    onValueChange = onNameChange,
                     label = { Text(stringResource(Res.string.pattern_editor_name_label)) },
                     supportingText = problem?.let { { Text(nameProblemText(it, PatternRules.NAME_MAX_LENGTH)) } },
                     isError = problem != null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { onEvent(CardEditorEvent.ConfirmPatternName) }),
+                    keyboardActions = KeyboardActions(onDone = { onConfirm() }),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         },
-        confirmButton = {
-            TextButton(onClick = { onEvent(CardEditorEvent.ConfirmPatternName) }) { Text(stringResource(Res.string.action_save)) }
-        },
-        dismissButton = { TextButton(onClick = keepEditing) { Text(stringResource(Res.string.action_keep_editing)) } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(Res.string.action_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
     )
 }

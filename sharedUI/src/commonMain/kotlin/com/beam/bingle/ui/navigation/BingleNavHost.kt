@@ -1,7 +1,10 @@
 package com.beam.bingle.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
@@ -15,6 +18,13 @@ import com.beam.bingle.feature.games.domain.SetupStep
 import com.beam.bingle.ui.cards.CardEditorRoute
 import com.beam.bingle.ui.cards.SetupCardsRoute
 import com.beam.bingle.ui.cards.SetupLuckyCardsRoute
+import com.beam.bingle.ui.cards.importing.ImportCameraScreen
+import com.beam.bingle.ui.cards.importing.ImportCardEditorRoute
+import com.beam.bingle.ui.cards.importing.ImportResult
+import com.beam.bingle.ui.cards.importing.ImportRoute
+import com.beam.bingle.ui.cards.importing.ImportSourceKind
+import com.beam.bingle.ui.cards.importing.PendingImports
+import com.beam.bingle.ui.cards.importing.rememberImportLauncher
 import com.beam.bingle.ui.games.CreateGameRoute
 import com.beam.bingle.ui.games.EditGameRoute
 import com.beam.bingle.ui.games.GameDetailRoute
@@ -87,6 +97,21 @@ internal data class PatternEditor(val patternId: String? = null, val fromPicker:
 /** The saved-state key a picker's screen reads for a Pattern created from it. */
 private const val CREATED_PATTERN_KEY = "createdPatternId"
 
+/** The import camera (spec 006 AC-4), for the Game an import was started in. */
+@Serializable
+internal data class ImportCamera(val gameId: String)
+
+/** Processing and review of an import (spec 006 AC-10 to AC-40); [token] hands over its pages (`PendingImports`). */
+@Serializable
+internal data class Import(val gameId: String, val token: String)
+
+/** The Card editor on Card [key] of the import below it (spec 006 AC-28). */
+@Serializable
+internal data class ImportCardEditor(val gameId: String, val token: String, val key: Int)
+
+/** The saved-state key the screen an import started from reads what it added from (spec 006 AC-39). */
+private const val IMPORT_RESULT_KEY = "importResult"
+
 /** [cardId] is null for a new Card. [lucky]: a new lucky Card (spec 014 AC-6); an edited Card keeps its own kind. */
 @Serializable
 internal data class CardEditor(val gameId: String, val cardId: String? = null, val lucky: Boolean = false)
@@ -138,9 +163,13 @@ fun BingleNavHost() {
         }
         composable<SetupCards> { entry ->
             val gameId = entry.toRoute<SetupCards>().gameId
+            val importResult by entry.importResult()
             SetupCardsRoute(
                 gameId = gameId,
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
+                onImport = rememberImportStart(navController, entry, gameId),
+                importResult = importResult,
+                onImportResultShown = { entry.savedStateHandle[IMPORT_RESULT_KEY] = null },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 // Spec 014 AC-2: on to the Lucky numbers step.
                 onNext = { if (entry.isResumed()) navController.navigate(SetupLuckyCards(gameId)) },
@@ -149,9 +178,13 @@ fun BingleNavHost() {
         }
         composable<SetupLuckyCards> { entry ->
             val gameId = entry.toRoute<SetupLuckyCards>().gameId
+            val importResult by entry.importResult()
             SetupLuckyCardsRoute(
                 gameId = gameId,
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId, lucky = true)) },
+                onImport = rememberImportStart(navController, entry, gameId),
+                importResult = importResult,
+                onImportResultShown = { entry.savedStateHandle[IMPORT_RESULT_KEY] = null },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onNext = { if (entry.isResumed()) navController.navigate(SetupPatterns(gameId)) },
                 onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
@@ -177,10 +210,14 @@ fun BingleNavHost() {
         composable<GameDetail> { entry ->
             val gameId = entry.toRoute<GameDetail>().gameId
             val createdPatternId by entry.savedStateHandle.getStateFlow<String?>(CREATED_PATTERN_KEY, null).collectAsStateWithLifecycle()
+            val importResult by entry.importResult()
             GameDetailRoute(
                 gameId = gameId,
-                // Straight to a blank editor until spec 006 adds the import chooser (spec 002 AC-3).
+                // "Enter manually" in the Add card menu (spec 006 AC-1); the menu also imports.
                 onAddCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId)) },
+                onImport = rememberImportStart(navController, entry, gameId),
+                importResult = importResult,
+                onImportResultShown = { entry.savedStateHandle[IMPORT_RESULT_KEY] = null },
                 onAddLuckyCard = { if (entry.isResumed()) navController.navigate(CardEditor(gameId, lucky = true)) },
                 onOpenCard = { cardId -> if (entry.isResumed()) navController.navigate(CardEditor(gameId, cardId)) },
                 onPlay = { if (entry.isResumed()) navController.navigate(Play(gameId)) },
@@ -258,6 +295,46 @@ fun BingleNavHost() {
                 onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
             )
         }
+        composable<ImportCamera> { entry ->
+            val gameId = entry.toRoute<ImportCamera>().gameId
+            ImportCameraScreen(
+                // The camera gives way to processing, so back from the import returns to where it started (AC-11).
+                onDone = { pages ->
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.navigate(Import(gameId, PendingImports.put(pages))) { popUpTo<ImportCamera> { inclusive = true } }
+                    }
+                },
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
+        composable<Import> { entry ->
+            val route = entry.toRoute<Import>()
+            ImportRoute(
+                gameId = route.gameId,
+                token = route.token,
+                onOpenCard = { key -> if (entry.isResumed()) navController.navigate(ImportCardEditor(route.gameId, route.token, key)) },
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                // AC-39: back where it started, which says what was added.
+                onDone = { result ->
+                    if (navController.currentBackStackEntry == entry) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(IMPORT_RESULT_KEY, result.encode())
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+        composable<ImportCardEditor> { entry ->
+            val route = entry.toRoute<ImportCardEditor>()
+            // The import below keeps the Cards this editor changes.
+            val importEntry = remember(entry) { navController.getBackStackEntry<Import>() }
+            ImportCardEditorRoute(
+                gameId = route.gameId,
+                token = route.token,
+                key = route.key,
+                importOwner = importEntry,
+                onClose = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+            )
+        }
         composable<CardEditor> { entry ->
             val route = entry.toRoute<CardEditor>()
             CardEditorRoute(
@@ -298,3 +375,29 @@ private fun NavController.openGame(gameId: String, step: SetupStep) {
 }
 
 private fun NavBackStackEntry.isResumed(): Boolean = lifecycle.currentState == Lifecycle.State.RESUMED
+
+/**
+ * Starts an import from [entry] (spec 006 AC-1, AC-4 to AC-6): the camera screen, or the processing screen with the
+ * picked photos or PDF. Picker results come back after [entry] resumes, so they are not checked for it.
+ */
+@Composable
+private fun rememberImportStart(navController: NavController, entry: NavBackStackEntry, gameId: String): (ImportSourceKind) -> Unit {
+    val launch = rememberImportLauncher(
+        onPages = { pages -> if (navController.currentBackStackEntry == entry) navController.navigate(Import(gameId, PendingImports.put(pages))) },
+        onCamera = { if (navController.currentBackStackEntry == entry) navController.navigate(ImportCamera(gameId)) },
+    )
+    return { kind -> if (entry.isResumed()) launch(kind) }
+}
+
+/** What an import added, for [IMPORT_RESULT_KEY]: "regular,lucky,incomplete". */
+private fun ImportResult.encode(): String = "$regular,$lucky,$incomplete"
+
+@Composable
+private fun NavBackStackEntry.importResult(): State<ImportResult?> {
+    val encoded = savedStateHandle.getStateFlow<String?>(IMPORT_RESULT_KEY, null).collectAsStateWithLifecycle()
+    return remember(encoded) {
+        derivedStateOf {
+            encoded.value?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.size == 3 }?.let { (r, l, i) -> ImportResult(r, l, i) }
+        }
+    }
+}

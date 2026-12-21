@@ -326,4 +326,123 @@
     <string name="play_card_lucky_description">%1$s, Números de la suerte</string>
     <string name="editor_lucky_pattern_description">Modo de juego: %1$s</string>
     <string name="editor_cell_route_marker">•</string>
+    <!-- Spec 006: card import -->
+    <string name="add_card_manual">Escribir a mano</string>
+    <string name="add_card_camera">Cámara</string>
+    <string name="add_card_photos">Fotos</string>
+    <string name="add_card_pdf">Archivo PDF</string>
+    <string name="action_keep_reviewing">Seguir revisando</string>
+    <string name="action_skip_duplicates">Omitir repetidos</string>
+    <string name="action_try_again">Intentar de nuevo</string>
+    <string name="action_open_settings">Abrir ajustes</string>
+    <string name="action_not_now">Ahora no</string>
+    <string name="import_camera_permission_title">Permite la cámara</string>
+    <string name="import_camera_permission_body">Bingle usa la cámara para leer tus cartones. Las fotos se quedan en este dispositivo y nunca se guardan. Para permitirla, abre Ajustes, luego Permisos y luego Cámara. También puedes importar desde Fotos o un archivo PDF.</string>
+    <string name="import_camera_title">Toma una foto de tus cartones</string>
+    <string name="import_camera_take">Tomar foto</string>
+    <string name="import_camera_retake">Repetir</string>
+    <string name="import_camera_add_page">Agregar otra página</string>
+    <string name="import_camera_error">No se pudo tomar la foto. Inténtalo de nuevo.</string>
+    <string name="import_camera_photo_description">La foto que acabas de tomar</string>
+    <string name="import_processing_title">Leyendo tus cartones…</string>
+    <string name="import_processing_page">Página %1$d de %2$d</string>
+    <string name="import_cant_read_title">No se puede leer este archivo</string>
+    <string name="import_cant_read_body">Puede estar dañado o protegido con contraseña. No se importó nada. Prueba con otra foto u otro archivo.</string>
+    <string name="import_no_cards_title">No se encontraron cartones</string>
+    <string name="import_no_cards_body">Asegúrate de que toda la hoja se vea en la foto, con buena luz y el papel plano. No se guardó nada.</string>
+    <string name="import_review_title">Confirmar importación</string>
+    <string name="import_save_all">Guardar todo (%1$d)</string>
+    <string name="import_nothing_to_save">No hay nada que guardar: se quitaron todos los cartones.</string>
+    <string name="import_card_place">Página %1$d, cartón %2$d</string>
+    <string name="import_kind_regular">normal</string>
+    <string name="import_kind_lucky">números de la suerte</string>
+    <string name="import_flag_in_game">Ya está en este juego</string>
+    <string name="import_flag_found_twice">Encontrado dos veces en esta importación</string>
+    <string name="import_cell_unreadable_marker">✕</string>
+    <string name="import_cell_free_marker">★</string>
+    <string name="import_camera_unavailable">No se puede abrir la cámara en este dispositivo. Usa Fotos o un archivo PDF.</string>
+    <string name="menu_expanded">desplegado</string>
+    <string name="menu_collapsed">contraído</string>
+    <string name="import_move_to_lucky">Mover a números de la suerte</string>
+    <string name="import_move_to_regular">Mover a cartones normales</string>
+    <string name="import_remove">Quitar de la importación</string>
+    <string name="import_discard_body">No se guardará nada.</string>
+    <string name="import_duplicates_title">Cartones repetidos</string>
+    <string name="import_fix_unreadable_title">Primero corrige el cartón</string>
+    <string name="import_save_failed_title">No se pudieron guardar los cartones</string>
+    <string name="import_save_failed_body">No se guardó nada. Tu revisión sigue aquí; inténtalo de nuevo.</string>
+    <string name="import_editor_title">Revisar cartón</string>
+    <string name="import_reason_check">%1$s, fila %2$d: compara %3$s con tu cartón</string>
+    <string name="import_reason_unreadable">%1$s, fila %2$d: no se pudo leer; escribe el número</string>
+    <string name="import_cell_check">por revisar</string>
+    <string name="import_cell_unreadable">no se pudo leer</string>
+    <string name="import_done_and">%1$s y %2$s</string>
+    <plurals name="import_processing_cards_found">
+        <item quantity="one">%1$d cartón encontrado</item>
+        <item quantity="other">%1$d cartones encontrados</item>
+    </plurals>
+    <plurals name="import_summary_regular">
+        <item quantity="one">%1$d cartón</item>
+        <item quantity="other">%1$d cartones</item>
+    </plurals>
+    <plurals name="import_summary_lucky">
+        <item quantity="one">%1$d cartón de la suerte</item>
+        <item quantity="other">%1$d cartones de la suerte</item>
+    </plurals>
+    <plurals name="import_summary_to_check">
+        <item quantity="one">%1$d por revisar</item>
+        <item quantity="other">%1$d por revisar</item>
+    </plurals>
+    <plurals name="import_discard_title">
+        <item quantity="one">¿Descartar %1$d cartón?</item>
+        <item quantity="other">¿Descartar %1$d cartones?</item>
+    </plurals>
+    <plurals name="import_duplicates_body">
+        <item quantity="one">%1$d cartón ya está en este juego o se encontró dos veces en esta importación.</item>
+        <item quantity="other">%1$d cartones ya están en este juego o se encontraron dos veces en esta importación.</item>
+    </plurals>
+    <plurals name="import_fix_unreadable_body">
+        <item quantity="one">%1$d casilla no se pudo leer. Abre el cartón y escríbela, luego muévelo a números de la suerte.</item>
+        <item quantity="other">%1$d casillas no se pudieron leer. Abre el cartón y escríbelas, luego muévelo a números de la suerte.</item>
+    </plurals>
+    <plurals name="import_flag_check">
+        <item quantity="one">%1$d casilla por revisar</item>
+        <item quantity="other">%1$d casillas por revisar</item>
+    </plurals>
+    <plurals name="import_flag_unreadable">
+        <item quantity="one">%1$d no se pudo leer</item>
+        <item quantity="other">%1$d no se pudieron leer</item>
+    </plurals>
+    <plurals name="import_flag_missing">
+        <item quantity="one">%1$d faltante</item>
+        <item quantity="other">%1$d faltantes</item>
+    </plurals>
+    <plurals name="import_flag_invalid">
+        <item quantity="one">%1$d no válida</item>
+        <item quantity="other">%1$d no válidas</item>
+    </plurals>
+    <plurals name="import_camera_pages">
+        <item quantity="one">%1$d página tomada</item>
+        <item quantity="other">%1$d páginas tomadas</item>
+    </plurals>
+    <plurals name="import_editor_empty_kept_missing">
+        <item quantity="one">%1$d casilla vacía se guardará como faltante</item>
+        <item quantity="other">%1$d casillas vacías se guardarán como faltantes</item>
+    </plurals>
+    <plurals name="import_done">
+        <item quantity="one">Se agregó %1$s</item>
+        <item quantity="other">Se agregaron %1$s</item>
+    </plurals>
+    <plurals name="import_done_cards">
+        <item quantity="one">%1$d cartón</item>
+        <item quantity="other">%1$d cartones</item>
+    </plurals>
+    <plurals name="import_done_lucky">
+        <item quantity="one">%1$d cartón de la suerte</item>
+        <item quantity="other">%1$d cartones de la suerte</item>
+    </plurals>
+    <plurals name="import_done_incomplete">
+        <item quantity="one">, %1$d incompleto</item>
+        <item quantity="other">, %1$d incompletos</item>
+    </plurals>
 </resources>

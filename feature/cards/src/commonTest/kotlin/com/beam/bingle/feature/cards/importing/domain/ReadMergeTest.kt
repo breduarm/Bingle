@@ -36,6 +36,25 @@ class ReadMergeTest {
     }
 
     @Test
+    fun `a number all three reads agree on is sure even if each read it doubtfully`() {
+        val doubtful = FULL_ROWS.copyOf().also { it[0] = "c4 22 41 56 75" }
+
+        val card = ReadMerge.merge(listOf(listOf(read(*doubtful)), listOf(read(*doubtful)), listOf(read(*doubtful)))).single()
+
+        assertEquals(ReadCell(Cell.Number(4)), card.cells[0])
+    }
+
+    @Test
+    fun `three reads with one blank and two doubtful keep the number to check`() {
+        val doubtful = FULL_ROWS.copyOf().also { it[0] = "c4 22 41 56 75" }
+        val missed = FULL_ROWS.copyOf().also { it[0] = ". 22 41 56 75" }
+
+        val card = ReadMerge.merge(listOf(listOf(read(*doubtful)), listOf(read(*missed)), listOf(read(*doubtful)))).single()
+
+        assertEquals(ReadCell(Cell.Number(4), ReadFlag.CHECK), card.cells[0])
+    }
+
+    @Test
     fun `a number only one read saw is kept to check`() {
         val missed = FULL_ROWS.copyOf().also { it[0] = ". 22 41 56 75" }
 

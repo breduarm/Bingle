@@ -94,10 +94,11 @@ How the parser works, in short. Numbers are pieces of 1 or 2 digits, and two-num
 ## UI
 - **Android (`sharedUI`):**
   - `AddCardMenu` (a dropdown on "Add card" and "Add lucky card") on the setup steps and in Game detail (AC-1).
-  - Nested nav graph `Import(gameId, origin)`: `ImportCamera` (CameraX preview, shutter, "Add another page", "Done"; frames are kept as in-memory bitmaps), `ImportProcessing`, `ImportReview`, `ImportCardEditor(key)`.
-  - The photo picker (`PickMultipleVisualMedia`) and the PDF picker (`OpenDocument("application/pdf")`) are started from the menu. Their URIs go straight to `ImportProcessing`. Files are read through `ContentResolver`, and nothing is copied.
+  - Routes (built in PR 4; flat, not a nested graph): `ImportCamera(gameId)` (CameraX preview, shutter, "Add another page", "Done"; frames are kept as in-memory bitmaps of about 2,400 px, decoded off the main thread), `Import(gameId, token)` (processing and review are states of one screen), and `ImportCardEditor(gameId, token, key)`. When the camera is done, it is replaced by `Import`.
+  - Navigation can't carry pages, so the menu hands them to `Import` through an in-memory `PendingImports` token. If Android ends the app meanwhile, the token is gone and `ImportPages.Unavailable` shows "can't read".
+  - The photo picker (`PickMultipleVisualMedia`) and the PDF picker (`OpenDocument("application/pdf")`) are started from the menu. Their URIs go straight to `Import`. Files are read through `ContentResolver`, and nothing is copied. On a device with no camera, "Camera" says so and points to Photos and PDF.
   - The camera permission is asked when "Camera" is chosen. If it's denied, a rationale with "Open settings" is shown (AC-8).
-  - The `ImportViewModel` is scoped to the nav graph, so the review and the editor share the session.
+  - The `ImportViewModel` is owned by the `Import` back stack entry; `ImportCardEditor` gets it through `getBackStackEntry<Import>()`, so the review and the editor share the session. The result message goes back to the origin through its `savedStateHandle`.
 - **iOS (`iosApp/Features/Cards/Import/`):**
   - `AddCardMenu`.
   - `VNDocumentCameraViewController` for the camera: it's built in, takes several pages and gives in-memory images. `PHPickerViewController` (selection limit 0) for photos, and `.fileImporter([.pdf])` for PDFs.

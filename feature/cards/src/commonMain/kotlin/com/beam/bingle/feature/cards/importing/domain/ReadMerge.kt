@@ -12,6 +12,7 @@ import kotlin.math.min
 internal object ReadMerge {
     /** Two Cards whose bounds overlap this much are one Card. */
     private const val SAME_CARD = 0.5f
+    private const val THREE_READS = 3
 
     /**
      * One Card for each place a Card was found by at least [minReads] of the [reads], in page order.
@@ -57,8 +58,12 @@ internal object ReadMerge {
         val votes = counts.values.max()
         // On a tie, a recognizer drops a digit far more often than it adds one: "5" and "15" is more likely 15.
         val winner = counts.filterValues { it == votes }.keys.maxBy { it.value.toString().length }
-        // Reads of near-alike images agree on the same guess: agreement makes a number sure only if one read it clean.
-        val sure = votes >= 2 && counts.size == 1 && cells.any { it.cell == winner && it.flag == null }
+        // Reads of near-alike images can agree on the same guess, so two reads make a number sure only if one read it
+        // clean. Three of three is trusted as is: ML Kit flags every number it splits out of a row it glued into one
+        // word, so without it half the right Cells were "to check"; no wrong Cell on the samples passed three reads
+        // (ADR-0006, 2026-12-21).
+        val sure = counts.size == 1 &&
+            (votes >= THREE_READS || votes >= 2 && cells.any { it.cell == winner && it.flag == null })
         return ReadCell(winner, ReadFlag.CHECK.takeUnless { sure })
     }
 
