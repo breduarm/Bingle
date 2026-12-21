@@ -26,4 +26,22 @@ class GrayImageTest {
     fun `luminance reads as 0 to 255`() {
         assertEquals(255, GrayImage(1, 1, byteArrayOf(-1))[0, 0])
     }
+
+    // AC-25a, plan R4: a page is kept only as a small preview
+    @Test
+    fun `scaled down to a long side averaging the pixels it covers`() {
+        val page = GrayImage(4, 2, byteArrayOf(0, 100, 50, 50, 100, 0, 50, 50))
+
+        val half = page.scaledToFit(2)
+
+        assertEquals(listOf(listOf(50, 50)), half.rows())
+        assertEquals(page, page.scaledToFit(10))
+    }
+
+    // AC-25a: the Card's region of its page
+    @Test
+    fun `a crop keeps the pixels inside the box clipped to the image`() {
+        assertEquals(listOf(listOf(2, 3), listOf(5, 6)), numbered().crop(Box(1f, 0f, 3f, 2f)).rows())
+        assertEquals(listOf(listOf(4, 5)), numbered().crop(Box(-5f, 1f, 2f, 9f)).rows())
+    }
 }

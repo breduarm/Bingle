@@ -68,8 +68,13 @@ internal class FakeCardRepository(vararg initial: BingoCard) : CardRepository {
         LuckyBuiltInPattern.entries.map { it.pattern } + custom.filter { it.kind == PatternKind.LUCKY }
     }
 
-    override suspend fun customPatterns(): AppResult<List<WinPattern>> =
-        if (failReads) AppResult.Failure(AppError.Storage) else AppResult.Success(customPatterns.value)
+    /** When set, [customPatterns] suspends until the test completes it, so a lookup can be "in progress". */
+    var patternsGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun customPatterns(): AppResult<List<WinPattern>> {
+        patternsGate?.await()
+        return if (failReads) AppResult.Failure(AppError.Storage) else AppResult.Success(customPatterns.value)
+    }
 
     override suspend fun activePatternIds(gameId: GameId): AppResult<Set<PatternId>> =
         if (failReads) AppResult.Failure(AppError.Storage) else AppResult.Success(active.value[gameId].orEmpty())

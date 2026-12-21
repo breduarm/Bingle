@@ -9,6 +9,9 @@ sealed interface EditorDialog {
     /** Unsaved changes to a valid Card: "Save", "Discard", "Keep editing" (AC-34). */
     data object LeaveValid : EditorDialog
 
+    /** Unsaved changes to a Card of an import (spec 006 AC-28): "Keep changes" (Save) or "Discard changes". */
+    data object LeaveImport : EditorDialog
+
     /** The Game already has this Card: "Save anyway", "Keep editing" (AC-29). */
     data object DuplicateCard : EditorDialog
 

@@ -36,6 +36,7 @@ import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
 import platform.PDFKit.PDFDocument
 import platform.PDFKit.kPDFDisplayBoxMediaBox
+import platform.UIKit.UIImage
 
 /**
  * The sources an import reads on iOS (spec 006 AC-4 to AC-6). Built from what the app's pickers and camera give; nothing
@@ -56,9 +57,8 @@ internal object IosImportSources {
     /** Image files (photos), in order, each turned upright by its orientation. */
     internal fun imageFiles(urls: List<NSURL>, dispatchers: DispatcherProvider): ImportSource = ImageFilesSource(urls, dispatchers)
 
-    /** Images already in memory (camera pages), in order and upright. */
-    @OptIn(ExperimentalForeignApi::class)
-    internal fun images(images: List<CGImageRef>, dispatchers: DispatcherProvider): ImportSource = ImagesSource(images, dispatchers)
+    /** Images already in memory (camera pages, loaded photos), in order, each drawn upright by its orientation. */
+    internal fun images(images: List<UIImage>, dispatchers: DispatcherProvider): ImportSource = ImagesSource(images, dispatchers)
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -103,13 +103,20 @@ private class ImageFilesSource(private val urls: List<NSURL>, private val dispat
     override fun close() = Unit
 }
 
-@OptIn(ExperimentalForeignApi::class)
-private class ImagesSource(private val images: List<CGImageRef>, private val dispatchers: DispatcherProvider) : ImportSource {
+private class ImagesSource(images: List<UIImage>, private val dispatchers: DispatcherProvider) : ImportSource {
     override val pageCount: Int = images.size
 
-    override suspend fun page(index: Int): GrayImage = withContext(dispatchers.io) { grayImage(images[index]) }
+    // Let go on close: the camera's pages are full size (plan R4).
+    private var images: List<UIImage> = images
 
-    override fun close() = Unit
+    override suspend fun page(index: Int): GrayImage = withContext(dispatchers.default) {
+        val image = images.getOrNull(index) ?: throw UnreadableSourceException("closed")
+        grayImage(image) ?: throw UnreadableSourceException("image ${index + 1} has no pixels")
+    }
+
+    override fun close() {
+        images = emptyList()
+    }
 }
 
 /** The image at [url], turned upright by its EXIF orientation, at most [PAGE_LONG_SIDE] on its long side. */

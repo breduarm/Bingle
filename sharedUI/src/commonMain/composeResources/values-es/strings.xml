@@ -52,6 +52,8 @@
     <string name="action_delete">Eliminar</string>
     <string name="action_discard">Descartar</string>
     <string name="action_keep_editing">Seguir editando</string>
+    <string name="action_keep_changes">Conservar cambios</string>
+    <string name="action_discard_changes">Descartar cambios</string>
     <string name="action_save_as_draft">Guardar como borrador</string>
     <string name="action_save_anyway">Guardar de todos modos</string>
 
@@ -106,6 +108,8 @@
     <string name="editor_leave_invalid_body">Algunas casillas están vacías o hay que corregirlas. Puedes terminar este cartón más tarde.</string>
     <string name="editor_leave_valid_title">¿Guardar este cartón?</string>
     <string name="editor_leave_valid_body">Tienes cambios sin guardar.</string>
+    <string name="editor_leave_import_title">¿Conservar los cambios?</string>
+    <string name="editor_leave_import_body">Solo se aplican a esta importación. No se guarda nada hasta que guardes todo.</string>
     <string name="editor_duplicate_title">Este cartón ya está en la partida</string>
     <string name="editor_duplicate_body">Otro cartón tiene los mismos números en las mismas casillas.</string>
     <string name="editor_delete_title">¿Eliminar este cartón?</string>

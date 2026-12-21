@@ -2,6 +2,7 @@ package com.beam.bingle.feature.cards.presentation
 
 import com.beam.bingle.core.model.CellFlag
 import com.beam.bingle.core.model.Column
+import com.beam.bingle.feature.cards.importing.presentation.ImportFlag
 
 /**
  * One Cell as the editor shows it. The UI builds its accessibility label from these fields, e.g.
@@ -16,6 +17,7 @@ import com.beam.bingle.core.model.Column
  * @property isInRoute a Cell of the chosen lucky Pattern: outline it (spec 014 AC-7b).
  * @property isMissing a Cell an imported Card left blank or unread: show "Missing"; it blocks a valid save until it is
  *   filled or made FREE (spec 006 AC-29, AC-37).
+ * @property readFlag in an import's editor, what reading found on this Cell, until it is changed (spec 006 AC-28).
  */
 data class CellUi(
     val column: Column,
@@ -29,4 +31,5 @@ data class CellUi(
     val isFocused: Boolean,
     val isInRoute: Boolean = false,
     val isMissing: Boolean = false,
+    val readFlag: ImportFlag? = null,
 )

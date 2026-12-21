@@ -1,16 +1,17 @@
 package com.beam.bingle.feature.cards.importing.platform
 
+import com.beam.bingle.core.common.DispatcherProvider
 import com.beam.bingle.feature.cards.importing.domain.Box
 import com.beam.bingle.feature.cards.importing.domain.GrayImage
 import com.beam.bingle.feature.cards.importing.domain.TextPiece
-import com.beam.bingle.core.common.DispatcherProvider
+import com.beam.bingle.feature.cards.importing.domain.UnreadableSourceException
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
-import kotlinx.cinterop.value
 import kotlinx.cinterop.useContents
+import kotlinx.cinterop.value
 import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGImageRelease
 import platform.Foundation.NSError
@@ -38,7 +39,7 @@ internal class VisionTextRecognizer(private val dispatchers: DispatcherProvider)
             memScoped {
                 val error = alloc<ObjCObjectVar<NSError?>>()
                 val done = handler.performRequests(listOf(request), error = error.ptr)
-                check(done) { "Vision could not read the page: ${error.value?.localizedDescription}" }
+                if (!done) throw UnreadableSourceException("Vision could not read the page: ${error.value?.localizedDescription}")
             }
             request.results.orEmpty().filterIsInstance<VNRecognizedTextObservation>().flatMap { line ->
                 words(line, image.width.toFloat(), image.height.toFloat())

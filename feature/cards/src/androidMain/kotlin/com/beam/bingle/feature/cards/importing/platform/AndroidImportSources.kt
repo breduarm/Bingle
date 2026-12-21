@@ -184,11 +184,14 @@ private class PhotoSource(
     override fun close() = Unit
 }
 
-private class BitmapSource(private val bitmaps: List<Bitmap>, private val dispatchers: DispatcherProvider) : ImportSource {
+private class BitmapSource(bitmaps: List<Bitmap>, private val dispatchers: DispatcherProvider) : ImportSource {
     override val pageCount: Int = bitmaps.size
 
+    // Let go on close: the camera's pages are full size (plan R4).
+    @Volatile private var bitmaps: List<Bitmap> = bitmaps
+
     override suspend fun page(index: Int): GrayImage = withContext(dispatchers.default) {
-        val source = bitmaps[index]
+        val source = bitmaps.getOrNull(index) ?: throw UnreadableSourceException("closed")
         val scale = pageScale(source.width, source.height)
         if (scale == 1f) return@withContext grayImage(source)
         val scaled = Bitmap.createScaledBitmap(source, (source.width * scale).roundToInt(), (source.height * scale).roundToInt(), true)
@@ -199,5 +202,7 @@ private class BitmapSource(private val bitmaps: List<Bitmap>, private val dispat
         }
     }
 
-    override fun close() = Unit
+    override fun close() {
+        bitmaps = emptyList()
+    }
 }

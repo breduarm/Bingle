@@ -22,16 +22,16 @@
 - [x] `SampleAccuracyTest` meets the AC-44 targets: Vision on all 4 samples, ML Kit on 3 of 4; the ML Kit lucky photo is an exception the owner accepted (spec Q9; one number ML Kit never reads, even cut out and enlarged; Cell re-read tried and dropped), held at its result
 - [x] "Move to lucky numbers" refused while a Cell couldn't be read (owner, spec Q17): `LuckyMove.Unreadable`
 - [x] Fixture recording documented in `docs/references/bingo-cards/README.md`
-- [ ] `/verify`, PR 2
+- [x] `/verify`, PR 2 (#60)
 
 ## PR 3: shared ViewModels
-- [ ] `ImportSession` (in memory: Cards, pages, pending lucky Patterns), test-first
-- [ ] Failing tests: `ImportViewModelTest` (AC-8 to AC-13, AC-25, AC-25a, AC-32 to AC-34, AC-38, AC-39, AC-41)
-- [ ] `ImportViewModel`, `ImportUiState`, `ImportEvent`, effects
-- [ ] `CardEditorViewModel` import review mode (AC-28 to AC-30), test-first
-- [ ] Game detail and setup step states: Add card menu (AC-1 to AC-3)
-- [ ] Koin modules, `sharedLogic` exports and iOS ViewModel stores
-- [ ] `PlayViewModelTest`: an imported Card that completes a Pattern is announced on return (AC-43)
+- [x] `ImportSession` (in memory: Cards, page previews, pending lucky Patterns), test-first
+- [x] Failing tests: `ImportViewModelTest` (AC-9 to AC-13, AC-25, AC-25a, AC-32 to AC-34, AC-38, AC-39, AC-41)
+- [x] `ImportViewModel`, `ImportUiState`, `ImportEvent`, effects
+- [x] `CardEditorViewModel` import review mode (AC-28 to AC-30), test-first: `CardEditorImportModeTest`
+- [x] ~~Game detail and setup step states: Add card menu (AC-1 to AC-3)~~ No ViewModel state needed: Game detail never shows a Finished Game, Play has no "Add card", and setup steps run before a Game can finish. The menu is UI only (PR 4, PR 5).
+- [x] Koin modules (`cardsPlatformModule` binds the recognizer), `AndroidImportPages` / `IosImportPages`, iOS `CardsViewModelStore.importer` and `importCardEditor`
+- [x] `PlayViewModelTest`: an imported Card that completes a Pattern is announced on return (AC-43)
 - [ ] `/verify`, PR 3
 
 ## PR 4: Android UI

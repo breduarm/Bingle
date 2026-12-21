@@ -13,8 +13,20 @@ internal data class ReadProgress(val pagesRead: Int, val pageCount: Int, val car
 /**
  * The Cards found on one page (from 1), and the quarter turns clockwise it was read at: 0 unless it gave no Card upright
  * (AC-19). Their bounds are in the turned page's pixels.
+ *
+ * @property preview the turned page at most [PREVIEW_LONG_SIDE] px long, to show where each Card was found (AC-25a,
+ *   plan R4); [previewScale] is its size over the page's.
  */
-internal data class PageCards(val page: Int, val quarterTurns: Int, val cards: List<ParsedCard>)
+internal data class PageCards(
+    val page: Int,
+    val quarterTurns: Int,
+    val cards: List<ParsedCard>,
+    val preview: GrayImage,
+    val previewScale: Float,
+)
+
+/** The long side of a page kept for review (plan R4). */
+internal const val PREVIEW_LONG_SIDE = 1200
 
 /**
  * Reads every page of a source, in order (AC-4 to AC-6, AC-14): each page three ways ([PageRead]), merged. A page that
@@ -46,9 +58,14 @@ internal class ReadSourceUseCase(private val recognizer: TextRecognizer, private
                 recognizer.read(variant.of(turned))
             }
             val cards = PageReading.cards(reads, page)
-            if (cards.isNotEmpty()) return PageCards(page, turns, cards)
+            if (cards.isNotEmpty()) return pageCards(page, turns, cards, turned)
         }
-        return PageCards(page, 0, emptyList())
+        return pageCards(page, 0, emptyList(), image)
+    }
+
+    private fun pageCards(page: Int, turns: Int, cards: List<ParsedCard>, image: GrayImage): PageCards {
+        val preview = image.scaledToFit(PREVIEW_LONG_SIDE)
+        return PageCards(page, turns, cards, preview, preview.width.toFloat() / image.width)
     }
 
     private companion object {

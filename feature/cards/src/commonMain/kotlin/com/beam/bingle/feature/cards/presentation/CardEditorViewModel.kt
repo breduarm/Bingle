@@ -21,6 +21,11 @@ import com.beam.bingle.feature.cards.domain.LoadCardUseCase
 import com.beam.bingle.feature.cards.domain.ObserveLuckyPatternsUseCase
 import com.beam.bingle.feature.cards.domain.SaveCardResult
 import com.beam.bingle.feature.cards.domain.SaveCardUseCase
+import com.beam.bingle.feature.cards.importing.domain.ImportReview
+import com.beam.bingle.feature.cards.importing.domain.ImportedCard
+import com.beam.bingle.feature.cards.importing.domain.LuckyMove
+import com.beam.bingle.feature.cards.importing.domain.ReadFlag
+import com.beam.bingle.feature.cards.importing.presentation.ImportFlag
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -40,6 +45,10 @@ import kotlinx.coroutines.launch
  * A lucky Card's editor (spec 014 AC-6 to AC-7d, AC-12) also offers the lucky Patterns to route typing through, shows the
  * shape being made, and asks for a name when Save makes a lucky Pattern no regular Pattern names.
  *
+ * Opened from an import's review ([importing], spec 006 AC-28 to AC-30), it edits that Card of the import instead: Save
+ * ("Done") writes into the import and stores nothing, Delete is "Remove from import", and a lucky Card whose shape
+ * changes takes the lucky Pattern of its new shape, or a new one.
+ *
  * @param cardId the Card or Draft to edit, or null for a new, blank Card.
  * @param kind the kind of a new Card, from where it is added (spec 014 AC-8). An edited Card keeps its own.
  */
@@ -52,6 +61,7 @@ class CardEditorViewModel internal constructor(
     private val saveCard: SaveCardUseCase,
     private val deleteCard: DeleteCardUseCase,
     private val observeLuckyPatterns: ObserveLuckyPatternsUseCase,
+    private val importing: ImportEditing? = null,
 ) : ViewModel() {
     /** What the editor holds. The UI state is rendered from it after every change. */
     private data class Editor(
@@ -73,6 +83,8 @@ class CardEditorViewModel internal constructor(
         val chosen: PatternId? = null,
         /** How the save that asked for a Pattern name was made, to repeat it with the name. */
         val pendingSave: PendingSave? = null,
+        /** In import mode, the Card as opened: its read flags show until their Cells change (spec 006 AC-28). */
+        val imported: ImportedCard? = null,
     )
 
     private data class PendingSave(val asDraft: Boolean, val allowDuplicate: Boolean)
@@ -80,7 +92,9 @@ class CardEditorViewModel internal constructor(
     private data class Snapshot(val layout: CardLayout, val label: String?)
 
     private val editor = MutableStateFlow(
-        if (cardId == null) {
+        if (importing != null) {
+            openImported(importing)
+        } else if (cardId == null) {
             // A lucky Card starts with every Cell empty, the center included (spec 014 AC-6).
             val blank = if (kind == CardKind.LUCKY_NUMBERS) LUCKY_BLANK else CardLayout.blank()
             Editor(entry = CardEntry.open(blank), original = Snapshot(blank, null), kind = kind)
@@ -97,7 +111,23 @@ class CardEditorViewModel internal constructor(
     private var luckyPatternsJob: Job? = null
 
     init {
-        if (cardId != null) viewModelScope.launch { open(cardId) } else if (kind == CardKind.LUCKY_NUMBERS) watchLuckyPatterns()
+        when {
+            importing != null -> if (editor.value.kind == CardKind.LUCKY_NUMBERS) watchLuckyPatterns()
+            cardId != null -> viewModelScope.launch { open(cardId) }
+            kind == CardKind.LUCKY_NUMBERS -> watchLuckyPatterns()
+        }
+    }
+
+    /** Spec 006 AC-28: the Card exactly as the review holds it; gone from the import, it can't be opened. */
+    private fun openImported(target: ImportEditing): Editor {
+        val card = target.session.card(target.key) ?: return Editor(entry = null, original = null, error = EditorError.LoadFailed)
+        return Editor(
+            entry = CardEntry.open(card.layout),
+            original = Snapshot(card.layout, card.label),
+            label = card.label.orEmpty(),
+            kind = card.kind,
+            imported = card,
+        )
     }
 
     /** Keeps the lucky Pattern choice current; a read failure leaves it empty, and typing still works. */
@@ -122,20 +152,25 @@ class CardEditorViewModel internal constructor(
                 val dialog = it.dialog
                 if (dialog is EditorDialog.NameLuckyPattern) it.copy(dialog = dialog.copy(name = event.name)) else it
             }
-            CardEditorEvent.ConfirmPatternName -> confirmPatternName()
+            CardEditorEvent.ConfirmPatternName -> if (importing != null) confirmImportedName() else confirmPatternName()
             is CardEditorEvent.Digit -> if (event.value in 0..9) edit { it.typeDigit('0' + event.value) }
             CardEditorEvent.Backspace -> edit { it.backspace() }
             CardEditorEvent.Next -> edit { it.next() }
             is CardEditorEvent.MakeFree -> if (event.index.isCell()) edit { it.makeFree(event.index) }
             is CardEditorEvent.MakeNumber -> if (event.index.isCell()) edit { it.makeNumber(event.index) }
             is CardEditorEvent.LabelChanged -> changeLabel(event.label)
-            CardEditorEvent.Save -> save(asDraft = false, allowDuplicate = false)
-            CardEditorEvent.SaveAsDraft -> save(asDraft = true, allowDuplicate = false)
-            CardEditorEvent.SaveAnyway -> save(asDraft = false, allowDuplicate = true)
+            // In import mode every way to save writes into the import: drafts and duplicates are decided on "Save all".
+            CardEditorEvent.Save, CardEditorEvent.SaveAsDraft, CardEditorEvent.SaveAnyway -> when {
+                importing != null -> saveImported(importing, patternName = null)
+                event == CardEditorEvent.Save -> save(asDraft = false, allowDuplicate = false)
+                event == CardEditorEvent.SaveAsDraft -> save(asDraft = true, allowDuplicate = false)
+                else -> save(asDraft = false, allowDuplicate = true)
+            }
             CardEditorEvent.Leave -> leave()
             CardEditorEvent.Discard -> if (editor.value.dialog.isLeavePrompt()) close()
             CardEditorEvent.KeepEditing -> update { it.copy(dialog = null, pendingSave = null) }
-            CardEditorEvent.Delete -> update {
+            // "Remove from import" (spec 006 AC-32): no prompt, as in the review list.
+            CardEditorEvent.Delete -> if (importing != null) removeImported(importing) else update {
                 val canAsk = cardId != null && it.entry != null && it.dialog == null
                 if (canAsk) it.copy(dialog = EditorDialog.ConfirmDelete, error = null) else it
             }
@@ -259,6 +294,72 @@ class CardEditorViewModel internal constructor(
         }
     }
 
+    private fun confirmImportedName() {
+        val target = importing ?: return
+        val dialog = editor.value.dialog as? EditorDialog.NameLuckyPattern ?: return
+        saveImported(target, patternName = dialog.name)
+    }
+
+    /**
+     * Spec 006 AC-28 to AC-30: the edits go into the import as [ImportReview.withLayout] keeps them. A lucky Card takes
+     * the lucky Pattern of its shape, from the library or the import, else a new one named after its regular Pattern,
+     * else by the user.
+     */
+    private fun saveImported(target: ImportEditing, patternName: String?) {
+        val before = editor.getAndUpdate {
+            val entry = it.entry
+            val dialog = it.dialog.takeIf { patternName != null }
+            if (it.isSaving || entry == null) it else it.copy(entry = entry.commit(), isSaving = true, dialog = dialog, error = null)
+        }
+        val entry = before.entry
+        if (before.isSaving || entry == null) return
+        render()
+        viewModelScope.launch {
+            val card = target.session.card(target.key)
+            if (card == null) {
+                update { it.copy(isSaving = false, dialog = null, error = EditorError.SaveFailed) }
+                return@launch
+            }
+            val edited = ImportReview.withLayout(card, entry.commit().layout).copy(label = trimmedLabel(before.label))
+            if (edited.kind != CardKind.LUCKY_NUMBERS) {
+                target.session.replace(edited)
+                finishSaving()
+                return@launch
+            }
+            val custom = (target.repository.customPatterns() as? AppResult.Success)?.value.orEmpty()
+            val pending = target.session.contents.value.pending
+            when (val move = ImportReview.asLucky(edited, custom, pending, regularNames.builtIns, patternName, target.ids)) {
+                is LuckyMove.Moved -> {
+                    target.session.replace(move.card, move.newPattern)
+                    finishSaving()
+                }
+                is LuckyMove.NeedsName -> update {
+                    it.copy(isSaving = false, dialog = EditorDialog.NameLuckyPattern(name = "", problem = null), pendingSave = PendingSave(false, false))
+                }
+                is LuckyMove.InvalidName -> update {
+                    it.copy(
+                        isSaving = false,
+                        dialog = EditorDialog.NameLuckyPattern(name = patternName.orEmpty(), problem = move.problem),
+                        pendingSave = PendingSave(false, false),
+                    )
+                }
+                // A lucky Card has no unreadable Cell: it came in regular (AC-20). Kept to be safe.
+                is LuckyMove.Unreadable -> update { it.copy(isSaving = false, error = EditorError.FlaggedCells) }
+            }
+        }
+    }
+
+    private suspend fun finishSaving() {
+        update { it.copy(isClosing = true, dialog = null) }
+        effectChannel.send(CardEditorEffect.Close)
+    }
+
+    private fun removeImported(target: ImportEditing) {
+        if (editor.value.entry == null || editor.value.dialog != null) return
+        target.session.remove(target.key)
+        close()
+    }
+
     private fun leave() {
         val current = editor.value
         val entry = current.entry
@@ -271,17 +372,28 @@ class CardEditorViewModel internal constructor(
                 // The layout is judged as if committed, but the entry is left alone: "Keep editing"
                 // must keep a Cell still being typed, unjudged and able to take its next digit (AC-35).
                 val layout = entry.commit().layout
-                // Compared as Save would store them, empty Cells as FREE: emptying a FREE Cell is no change (spec 008).
+                // Compared as Save would store them: empty Cells as FREE, so emptying a FREE Cell is no change (spec 008);
+                // in an import as the import keeps them, where an emptied regular Cell is Missing (spec 006 AC-29).
+                val imported = current.imported
                 val unchanged = current.original?.let { original ->
-                    CardRules.withEmptyAsFree(layout) == CardRules.withEmptyAsFree(original.layout) &&
-                        trimmedLabel(current.label) == original.label
+                    val sameCells = if (imported != null) {
+                        ImportReview.withLayout(imported, layout).layout == ImportReview.withLayout(imported, original.layout).layout
+                    } else {
+                        CardRules.withEmptyAsFree(layout) == CardRules.withEmptyAsFree(original.layout)
+                    }
+                    sameCells && trimmedLabel(current.label) == original.label
                 } ?: false
                 if (unchanged) {
                     close() // AC-36
                 } else {
                     // Judged as Save would judge it, empty Cells as FREE (spec 008 AC-16).
                     val valid = CardRules.validate(CardRules.withEmptyAsFree(layout)).isValid
-                    update { it.copy(dialog = if (valid) EditorDialog.LeaveValid else EditorDialog.LeaveInvalid) }
+                    val dialog = when {
+                        importing != null -> EditorDialog.LeaveImport
+                        valid -> EditorDialog.LeaveValid
+                        else -> EditorDialog.LeaveInvalid
+                    }
+                    update { it.copy(dialog = dialog) }
                 }
             }
         }
@@ -319,7 +431,8 @@ class CardEditorViewModel internal constructor(
     private fun render(editor: Editor): CardEditorUiState {
         val entry = editor.entry
         val base = CardEditorUiState(
-            isNew = cardId == null,
+            isNew = cardId == null && importing == null,
+            isImport = importing != null,
             isLoading = editor.isLoading,
             label = editor.label,
             labelLength = CardLabel.length(editor.label),
@@ -348,6 +461,7 @@ class CardEditorViewModel internal constructor(
                     isFocused = index == entry.focus,
                     isInRoute = index in route,
                     isMissing = cell == Cell.Missing,
+                    readFlag = editor.imported?.takeIf { it.layout.cells[index] == cell }?.flags?.get(index)?.toUi(),
                 )
             },
             focusedIndex = entry.focus,
@@ -374,6 +488,13 @@ class CardEditorViewModel internal constructor(
 
         fun Int.isCell(): Boolean = this in 0 until CardLayout.CELL_COUNT
 
-        fun EditorDialog?.isLeavePrompt(): Boolean = this == EditorDialog.LeaveInvalid || this == EditorDialog.LeaveValid
+        fun EditorDialog?.isLeavePrompt(): Boolean =
+            this == EditorDialog.LeaveInvalid || this == EditorDialog.LeaveValid || this == EditorDialog.LeaveImport
+
+        fun ReadFlag.toUi(): ImportFlag = when (this) {
+            ReadFlag.CHECK -> ImportFlag.CHECK
+            ReadFlag.UNREADABLE -> ImportFlag.UNREADABLE
+            ReadFlag.MISSING -> ImportFlag.MISSING
+        }
     }
 }
